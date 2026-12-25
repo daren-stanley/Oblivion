@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Oblivion — Phase 1</title>
+<title>Oblivion — Phase 1.5</title>
 <style>
   html, body { margin: 0; height: 100%; background: #050811; color: #e8eef7; font-family: system-ui, sans-serif; overflow: hidden; }
   canvas { display: block; touch-action: none; }
@@ -36,6 +36,7 @@
   <button id="bDock" class="dock">Dock Selected</button>
   <button id="bLaunch" class="launch">Launch All</button>
   <button id="bCenter" class="center">Recenter</button>
+  <button id="bView" class="center">Tabletop View</button>
   <button id="bReset">Restart Battle</button>
 </div>
 <script type="module">
@@ -49,11 +50,11 @@ function showErr(e) {
 addEventListener('error', (e) => showErr(e.error || e.message));
 addEventListener('unhandledrejection', (e) => showErr(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildStationCore, buildSolarSystemScenery;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery;
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
-  ({ buildMothership, buildFighter, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
+  ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
   ({ buildSolarSystemScenery } = await import('./lib/scenery.js?v=' + Date.now()));
 } catch (e) {
   showErr(e);
@@ -74,12 +75,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x04070f);
 scene.fog = new THREE.FogExp2(0x04070f, 0.0055);
 
-const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 420);
-camera.position.set(0, 15, 36);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 420);
 const orbit = new OrbitControls(camera, renderer.domElement);
-orbit.target.set(0, 0.5, 0);
 orbit.enableDamping = true;
-orbit.update();
 
 scene.add(new THREE.HemisphereLight(0x88b4ff, 0x261d1a, 1.35));
 const key = new THREE.DirectionalLight(0xfff0dd, 2.3); key.position.set(22, 26, 14); scene.add(key);
@@ -95,6 +93,19 @@ const BATTLE_Y = 0.0;
 const grid = new THREE.GridHelper(84, 28, 0x1b3355, 0x0d1b30);
 grid.position.y = BATTLE_Y - 1.8;
 battleRoot.add(grid);
+// Hologram table rim, shown only in tabletop view (battleRoot-local units)
+const holoTable = new THREE.Group();
+{
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0x4cc9ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+  const rimMesh = new THREE.Mesh(new THREE.RingGeometry(43.2, 44, 72).rotateX(-Math.PI / 2), rimMat);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(43.2, 72).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x07182b, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }));
+  disc.position.y = -0.25;
+  holoTable.add(disc, rimMesh);
+  holoTable.position.y = grid.position.y - 0.1;
+  holoTable.visible = false;
+  battleRoot.add(holoTable);
+}
 const movePlane = new THREE.Plane(new V3(0, 1, 0), -BATTLE_Y);
 
 // Deep space starfield
@@ -126,7 +137,21 @@ function audioInit() {
     AU.out.connect(AU.ctx.destination);
   } catch (e) { AU.ctx = null; }
 }
-function panAt(p) {
+const auP = new V3(), auF = new V3(), auU = new V3();
+function updateListener() {
+  if (!AU.ctx) return;
+  const L = AU.ctx.listener, p = camera.position;
+  auF.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  auU.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  if (L.positionX) {
+    L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z;
+    L.forwardX.value = auF.x; L.forwardY.value = auF.y; L.forwardZ.value = auF.z;
+    L.upX.value = auU.x; L.upY.value = auU.y; L.upZ.value = auU.z;
+  } else { L.setPosition(p.x, p.y, p.z); L.setOrientation(auF.x, auF.y, auF.z, auU.x, auU.y, auU.z); }
+}
+// p is battle-local; sound is placed at its true world position
+function panAt(local) {
+  const p = battleRoot.localToWorld(auP.copy(local));
   const x = AU.ctx, pan = x.createPanner();
   pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 10;
   if (pan.positionX) { pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z; }
@@ -249,6 +274,26 @@ const laserMatEnemy = new THREE.MeshBasicMaterial({ color: 0xff6238 });
 const turretMatAlly = new THREE.MeshBasicMaterial({ color: 0x9ef0ff });
 const turretMatEnemy = new THREE.MeshBasicMaterial({ color: 0xff9a44 });
 
+// Damage multiplier: attacker -> target. Fighters gut capital ships, corvettes
+// shred fighters, motherships crush corvettes.
+const COUNTER = {
+  fighter: { fighter: 1, corvette: 0.5, mothership: 2, station: 1 },
+  corvette: { fighter: 2, corvette: 1, mothership: 0.5, station: 0.75 },
+  mothership: { fighter: 0.5, corvette: 2, mothership: 1, station: 1.25 },
+  station: { fighter: 0.75, corvette: 1, mothership: 1, station: 1 },
+};
+const STATS = {
+  station: { label: 'Station', hp: 600, shield: 300, regen: 4, speed: 0, turn: 0, range: 22, ideal: 0, dmg: 9, rate: 1.1 },
+  mothership: { label: 'Mothership', hp: 420, shield: 240, regen: 3, speed: 0.9, turn: 0.55, range: 19, ideal: 14.5, dmg: 11, rate: 1.15 },
+  corvette: { label: 'Corvette', hp: 170, shield: 110, regen: 3, speed: 2.4, turn: 1.6, range: 15, ideal: 9.5, dmg: 7, rate: 0.95 },
+  fighter: { label: 'Fighter', hp: 90, shield: 60, regen: 3, speed: 4.2, turn: 3.0, range: 13, ideal: 7.5, dmg: 7, rate: 0.78 },
+};
+// Balance knobs, tuned with tools/sim.py
+const DMG = 0.15;                 // all damage: lower = longer battles
+const ENEMY_DMG = 1.6;            // enemy damage only: higher = harder
+const small = (s) => s.kind === 'fighter' || s.kind === 'corvette'; // can be selected and docked
+
+const inputs = [];
 const st = { selectedAlly: null, selectedEnemy: null, status: '', winner: null };
 function setMsg(t) { st.status = t; $('msg').textContent = t; drawPanel(); }
 
@@ -260,32 +305,43 @@ function makeOrderLine(color) {
   return l;
 }
 
+// Point +Z along a battle-local direction. Object3D.lookAt expects world positions,
+// which is wrong as soon as battleRoot is moved, turned or scaled.
+const fdM = new THREE.Matrix4(), fdO = new V3(), fdUp = new V3(0, 1, 0);
+function faceDir(obj, dir) {
+  obj.quaternion.setFromRotationMatrix(fdM.lookAt(dir, fdO, fdUp));
+}
+
 function spawnEntity(team, kind, pos, slotIndex = 0) {
   let built;
   if (kind === 'station') built = buildStationCore();
   else if (kind === 'mothership') built = buildMothership(team);
+  else if (kind === 'corvette') built = buildCorvette(team);
   else built = buildFighter(team);
 
-  const isStation = kind === 'station';
-  const isCap = kind === 'mothership';
+  const isStation = kind === 'station', S = STATS[kind];
   const s = {
     id: `${team}_${kind}_${ships.length}`,
-    name: isStation ? 'Home Station Core' : `${team === 'ally' ? 'Allied' : 'Hostile'} ${isCap ? 'Mothership' : 'Fighter #' + slotIndex}`,
+    name: isStation ? 'Home Station Core' : `${team === 'ally' ? 'Allied' : 'Hostile'} ${S.label}${kind === 'fighter' ? ' #' + slotIndex : ''}`,
     team, kind, slotIndex,
     ...built,
     pos: built.root.position,
     forward: new V3(0, 0, team === 'ally' ? -1 : 1),
-    hp: isStation ? 700 : (isCap ? 420 : 90),
-    maxHp: isStation ? 700 : (isCap ? 420 : 90),
-    shieldHp: isStation ? 500 : (isCap ? 320 : 75),
-    maxShield: isStation ? 500 : (isCap ? 320 : 75),
+    hp: S.hp,
+    maxHp: S.hp,
+    shieldHp: S.shield,
+    maxShield: S.shield,
     shieldFlash: 0,
     regenDelay: 0,
-    speed: isStation ? 0 : (isCap ? 0.9 : 4.2),
-    turnRate: isCap ? 0.55 : 3.0,
-    range: isStation ? 22 : (isCap ? 19 : 13),
-    dmg: isStation ? 12 : (isCap ? 11 : 7),
-    fireRate: isStation ? 1.1 : (isCap ? 1.15 : 0.78),
+    regen: S.regen,
+    speed: S.speed,
+    turnRate: S.turn,
+    range: S.range,
+    ideal: S.ideal,
+    dmg: S.dmg * DMG * (team === 'enemy' ? ENEMY_DMG : 1),
+    fireRate: S.rate,
+    vel: new V3(),
+    prev: pos.clone(),
     cool: rnd(0.2, 1.0),
     turretCool: rnd(0.4, 1.2),
     evadeTimer: rnd(1.5, 4.0),
@@ -296,25 +352,34 @@ function spawnEntity(team, kind, pos, slotIndex = 0) {
     moveTo: null,
     docking: false,
     docked: false,
+    dockAt: null,
     alive: true,
     orderLine: makeOrderLine(team === 'ally' ? 0x4cc9ff : 0xff5a36),
   };
   s.pos.copy(pos);
-  if (!isStation) built.root.lookAt(pos.clone().add(s.forward));
+  if (!isStation) faceDir(built.root, s.forward);
+  built.root.scale.setScalar(VIEWS[view].shipScale[kind]);
   battleRoot.add(built.root);
   ships.push(s);
   return s;
 }
 
 function clearBattle() {
-  for (const s of ships) { battleRoot.remove(s.root, s.orderLine); s.orderLine.geometry.dispose(); }
+  for (const s of ships) {
+    battleRoot.remove(s.root, s.orderLine);
+    s.orderLine.geometry.dispose();
+    s.orderLine.material.dispose();
+    s.root.traverse((o) => {
+      if (o.isMesh) o.geometry.dispose();        // sprite geometry is shared by three.js
+      if (o.material) o.material.dispose();      // the glow texture is shared, so it stays
+    });
+  }
   ships.length = 0;
   for (const l of lasers) battleRoot.remove(l.mesh);
   lasers.length = 0;
   st.selectedAlly = null;
   st.selectedEnemy = null;
   st.winner = null;
-  battleRoot.position.set(0, 0, 0);
 }
 
 function startBattle() {
@@ -329,12 +394,71 @@ function startBattle() {
   const e1 = spawnEntity('enemy', 'fighter', new V3(-9.0, -0.4, -19.5), 1);
   const e2 = spawnEntity('enemy', 'fighter', new V3(9.0, 0.6, -19.5), 2);
   const e3 = spawnEntity('enemy', 'fighter', new V3(0, 2.0, -17.5), 3);
+  spawnEntity('ally', 'corvette', new V3(-4.5, 0.4, 18.5), 4);
+  spawnEntity('enemy', 'corvette', new V3(4.5, 0.4, -21.0), 4);
 
-  station.target = e3;
   a1.target = e1; a2.target = e2; a3.target = e3; allyMS.target = enemyMS;
   e1.target = a1; e2.target = a2; e3.target = a3; enemyMS.target = station;
 
-  setMsg('Orbiting war-ravaged Earth. Pick an Enemy + Focus Target, or select a Fighter to Move/Dock.');
+  placeView(false);
+  setMsg('Defend the Station. Select a ship, then an enemy to attack, or lock an enemy and Focus Target.');
+}
+
+/* ---------- views: full-size bridge or tabletop hologram ---------- */
+const VIEWS = {
+  bridge: {
+    scale: 1, ray: 70, shipScale: { station: 1, mothership: 1, corvette: 1, fighter: 1 },
+    start: new V3(0, -8, -38), recenter: new V3(0, -7, -24),   // battle centre relative to the head
+  },
+  table: {
+    scale: 0.022, ray: 2.5, shipScale: { station: 1.1, mothership: 1.3, corvette: 1.6, fighter: 1.9 },
+    start: new V3(0, -0.62, -1.1), recenter: new V3(0, -0.62, -1.1),
+  },
+};
+let view = 'bridge';
+try { if (localStorage.getItem('oblivion.view') === 'table') view = 'table'; } catch (e) { /* storage blocked */ }
+
+const vF = new V3(), Y_AXIS = new V3(0, 1, 0);
+// Puts the battle in front of the player. close=true centres it on the ships still alive.
+function placeView(close) {
+  const v = VIEWS[view], focus = new V3();
+  if (close) {
+    const alive = ships.filter((s) => s.alive);
+    for (const s of alive) focus.add(s.pos);
+    if (alive.length) focus.divideScalar(alive.length);
+    focus.y = 0;
+  }
+  battleRoot.scale.setScalar(v.scale);
+  if (renderer.xr.isPresenting) {
+    vF.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    const yaw = Math.atan2(-vF.x, -vF.z);
+    battleRoot.rotation.y = yaw;
+    const off = (close ? v.recenter : v.start).clone().addScaledVector(focus, -v.scale);
+    battleRoot.position.copy(camera.position).add(off.applyAxisAngle(Y_AXIS, yaw));
+    if (view === 'table') battleRoot.position.y = clamp(battleRoot.position.y, 0.55, 1.15);
+  } else {
+    battleRoot.rotation.y = 0;
+    const back = camera.aspect < 1 ? Math.min(1.6, Math.pow(1 / camera.aspect, 0.6)) : 1;
+    const c = new V3(0, view === 'table' ? 0.95 : 0, 0);
+    battleRoot.position.copy(c).addScaledVector(focus, -v.scale);
+    orbit.target.copy(c);
+    const d = view === 'table' ? new V3(0, 1.05, 1.35) : new V3(0, 15, 36);
+    camera.position.copy(c).addScaledVector(d, back);
+    orbit.update();
+  }
+  battleRoot.updateMatrixWorld(true);
+  holoTable.visible = view === 'table';
+  SPK.pts.material.size = 0.6 * v.scale * (view === 'table' ? 1.6 : 1);
+  for (const s of ships) s.root.scale.setScalar(v.shipScale[s.kind]);
+  for (const inp of inputs) inp.line.scale.z = v.ray;
+  $('bView').textContent = view === 'table' ? 'Full-size View' : 'Tabletop View';
+}
+function toggleView() {
+  view = view === 'table' ? 'bridge' : 'table';
+  try { localStorage.setItem('oblivion.view', view); } catch (e) { /* storage blocked */ }
+  placeView(false);
+  sfxOrder();
+  setMsg(view === 'table' ? 'Tabletop hologram view.' : 'Full-size command view.');
 }
 
 function selectAlly(s) {
@@ -355,32 +479,52 @@ function focusTargetOnAll() {
   const target = (st.selectedEnemy && st.selectedEnemy.alive) ? st.selectedEnemy : enemies[0];
   for (const a of ships) {
     if (!a.alive || a.team !== 'ally') continue;
-    if (a.docking || a.docked) orderLaunch(a, true);
+    if (a.docking || a.docked) continue; // let repairs finish; Launch All scrambles them
     a.moveTo = null;
     a.target = target;
   }
   sfxOrder();
-  setMsg(`FOCUS FIRE: All Allied units engaging ${target.name}!`);
+  setMsg(`FOCUS FIRE: All undocked units engaging ${target.name}!`);
 }
 
-function orderDock(fighter) {
-  if (!fighter || !fighter.alive || fighter.team !== 'ally' || fighter.kind !== 'fighter') return false;
-  const anchor = ships.find((x) => x.alive && x.team === 'ally' && (x.kind === 'station' || x.kind === 'mothership'));
-  if (!anchor) return false;
-  fighter.target = null;
-  fighter.moveTo = null;
-  fighter.docking = true;
-  fighter.docked = false;
+function nearestDock(s) {
+  let best = null;
+  for (const x of ships) {
+    if (!x.alive || x.team !== s.team || (x.kind !== 'station' && x.kind !== 'mothership')) continue;
+    if (!best || s.pos.distanceTo(x.pos) < s.pos.distanceTo(best.pos)) best = x;
+  }
+  return best;
+}
+
+// anchor: the Station or Mothership the player pointed at; the DOCK button uses the nearest
+function orderDock(ship, anchor = null) {
+  if (!ship || !ship.alive || ship.team !== 'ally' || !small(ship)) return false;
+  const at = anchor && anchor.alive ? anchor : nearestDock(ship);
+  if (!at) return false;
+  ship.dockAt = at;
+  ship.target = null;
+  ship.moveTo = null;
+  ship.docking = true;
+  ship.docked = false;
   sfxOrder();
-  setMsg(`${fighter.name} returning to dock & repair.`);
+  setMsg(`${ship.name} returning to ${STATS[at.kind].label} for repair.`);
+  return true;
+}
+
+function orderAttack(ship, target) {
+  if (!ship || !ship.alive || !target || !target.alive) return false;
+  if (ship.docking || ship.docked) orderLaunch(ship, true);
+  ship.moveTo = null;
+  ship.target = target;
   return true;
 }
 
 function orderLaunch(fighter, silent = false) {
-  if (!fighter || !fighter.alive || fighter.team !== 'ally' || fighter.kind !== 'fighter') return false;
+  if (!fighter || !fighter.alive || fighter.team !== 'ally' || !small(fighter)) return false;
   if (!fighter.docking && !fighter.docked) return false;
   fighter.docking = false;
   fighter.docked = false;
+  fighter.dockAt = null;
   fighter.launchBoost = 1.6;
   const enemies = ships.filter((x) => x.alive && x.team === 'enemy');
   fighter.target = (st.selectedEnemy && st.selectedEnemy.alive) ? st.selectedEnemy : (enemies[0] || null);
@@ -396,11 +540,11 @@ function orderLaunch(fighter, silent = false) {
 function launchAll() {
   let count = 0;
   for (const s of ships) {
-    if (s.alive && s.team === 'ally' && s.kind === 'fighter' && (s.docking || s.docked)) {
+    if (s.alive && s.team === 'ally' && small(s) && (s.docking || s.docked)) {
       if (orderLaunch(s)) count++;
     }
   }
-  if (!count) setMsg('No docked or returning fighters to launch.');
+  if (!count) setMsg('No docked or returning ships to launch.');
 }
 
 function allAttack() {
@@ -408,56 +552,55 @@ function allAttack() {
   if (!enemies.length) return;
   for (const a of ships) {
     if (!a.alive || a.team !== 'ally') continue;
-    if (a.docking || a.docked) orderLaunch(a, true);
+    if (a.docking || a.docked) continue;
     a.moveTo = null;
     a.target = (st.selectedEnemy && st.selectedEnemy.alive)
       ? st.selectedEnemy
       : enemies.reduce((best, e) => (a.pos.distanceTo(e.pos) < a.pos.distanceTo(best.pos) ? e : best), enemies[0]);
   }
   sfxOrder();
-  setMsg('All Allied units attacking.');
+  setMsg('All undocked units attacking.');
 }
 
 function recenterBattle() {
-  const alive = ships.filter((s) => s.alive);
-  if (!alive.length) return;
-  const centroid = new V3();
-  for (const s of alive) centroid.add(s.pos);
-  centroid.divideScalar(alive.length);
-  battleRoot.position.sub(centroid);
-  battleRoot.position.z -= 10; // keep centroid slightly forward in command view
-  if (!renderer.xr.isPresenting) {
-    orbit.target.set(0, 0.5, 0);
-    camera.position.set(0, 15, 36);
-    orbit.update();
-  }
+  if (!ships.some((s) => s.alive)) return;
+  placeView(true);
   sfxOrder();
-  setMsg('Battle recentered in front of your command position.');
+  setMsg('Battle recentered in front of you.');
 }
 
+const invM = new THREE.Matrix4();
 function issueCommand(ray) {
   audioInit();
   if (st.winner) return;
-  const worldRay = ray.clone();
-  worldRay.origin.sub(battleRoot.position);
+  // Work in battle-local space so moving, turning or shrinking the battle can't break aiming
+  const localRay = ray.clone().applyMatrix4(invM.copy(battleRoot.matrixWorld).invert());
 
-  const alive = ships.filter((s) => s.alive);
-  let hit = null, bestD = Infinity;
-  for (const s of alive) {
-    const r = s.radius * (s.kind === 'station' ? 1.15 : (s.kind === 'mothership' ? 1.25 : 1.55));
-    if (worldRay.distanceSqToPoint(s.pos) > r * r) continue;
-    const d = s.pos.clone().sub(worldRay.origin).dot(worldRay.direction);
-    if (d > 0 && d < bestD) { bestD = d; hit = s; }
+  let hit = null, bestMiss = Infinity;
+  for (const s of ships) {
+    if (!s.alive) continue;
+    const depth = s.pos.clone().sub(localRay.origin).dot(localRay.direction);
+    if (depth <= 0) continue;
+    const base = s.radius * s.root.scale.x * (s.kind === 'station' ? 1.15 : 1.25);
+    const r = Math.max(base, depth * 0.022); // about 1.3 degrees of aim help for far ships
+    const miss = Math.sqrt(localRay.distanceSqToPoint(s.pos)) / r;
+    if (miss <= 1 && miss < bestMiss) { bestMiss = miss; hit = s; }
   }
 
   if (hit && hit.team === 'enemy') {
     selectEnemy(hit);
     sfxOrder();
-    setMsg(`Target locked: ${hit.name}. Press Focus Target to send all units.`);
+    if (st.selectedAlly && st.selectedAlly.alive) {
+      const a = st.selectedAlly;
+      orderAttack(a, hit);
+      const k = COUNTER[a.kind][hit.kind];
+      setMsg(`${a.name} attacking ${hit.name}${k > 1 ? ' (strong match)' : k < 1 ? ' (weak match)' : ''}.`);
+      selectAlly(null);
+    } else setMsg(`Target locked: ${hit.name}. Press Focus Target to send all units.`);
     return;
   }
 
-  if (hit && hit.team === 'ally' && hit.kind === 'fighter') {
+  if (hit && hit.team === 'ally' && small(hit)) {
     if (hit.docking || hit.docked) {
       orderLaunch(hit);
       selectAlly(hit);
@@ -465,16 +608,16 @@ function issueCommand(ray) {
     }
     selectAlly(hit);
     sfxOrder();
-    setMsg(`Selected ${hit.name}. Click Enemy to lock, Station/Mothership to Dock, or Space to Move.`);
+    setMsg(`Selected ${hit.name}. Pick an enemy, a dock or a point in space.`);
     return;
   }
 
   if (st.selectedAlly && st.selectedAlly.alive) {
     if (hit && hit.team === 'ally' && (hit.kind === 'station' || hit.kind === 'mothership')) {
-      orderDock(st.selectedAlly);
+      orderDock(st.selectedAlly, hit);
     } else {
       const pt = new V3();
-      if (worldRay.intersectPlane(movePlane, pt)) {
+      if (localRay.intersectPlane(movePlane, pt)) {
         if (st.selectedAlly.docking || st.selectedAlly.docked) orderLaunch(st.selectedAlly, true);
         pt.x = clamp(pt.x, -36, 36);
         pt.z = clamp(pt.z, -36, 36);
@@ -489,15 +632,23 @@ function issueCommand(ray) {
   }
 }
 
-function fireLaser(origin, dir, team, dmg, heavy = false) {
+// Aim where the target will be, with a little scatter so evading still matters
+function leadDir(from, foe, boltSpeed) {
+  const t = from.distanceTo(foe.pos) / boltSpeed;
+  const p = foe.pos.clone().addScaledVector(foe.vel, t * rnd(0.6, 1.15));
+  return p.sub(from).normalize();
+}
+
+function fireLaser(origin, dir, shooter, dmg, heavy = false) {
+  const team = shooter.team;
   const mesh = new THREE.Mesh(
     heavy ? turretLaserGeo : laserGeo,
     heavy ? (team === 'ally' ? turretMatAlly : turretMatEnemy) : (team === 'ally' ? laserMatAlly : laserMatEnemy)
   );
   mesh.position.copy(origin);
-  mesh.lookAt(origin.clone().add(dir));
+  faceDir(mesh, dir);
   battleRoot.add(mesh);
-  lasers.push({ mesh, pos: mesh.position, dir: dir.clone().normalize(), speed: heavy ? 32 : 28, life: 1.8, team, dmg, heavy });
+  lasers.push({ mesh, pos: mesh.position, dir: dir.clone().normalize(), speed: heavy ? 32 : 28, life: 1.8, team, kind: shooter.kind, dmg, heavy });
   sfxLaser(origin, team === 'ally', heavy);
 }
 
@@ -511,34 +662,44 @@ function updateBars(s) {
   s.bars.hpFill.material.color.setHex(hpPct > 0.5 ? 0x52e088 : hpPct > 0.25 ? 0xffbb33 : 0xff4433);
 }
 
+// Uncommanded allies take the nearest foe. The enemy also weighs its counters.
+function threat(s, e) {
+  const d = s.pos.distanceTo(e.pos);
+  return s.team === 'enemy' ? d / COUNTER[s.kind][e.kind] : d;
+}
 const tmpDir = new V3(), tmpSide = new V3();
 function tickBattle(dt) {
-  const camPos = renderer.xr.isPresenting ? renderer.xr.getCamera().getWorldPosition(new V3()) : camera.position;
-  const localCam = camPos.clone().sub(battleRoot.position);
-  const dockAnchor = ships.find((x) => x.alive && x.team === 'ally' && (x.kind === 'station' || x.kind === 'mothership'));
 
   for (const s of ships) {
     if (!s.alive) continue;
-    s.bars.group.lookAt(localCam);
+    s.bars.group.lookAt(camera.position); // lookAt wants world space, which this is
+    if (dt > 0) s.vel.copy(s.pos).sub(s.prev).divideScalar(dt);
+    s.prev.copy(s.pos);
 
     if (s.shieldFlash > 0) s.shieldFlash = Math.max(0, s.shieldFlash - dt * 3.4);
     s.shield.material.opacity = s.shieldFlash * 0.45;
     if (s.regenDelay > 0) s.regenDelay -= dt;
     else if (s.shieldHp < s.maxShield && !s.docked) {
-      s.shieldHp = Math.min(s.maxShield, s.shieldHp + (s.kind === 'station' ? 10 : (s.kind === 'mothership' ? 8 : 5)) * dt);
+      s.shieldHp = Math.min(s.maxShield, s.shieldHp + s.regen * dt);
     }
 
     if (s.launchBoost > 0) s.launchBoost = Math.max(0, s.launchBoost - dt);
 
-    if (s.kind !== 'station' && (s.docking || s.docked) && dockAnchor) {
-      const bayOffset = new V3((s.slotIndex - 2) * 1.5, 0.75, -1.8);
+    if ((s.docking || s.docked) && !(s.dockAt && s.dockAt.alive)) {
+      s.dockAt = nearestDock(s);          // dock was destroyed: divert, or fight on
+      s.docked = false;
+      if (!s.dockAt) s.docking = false;
+    }
+    if (s.docking || s.docked) {
+      const dockAnchor = s.dockAt;
+      const bayOffset = new V3((s.slotIndex - 2.5) * 1.5, 0.75, -1.8).applyQuaternion(dockAnchor.root.quaternion);
       const bayPos = dockAnchor.pos.clone().add(bayOffset);
       const d = s.pos.distanceTo(bayPos);
       if (d < 2.4) s.docked = true;
       if (s.docked) {
         s.pos.lerp(bayPos, Math.min(1, dt * 2.5));
-        s.shieldHp = Math.min(s.maxShield, s.shieldHp + 24 * dt);
-        s.hp = Math.min(s.maxHp, s.hp + 16 * dt);
+        s.shieldHp = Math.min(s.maxShield, s.shieldHp + 18 * dt);
+        s.hp = Math.min(s.maxHp, s.hp + 12 * dt);
         if (s.shieldHp >= s.maxShield && s.hp >= s.maxHp) {
           orderLaunch(s);
           setMsg(`${s.name} repaired & auto-launched.`);
@@ -548,7 +709,7 @@ function tickBattle(dt) {
         s.forward.lerp(tmpDir, Math.min(1, dt * s.turnRate)).normalize();
         s.pos.addScaledVector(s.forward, s.speed * 1.25 * dt);
       }
-      s.root.lookAt(s.pos.clone().add(s.forward));
+      faceDir(s.root, s.forward);
       updateBars(s);
       continue;
     }
@@ -556,7 +717,7 @@ function tickBattle(dt) {
     if (s.target && (!s.target.alive || s.target.docked)) s.target = null;
     if (!s.target && !s.moveTo) {
       const foes = ships.filter((x) => x.alive && !x.docked && x.team !== s.team);
-      if (foes.length) s.target = foes.reduce((b, e) => (s.pos.distanceTo(e.pos) < s.pos.distanceTo(b.pos) ? e : b), foes[0]);
+      if (foes.length) s.target = foes.reduce((b, e) => (threat(s, e) < threat(s, b) ? e : b), foes[0]);
     }
 
     let desired = null;
@@ -568,7 +729,7 @@ function tickBattle(dt) {
       } else if (s.target) {
         tmpDir.copy(s.target.pos).sub(s.pos);
         const dist = tmpDir.length();
-        const ideal = s.kind === 'mothership' ? 14.5 : 7.5;
+        const ideal = s.ideal;
         if (dist > ideal + 1.5) desired = tmpDir.normalize();
         else if (dist < ideal - 2.0) desired = tmpDir.normalize().negate();
         else desired = new V3(-tmpDir.z, 0, tmpDir.x).normalize();
@@ -600,30 +761,36 @@ function tickBattle(dt) {
         const spd = s.speed * (s.launchBoost > 0 ? 1.85 : 1.0);
         s.forward.lerp(desired, Math.min(1, dt * s.turnRate)).normalize();
         s.pos.addScaledVector(s.forward, spd * dt);
-        s.root.lookAt(s.pos.clone().add(s.forward));
+        faceDir(s.root, s.forward);
         if (s.kind === 'fighter') s.root.rotateZ(s.rollAngle);
       }
     }
 
+    if (s.kind !== 'station') { // stay on the battle grid
+      const flat = Math.hypot(s.pos.x, s.pos.z);
+      if (flat > 41) { s.pos.x *= 41 / flat; s.pos.z *= 41 / flat; }
+      s.pos.y = clamp(s.pos.y, -1.2, 6);
+    }
+
     s.cool -= dt;
     if (s.target && s.target.alive && !s.target.docked && s.cool <= 0 && s.pos.distanceTo(s.target.pos) <= s.range) {
-      const dir = s.target.pos.clone().sub(s.pos).normalize();
-      fireLaser(s.pos.clone().addScaledVector(dir, s.radius * 0.85), dir, s.team, s.dmg, false);
+      const dir = leadDir(s.pos, s.target, 28);
+      fireLaser(s.pos.clone().addScaledVector(dir, s.radius * 0.85), dir, s, s.dmg, false);
       s.cool = s.fireRate * rnd(0.85, 1.15);
     }
 
-    if ((s.kind === 'mothership' || s.kind === 'station') && s.turrets.length) {
+    if (s.turrets.length) {
       const foes = ships.filter((x) => x.alive && !x.docked && x.team !== s.team && x.pos.distanceTo(s.pos) <= s.range * 1.15);
       s.turretCool -= dt;
       if (foes.length) {
         for (let i = 0; i < s.turrets.length; i++) {
           const tur = s.turrets[i];
-          const foe = foes[i % foes.length];
-          const worldPos = tur.getWorldPosition(new V3()).sub(battleRoot.position);
-          tur.lookAt(foe.pos);
+          const foe = i === 0 && foes.includes(s.target) ? s.target : foes[i % foes.length];
+          tur.lookAt(battleRoot.localToWorld(foe.pos.clone()));
+          const from = battleRoot.worldToLocal(tur.getWorldPosition(new V3()));
           if (s.turretCool <= 0 && i === Math.floor(Math.random() * s.turrets.length)) {
-            const dir = foe.pos.clone().sub(worldPos).normalize();
-            fireLaser(worldPos.clone().addScaledVector(dir, 0.5), dir, s.team, s.dmg * 0.85, true);
+            const dir = leadDir(from, foe, 32);
+            fireLaser(from.addScaledVector(dir, 0.5), dir, s, s.dmg * 0.85, true);
             s.turretCool = 0.65;
           }
         }
@@ -631,7 +798,7 @@ function tickBattle(dt) {
     }
 
     if (s.team === 'ally' && (s.docking || s.docked || s.moveTo || (s.target && s.target.alive))) {
-      const dest = (s.docking || s.docked) && dockAnchor ? dockAnchor.pos : (s.moveTo || s.target.pos);
+      const dest = s.dockAt ? s.dockAt.pos : (s.moveTo || s.target.pos);
       const arr = s.orderLine.geometry.attributes.position;
       arr.setXYZ(0, s.pos.x, s.pos.y, s.pos.z);
       arr.setXYZ(1, dest.x, dest.y, dest.z);
@@ -655,7 +822,7 @@ function tickBattle(dt) {
       if (l.pos.distanceTo(s.pos) <= s.radius) {
         hit = true;
         s.regenDelay = 4.0;
-        let rem = l.dmg;
+        let rem = l.dmg * COUNTER[l.kind][s.kind];
         if (s.shieldHp > 0) {
           const absorbed = Math.min(s.shieldHp, rem);
           s.shieldHp -= absorbed;
@@ -675,8 +842,8 @@ function tickBattle(dt) {
           s.orderLine.visible = false;
           if (st.selectedAlly === s) st.selectedAlly = null;
           if (st.selectedEnemy === s) st.selectedEnemy = null;
-          explode(s.pos, s.kind === 'fighter' ? 38 : 110, 0xffaa33, s.kind === 'fighter' ? 5.5 : 9);
-          sfxBoom(s.pos, s.kind !== 'fighter');
+          explode(s.pos, small(s) ? 38 : 110, 0xffaa33, small(s) ? 5.5 : 9);
+          sfxBoom(s.pos, !small(s));
         }
         break;
       }
@@ -685,10 +852,10 @@ function tickBattle(dt) {
   }
 
   if (!st.winner) {
-    const allies = ships.filter((s) => s.alive && s.team === 'ally').length;
+    const base = ships.some((s) => s.alive && s.kind === 'station');
     const enemies = ships.filter((s) => s.alive && s.team === 'enemy').length;
     if (enemies === 0) { st.winner = 'ally'; setMsg('Victory! Enemy fleet destroyed.'); }
-    else if (allies === 0) { st.winner = 'enemy'; setMsg('Defeat! Allied fleet & station lost.'); }
+    else if (!base) { st.winner = 'enemy'; setMsg('Defeat! Home Station destroyed. Restart to try again.'); }
   }
 }
 
@@ -721,10 +888,11 @@ function drawPanel() {
   drawBtn(g, 1, 264, 56, 230, 62, 'RECENTER', '#3b4f75');
   drawBtn(g, 2, 18, 128, 230, 62, 'LAUNCH ALL', '#2b5fa8');
   drawBtn(g, 3, 264, 128, 230, 62, 'DOCK / LAUNCH', '#1f6f63');
-  drawBtn(g, 4, 18, 200, 230, 56, 'RESTART', '#4a3d1e');
-  drawBtn(g, 5, 264, 200, 230, 56, 'EXIT VR', '#5a2424');
+  drawBtn(g, 6, 18, 200, 148, 56, view === 'table' ? 'FULL SIZE' : 'TABLETOP', '#3b4f75');
+  drawBtn(g, 4, 182, 200, 148, 56, 'RESTART', '#4a3d1e');
+  drawBtn(g, 5, 346, 200, 148, 56, 'EXIT VR', '#5a2424');
   g.fillStyle = '#c8d6ee'; g.font = '600 15px system-ui';
-  g.fillText((st.status || '').slice(0, 62), 18, 292);
+  g.fillText(st.status || '', 18, 292, PW - 36);
   ptex.needsUpdate = true;
 }
 function panelHit(uv) {
@@ -737,16 +905,16 @@ function pressPanel(i) {
   else if (i === 1) recenterBattle();
   else if (i === 2) launchAll();
   else if (i === 3) {
-    if (!st.selectedAlly) setMsg('Select an Allied fighter first.');
+    if (!st.selectedAlly) setMsg('Select an Allied ship first.');
     else if (st.selectedAlly.docking || st.selectedAlly.docked) { orderLaunch(st.selectedAlly); selectAlly(null); }
     else { orderDock(st.selectedAlly); selectAlly(null); }
   }
   else if (i === 4) startBattle();
+  else if (i === 6) toggleView();
   else if (i === 5) { const s = renderer.xr.getSession(); if (s) s.end(); }
   drawPanel();
 }
 
-const inputs = [];
 const caster = new THREE.Raycaster(), tmpQ = new THREE.Quaternion();
 function aim(inp) {
   inp.ctl.updateMatrixWorld();
@@ -761,7 +929,7 @@ for (let i = 0; i < 2; i++) {
     new THREE.BufferGeometry().setFromPoints([new V3(), new V3(0, 0, -1)]),
     new THREE.LineBasicMaterial({ color: 0x4cc9ff, transparent: true, opacity: 0.65 })
   );
-  line.scale.z = 42;
+  line.scale.z = VIEWS[view].ray;
   ctl.add(line);
   scene.add(ctl, grip, hand);
   const inp = { i, ctl, grip, hand, line, src: null };
@@ -788,18 +956,28 @@ async function startVR() {
     renderer.xr.setReferenceSpaceType('local-floor');
     await renderer.xr.setSession(s);
     pmesh.visible = true;
-    s.addEventListener('end', () => { pmesh.visible = false; });
+    fresh = false; placeIn = 12; // the head pose is only reliable after a few frames
+    renderer.xr.getReferenceSpace().addEventListener('reset', () => { placeIn = Math.max(placeIn, 3); });
+    s.addEventListener('end', () => {
+      pmesh.visible = false; placeIn = 0;
+      // WebXR overwrote the camera, so put the page view back
+      camera.fov = 58; camera.quaternion.identity(); fitWindow(); placeView(false);
+    });
   } catch (e) { setMsg('Could not start VR: ' + e.message); }
 }
 
 const clock = new THREE.Clock();
-let panelAt = 0;
+let panelAt = 0, placeIn = 0, fresh = false;
 renderer.setAnimationLoop((now, frame) => {
   try {
     const dt = Math.min(0.05, clock.getDelta());
     scenery.update(dt);
-    tickBattle(dt);
+    if (frame && placeIn > 0) {
+      // Entering VR: wait for the head pose, then start a fresh battle in front of the player
+      if (--placeIn === 0) { if (fresh) placeView(false); else { fresh = true; startBattle(); } }
+    } else tickBattle(dt);
     tickSparks(dt);
+    updateListener();
 
     if (frame) {
       const L = inputs.find((x) => x.src && x.src.handedness === 'left') || inputs.find((x) => x.src);
@@ -833,13 +1011,14 @@ $('bAll').onclick = () => { audioInit(); allAttack(); };
 $('bFocus').onclick = () => { audioInit(); focusTargetOnAll(); };
 $('bDock').onclick = () => {
   audioInit();
-  if (!st.selectedAlly) return setMsg('Select an Allied fighter first.');
+  if (!st.selectedAlly) return setMsg('Select an Allied ship first.');
   if (st.selectedAlly.docking || st.selectedAlly.docked) orderLaunch(st.selectedAlly);
   else orderDock(st.selectedAlly);
   selectAlly(null);
 };
 $('bLaunch').onclick = () => { audioInit(); launchAll(); };
 $('bCenter').onclick = () => { audioInit(); recenterBattle(); };
+$('bView').onclick = () => { audioInit(); toggleView(); };
 $('bReset').onclick = () => { audioInit(); startBattle(); };
 
 let down = null;
@@ -852,11 +1031,13 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('bVR').hidden = !ok; }).catch(() => {});
-addEventListener('resize', () => {
+function fitWindow() {
+  if (renderer.xr.isPresenting) return;
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fitWindow);
 
 startBattle();
 </script>

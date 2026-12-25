@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = os.environ.get('THREE_DIR', '/tmp/oblivion-sim/node_modules/three')
 BATCH, CAP, DT = 10, 900, 1 / 36   # battles per page, seconds cap, timestep
-HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll};\nstartBattle();'
+HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll,orderAttack,orderDock};\nstartBattle();'
 
 SIM = """async([mode,n,cap,dt])=>{const {ships,st}=T,out=[];
 const foe=(k)=>ships.find(s=>s.alive&&s.team==='enemy'&&(!k||s.kind===k));
@@ -23,7 +23,12 @@ const focus=(e)=>{if(e){st.selectedEnemy=e;T.focusTargetOnAll()}};
 for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle();
  if(mode==='focus mothership once')focus(foe('mothership'));
  let t=0,i=0;while(!st.winner&&t<cap){T.tickBattle(dt);t+=dt;
-  if(mode==='focus fighters one by one'&&++i%72===0)focus(foe('fighter')||foe());}
+  if(mode==='focus fighters one by one'&&++i%72===0)focus(foe('fighter')||foe());
+  if(mode==='use counters and dock'&&++i%72===0)for(const a of ships){
+   if(!a.alive||a.team!=='ally'||a.docking||a.docked||a.kind==='station')continue;
+   if(a.kind!=='mothership'&&a.hp<a.maxHp*.45){T.orderDock(a);continue}
+   const want={fighter:['fighter','mothership','corvette'],corvette:['fighter','corvette','mothership'],mothership:['corvette','mothership','fighter']}[a.kind];
+   T.orderAttack(a,want.map(foe).find(Boolean));}}
  out.push([st.winner||'unfinished',t]);}
 return out}"""
 
@@ -52,7 +57,7 @@ def main():
         sys.exit('three not found: see Setup at the top of this file')
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        for mode in ['do nothing', 'focus mothership once', 'focus fighters one by one']:
+        for mode in ['do nothing', 'focus mothership once', 'focus fighters one by one', 'use counters and dock']:
             res = []
             while len(res) < total:
                 pg = b.new_page(viewport={'width': 300, 'height': 200})

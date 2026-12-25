@@ -19,39 +19,41 @@ Zero-build ES modules, Three.js 0.170.0 from jsDelivr. Full design: `docs/SCOPE.
 - `tools/sim.py`: headless battle balance simulator (setup in its header)
 
 ## Status (25 Dec 2026)
-Phase 1 is on `main` (code from commit `60d8774`). It loads without errors in desktop
-Chrome. Not verified on the headset in these notes.
+Phase 1.5 is built (branch `phase-1.5`). Tested in headless Chromium and an emulated
+Quest 3 (`iwer`): entering VR, both views, Recenter, exit. NOT yet tried on the real headset.
 
-## Known bugs
-1. After Recenter, ships point the wrong way (up to 175 degrees off). `Object3D.lookAt`
-   needs world positions but gets `battleRoot`-local ones. Health bars and turrets use
-   the same pattern, so check them too.
-2. One selected fighter can't be sent at a chosen enemy; clicking an enemy only locks it
-   for the fleet. The old behaviour is in commit `06d7233` (`issueCommand`).
-3. Docking at the Mothership sends fighters to the Station (`dockAnchor` takes the first
-   match, which is always the Station while it is alive).
-4. Focus Target (and All Attack) launches docked ships mid-repair. The scope says Focus
-   Target is for undocked units only.
-5. The audio listener never follows the camera or headset.
-6. Restart leaks about 90 geometries each time (`clearBattle` doesn't dispose ships).
-7. In VR the player starts mid-battle: enemy in front, own fleet behind.
+What changed:
+- All seven Phase 1 bugs fixed (headings after Recenter, single-ship attack, dock choice,
+  Focus/All Attack leaving docked ships alone, audio listener, Restart leak, VR start).
+- Tabletop view is an OPTION, not the default: button on the page bar and wrist panel,
+  saved in `localStorage` as `oblivion.view` (`bridge` or `table`). See `VIEWS`/`placeView`.
+- Unit counters (`COUNTER`) and a Corvette per side: fighters beat motherships, corvettes
+  beat fighters, motherships beat corvettes.
+- Shots lead their target. Losing the Station is defeat.
 
-## Balance baseline
-120 battles per approach, 15 minute cap, `tools/sim.py`:
+`battleRoot` can be moved, turned and scaled. Simulation code is battle-local: use
+`faceDir` for headings, `battleRoot.localToWorld` before any `lookAt` or sound position.
 
-| Approach | Win | Loss | Unfinished |
-|---|---|---|---|
-| Do nothing | 14% | 0% | 86% |
-| Focus mothership once | 52% | 0% | 48% |
-| Focus fighters one by one | 91% | 2.5% | 7% (median about 7 min) |
+## Balance
+120 battles per approach, 15 minute cap, `tools/sim.py`. Knobs: `DMG`, `ENEMY_DMG`.
+
+| Approach | Win | Loss | Unfinished | Median |
+|---|---|---|---|---|
+| Do nothing (Phase 1: 14% win, 86% unfinished) | 18% | 82% | 0% | 161s |
+| Focus mothership once (was 52% win) | 0% | 100% | 0% | 139s |
+| Focus fighters one by one (was 91% win, 7 min) | 28% | 72% | 0% | 170s |
+| Use counters and dock hurt ships (new) | 100% | 0% | 0% | 123s |
+
+The last row is a bot that re-orders every 2 seconds, so a person will win less often.
+
+## Decided by Daren (25 Dec 2026)
+- Tabletop is an option, not fixed.
+- He approved the other two suggestions: unit counters, and trimming Phase 2 to one raid
+  sector, one resource and the retreat alert (no mechas, three currencies or Mk II/III yet).
 
 ## Next steps
-Phase 1.5, recommended before Phase 2:
-1. Fix the bugs above.
-2. Rebalance: 2-3 minute fights the player can lose. Re-run the simulator.
-
-Suggestions Daren has not decided on, so ask first:
-- Shrink the battle to a tabletop hologram (may also suit mixed reality).
-- Make unit types counter each other.
-- Trim Phase 2 to one raid sector, one resource and the retreat alert; leave mechas,
-  three currencies and Mk II/III until that loop is fun.
+1. Daren's headset feedback on Phase 1.5.
+2. HUD: he prefers a HUD over the wrist menu. Mockup awaiting his feedback:
+   https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg (fleet left, target right, commands
+   and Options at the bottom). Build it once he has approved it.
+3. Trimmed Phase 2.

@@ -75,6 +75,11 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 * War-ravaged Earth, Moon, Sun, and orbital debris backdrop.
 * **Recenter** button, **Focus Target** command, and on-screen `#err` diagnostic banner.
 
+### Phase 1.5 — Built
+* Bug fixes, optional tabletop hologram view, Corvettes, unit counters and a rebalance to 2-3 minute battles.
+
+> **Phase 2 is trimmed (Dec 2026):** one raid sector, one resource and the retreat alert first. Mechas, three currencies and Mk II/III wait until that loop is fun.
+
 ### Phase 2 — Next Steps (Warp Gate, Sectors, Mechas & Loot)
 1. Create **`lib/state.js`** to track **Scrap / Alloy / Energy Cores**, fleet roster, XP/levels, and `localStorage` auto-save.
 2. Create **`lib/sectors.js`** with 3–4 solar system sectors (Earth Orbit, Lunar Graveyard, Mars Foundry, Asteroid Belt) and raid loot drops.
