@@ -46,9 +46,9 @@ What changed:
 
 The last row is a bot that re-orders every 2 seconds, so a person will win less often.
 
-## Decided by Daren (25 Dec 2026)
+## Decisions (25 Dec 2026)
 - Tabletop is an option, not fixed.
-- He approved the other two suggestions: unit counters, and trimming Phase 2 to one raid
+- His only change to the suggestions was the tabletop one, read as a yes to: unit counters, and trimming Phase 2 to one raid
   sector, one resource and the retreat alert (no mechas, three currencies or Mk II/III yet).
 
 ## Next steps
