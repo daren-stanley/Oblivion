@@ -12,6 +12,13 @@ Zero-build ES modules, Three.js 0.170.0 from jsDelivr. Full design: `docs/SCOPE.
 - Remind him when a new chat would be more token-efficient.
 - Update this file (status, bugs, next steps) at the end of each session.
 
+## Art direction (decided by Daren, 25 Dec 2026)
+Heavily influenced by the Macross universe, but never a copy of anything in it. Fighters
+transform jet -> hover -> mecha. Ships, base and HUD start as classic 80s anime and move
+to a modern-era look as technology advances (Mk I -> III). Parody names are welcome. Read "Art
+Direction" and its originality rules in `docs/SCOPE.md` before making any model, name or
+sound. The specific names, mode stats and phase order there are Claude's proposals.
+
 ## Files
 - `index.html`: session, input, HUD, audio, combat simulation
 - `lib/ships.js`: ship, station, turret, shield and bar builders
@@ -50,8 +57,11 @@ Phase 1.5, recommended before Phase 2:
 1. Fix the bugs above.
 2. Rebalance: 2-3 minute fights the player can lose. Re-run the simulator.
 
+Then Phase 1.6: one Mk I Kestrel, cel-shaded and transforming through all three modes.
+Get Daren's headset approval before restyling anything else.
+
 Suggestions Daren has not decided on, so ask first:
 - Shrink the battle to a tabletop hologram (may also suit mixed reality).
-- Make unit types counter each other.
-- Trim Phase 2 to one raid sector, one resource and the retreat alert; leave mechas,
-  three currencies and Mk II/III until that loop is fun.
+- Make unit types counter each other (the three fighter modes are a natural way to do it).
+- Trim Phase 2 to one raid sector, one resource and the retreat alert; leave three
+  currencies and Mk II/III until that loop is fun.
