@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Battle balance simulator: plays the real index.html headless and counts results.
+
+Setup (once):  npm install --prefix /tmp/oblivion-sim three@0.170.0
+               pip install playwright   (plus a Chromium: playwright install chromium)
+Run:           python3 tools/sim.py [battles per approach, default 120]
+
+It injects a hook at the final startBattle() call in index.html and stops the
+draw loop. If those lines change, update HOOK / page_source below.
+Battles run in small batches on fresh pages because Restart leaks memory.
+"""
+import collections, mimetypes, os, sys
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+THREE = os.environ.get('THREE_DIR', '/tmp/oblivion-sim/node_modules/three')
+BATCH, CAP, DT = 10, 900, 1 / 36   # battles per page, seconds cap, timestep
+HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll};\nstartBattle();'
+
+SIM = """async([mode,n,cap,dt])=>{const {ships,st}=T,out=[];
+const foe=(k)=>ships.find(s=>s.alive&&s.team==='enemy'&&(!k||s.kind===k));
+const focus=(e)=>{if(e){st.selectedEnemy=e;T.focusTargetOnAll()}};
+for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle();
+ if(mode==='focus mothership once')focus(foe('mothership'));
+ let t=0,i=0;while(!st.winner&&t<cap){T.tickBattle(dt);t+=dt;
+  if(mode==='focus fighters one by one'&&++i%72===0)focus(foe('fighter')||foe());}
+ out.push([st.winner||'unfinished',t]);}
+return out}"""
+
+def page_source():
+    s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    loop = 'renderer.setAnimationLoop((now'
+    i = s.rfind('startBattle();')
+    if i < 0 or loop not in s:
+        sys.exit('index.html changed: update the hook in tools/sim.py')
+    s = s[:i] + HOOK + s[i + len('startBattle();'):]
+    return s.replace(loop, 'window.LOOP=((now').encode()
+
+def serve(route):
+    u = route.request.url.split('?')[0]
+    if u == 'http://localhost/':
+        return route.fulfill(body=page_source(), content_type='text/html')
+    p = (os.path.join(THREE, u.split('three@0.170.0/')[1]) if 'three@0.170.0/' in u
+         else os.path.join(ROOT, u.replace('http://localhost/', '')))
+    if not os.path.isfile(p):
+        return route.fulfill(status=404, body='')
+    route.fulfill(body=open(p, 'rb').read(), content_type=mimetypes.guess_type(p)[0] or 'text/plain')
+
+def main():
+    total = int(sys.argv[1]) if len(sys.argv) > 1 else 120
+    if not os.path.isdir(THREE):
+        sys.exit('three not found: see Setup at the top of this file')
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+        for mode in ['do nothing', 'focus mothership once', 'focus fighters one by one']:
+            res = []
+            while len(res) < total:
+                pg = b.new_page(viewport={'width': 300, 'height': 200})
+                pg.route('**/*', serve)
+                pg.goto('http://localhost/')
+                pg.wait_for_function('window.T')
+                res += pg.evaluate(SIM, [mode, min(BATCH, total - len(res)), CAP, DT])
+                pg.close()
+            c = collections.Counter(r[0] for r in res)
+            med = sorted(r[1] for r in res)[len(res) // 2]
+            pct = lambda k: f'{100 * c[k] / len(res):.0f}%'
+            print(f"{mode:27} win {pct('ally'):>4}  loss {pct('enemy'):>4}  unfinished {pct('unfinished'):>4}  median {med:.0f}s", flush=True)
+        b.close()
+
+if __name__ == '__main__':
+    main()
