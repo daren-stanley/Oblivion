@@ -12,14 +12,21 @@ Zero-build ES modules, Three.js 0.170.0 from jsDelivr. Full design: `docs/SCOPE.
 - Remind him when a new chat would be more token-efficient.
 - Update this file (status, bugs, next steps) at the end of each session.
 
+## Art direction (decided by Daren, 25 Dec 2026)
+Heavily influenced by the Macross universe, but never a copy of anything in it. Fighters
+transform jet -> hover -> mecha. Ships, base and HUD start as classic 80s anime and move
+to a modern-era look as technology advances (Mk I -> III). Parody names are welcome. Read "Art
+Direction" and its originality rules in `docs/SCOPE.md` before making any model, name or
+sound. The specific names, mode stats and phase order there are Claude's proposals.
+
 ## Files
 - `index.html`: session, input, HUD, audio, combat simulation
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/scenery.js`: Earth, Moon, Sun, debris
 - `tools/sim.py`: headless battle balance simulator (setup in its header)
 
-## Status (25 Dec 2026)
-Phase 1.5 is built (branch `phase-1.5`). Tested in headless Chromium and an emulated
+## Status (26 Dec 2026)
+Phase 1.5 is built (branch `phase-1.5b`, which replaces `phase-1.5`). Tested in headless Chromium and an emulated
 Quest 3 (`iwer`): entering VR, both views, Recenter, exit. NOT yet tried on the real headset.
 
 What changed:
@@ -29,6 +36,11 @@ What changed:
   saved in `localStorage` as `oblivion.view` (`bridge` or `table`). See `VIEWS`/`placeView`.
 - Unit counters (`COUNTER`) and a Corvette per side: fighters beat motherships, corvettes
   beat fighters, motherships beat corvettes.
+- Sky (Earth, Moon, Sun, debris, stars, lights) is one group, 20x bigger, that follows the
+  camera and turns with the battle, so nothing can reach the planet. Its materials need
+  `fog: false`.
+- The Mothership can be selected: attack, move (it then holds position), or fall back to
+  the Station. It can't dock. `hold` is cleared by any attack order.
 - Shots lead their target. Losing the Station is defeat.
 
 `battleRoot` can be moved, turned and scaled. Simulation code is battle-local: use
@@ -49,11 +61,18 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
 ## Decisions (25 Dec 2026)
 - Tabletop is an option, not fixed.
 - His only change to the suggestions was the tabletop one, read as a yes to: unit counters, and trimming Phase 2 to one raid
-  sector, one resource and the retreat alert (no mechas, three currencies or Mk II/III yet).
+  sector, one resource and the retreat alert (no three currencies or Mk II/III yet).
+  Mechas came back in later that day as a fighter mode, Phase 1.6.
 
 ## Next steps
 1. Daren's headset feedback on Phase 1.5.
 2. HUD: he prefers a HUD over the wrist menu. Mockup awaiting his feedback:
    https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg (fleet left, target right, commands
    and Options at the bottom). Build it once he has approved it.
-3. Trimmed Phase 2.
+3. After the HUD, viewpoints: Station, Mothership, command view, and his own mecha in the
+   battle. See Phase 1.7 in `docs/SCOPE.md`.
+4. Phase 1.6: one Mk I Kestrel, cel-shaded and transforming through all three modes. Get
+   his headset approval before restyling anything else.
+5. Trimmed Phase 2.
+
+Later, not urgent: a richer star field (he finds this one too simple and boring).

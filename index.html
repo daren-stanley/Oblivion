@@ -50,12 +50,12 @@ function showErr(e) {
 addEventListener('error', (e) => showErr(e.error || e.message));
 addEventListener('unhandledrejection', (e) => showErr(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE;
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
-  ({ buildSolarSystemScenery } = await import('./lib/scenery.js?v=' + Date.now()));
+  ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js?v=' + Date.now()));
 } catch (e) {
   showErr(e);
   throw e;
@@ -75,15 +75,16 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x04070f);
 scene.fog = new THREE.FogExp2(0x04070f, 0.0055);
 
-const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 420);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 6000);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 
 scene.add(new THREE.HemisphereLight(0x88b4ff, 0x261d1a, 1.35));
-const key = new THREE.DirectionalLight(0xfff0dd, 2.3); key.position.set(22, 26, 14); scene.add(key);
-const rim = new THREE.DirectionalLight(0x4cc9ff, 0.9); rim.position.set(-18, -10, -16); scene.add(rim);
+const key = new THREE.DirectionalLight(0xfff0dd, 2.3); key.position.set(22, 26, 14);
+const rim = new THREE.DirectionalLight(0x4cc9ff, 0.9); rim.position.set(-18, -10, -16);
 
 const scenery = buildSolarSystemScenery(scene);
+scenery.group.add(key, key.target, rim, rim.target); // light turns with the sky
 
 // Tactical world root (shifted when Recentering so distant ships return in front of player)
 const battleRoot = new THREE.Group();
@@ -113,7 +114,7 @@ const movePlane = new THREE.Plane(new V3(0, 1, 0), -BATTLE_Y);
   const N = 1800, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   const c = new THREE.Color();
   for (let i = 0; i < N; i++) {
-    const r = rnd(95, 220), th = Math.random() * Math.PI * 2, ph = Math.acos(rnd(-1, 1));
+    const r = rnd(180, 230), th = Math.random() * Math.PI * 2, ph = Math.acos(rnd(-1, 1));
     pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
     pos[i * 3 + 1] = r * Math.cos(ph);
     pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
@@ -123,7 +124,9 @@ const movePlane = new THREE.Plane(new V3(0, 1, 0), -BATTLE_Y);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.7, vertexColors: true, transparent: true, opacity: 0.9 })));
+  const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.9 * SKY_SCALE, vertexColors: true, transparent: true, opacity: 0.9, fog: false }));
+  stars.frustumCulled = false;
+  scenery.group.add(stars);
 }
 
 /* ---------- spatial Web Audio ---------- */
@@ -291,7 +294,8 @@ const STATS = {
 // Balance knobs, tuned with tools/sim.py
 const DMG = 0.15;                 // all damage: lower = longer battles
 const ENEMY_DMG = 1.6;            // enemy damage only: higher = harder
-const small = (s) => s.kind === 'fighter' || s.kind === 'corvette'; // can be selected and docked
+const small = (s) => s.kind === 'fighter' || s.kind === 'corvette'; // can dock
+const commandable = (s) => s.team === 'ally' && s.kind !== 'station';
 
 const inputs = [];
 const st = { selectedAlly: null, selectedEnemy: null, status: '', winner: null };
@@ -350,6 +354,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0) {
     launchBoost: 0,
     target: null,
     moveTo: null,
+    hold: false,          // Mothership only: stay put after a move order
     docking: false,
     docked: false,
     dockAt: null,
@@ -481,6 +486,7 @@ function focusTargetOnAll() {
     if (!a.alive || a.team !== 'ally') continue;
     if (a.docking || a.docked) continue; // let repairs finish; Launch All scrambles them
     a.moveTo = null;
+    a.hold = false;
     a.target = target;
   }
   sfxOrder();
@@ -515,6 +521,7 @@ function orderAttack(ship, target) {
   if (!ship || !ship.alive || !target || !target.alive) return false;
   if (ship.docking || ship.docked) orderLaunch(ship, true);
   ship.moveTo = null;
+  ship.hold = false;
   ship.target = target;
   return true;
 }
@@ -554,6 +561,7 @@ function allAttack() {
     if (!a.alive || a.team !== 'ally') continue;
     if (a.docking || a.docked) continue;
     a.moveTo = null;
+    a.hold = false;
     a.target = (st.selectedEnemy && st.selectedEnemy.alive)
       ? st.selectedEnemy
       : enemies.reduce((best, e) => (a.pos.distanceTo(e.pos) < a.pos.distanceTo(best.pos) ? e : best), enemies[0]);
@@ -600,7 +608,15 @@ function issueCommand(ray) {
     return;
   }
 
-  if (hit && hit.team === 'ally' && small(hit)) {
+  const sel = st.selectedAlly && st.selectedAlly.alive ? st.selectedAlly : null;
+  if (hit && hit === sel) {
+    selectAlly(null);
+    setMsg(`${hit.name} deselected.`);
+    return;
+  }
+
+  // With a fighter or corvette selected, the Mothership is a dock; otherwise it is selectable
+  if (hit && commandable(hit) && (small(hit) || !sel)) {
     if (hit.docking || hit.docked) {
       orderLaunch(hit);
       selectAlly(hit);
@@ -608,28 +624,35 @@ function issueCommand(ray) {
     }
     selectAlly(hit);
     sfxOrder();
-    setMsg(`Selected ${hit.name}. Pick an enemy, a dock or a point in space.`);
+    setMsg(`Selected ${hit.name}. Pick an enemy, ${small(hit) ? 'a dock' : 'the Station to guard it'} or a point in space.`);
     return;
   }
 
-  if (st.selectedAlly && st.selectedAlly.alive) {
-    if (hit && hit.team === 'ally' && (hit.kind === 'station' || hit.kind === 'mothership')) {
-      orderDock(st.selectedAlly, hit);
-    } else {
-      const pt = new V3();
-      if (localRay.intersectPlane(movePlane, pt)) {
-        if (st.selectedAlly.docking || st.selectedAlly.docked) orderLaunch(st.selectedAlly, true);
-        pt.x = clamp(pt.x, -36, 36);
-        pt.z = clamp(pt.z, -36, 36);
-        pt.y = clamp(st.selectedAlly.pos.y, -2.5, 4.5);
-        st.selectedAlly.moveTo = pt;
-        st.selectedAlly.target = null;
-        sfxOrder();
-        setMsg(`${st.selectedAlly.name} moving to waypoint.`);
-      }
-    }
-    selectAlly(null);
+  if (!sel) return;
+  if (hit && small(sel)) orderDock(sel, hit);
+  else if (hit) orderMove(sel, new V3(0, 0, -7).add(hit.pos), `falling back to guard the ${STATS[hit.kind].label}`);
+  else {
+    const pt = new V3();
+    if (localRay.intersectPlane(movePlane, pt)) orderMove(sel, pt, 'moving to waypoint');
   }
+  selectAlly(null);
+}
+
+function orderMove(ship, pt, what) {
+  if (ship.docking || ship.docked) orderLaunch(ship, true);
+  ship.moveTo = new V3(clamp(pt.x, -36, 36), clamp(ship.pos.y, -1.2, 4.5), clamp(pt.z, -36, 36));
+  ship.target = null;
+  ship.hold = ship.kind === 'mothership';
+  sfxOrder();
+  setMsg(`${ship.name} ${what}.`);
+}
+
+function dockSelected() {
+  const s = st.selectedAlly;
+  if (!s) return setMsg('Select an Allied ship first.');
+  if (!small(s)) return setMsg('The Mothership is too big to dock. Pick an enemy or a point in space.');
+  if (s.docking || s.docked) orderLaunch(s); else orderDock(s);
+  selectAlly(null);
 }
 
 // Aim where the target will be, with a little scatter so evading still matters
@@ -744,6 +767,12 @@ function tickBattle(dt) {
           }
           desired.addScaledVector(s.evadeDir, 0.72).normalize();
           s.rollAngle = THREE.MathUtils.lerp(s.rollAngle, s.evadeDir.x * 0.65, dt * 4);
+        }
+        if (s.hold) { // turn to face the target without leaving the post
+          tmpDir.copy(s.target.pos).sub(s.pos).normalize();
+          s.forward.lerp(tmpDir, Math.min(1, dt * s.turnRate)).normalize();
+          faceDir(s.root, s.forward);
+          desired = null;
         }
       }
 
@@ -904,11 +933,7 @@ function pressPanel(i) {
   if (i === 0) focusTargetOnAll();
   else if (i === 1) recenterBattle();
   else if (i === 2) launchAll();
-  else if (i === 3) {
-    if (!st.selectedAlly) setMsg('Select an Allied ship first.');
-    else if (st.selectedAlly.docking || st.selectedAlly.docked) { orderLaunch(st.selectedAlly); selectAlly(null); }
-    else { orderDock(st.selectedAlly); selectAlly(null); }
-  }
+  else if (i === 3) dockSelected();
   else if (i === 4) startBattle();
   else if (i === 6) toggleView();
   else if (i === 5) { const s = renderer.xr.getSession(); if (s) s.end(); }
@@ -1002,6 +1027,7 @@ renderer.setAnimationLoop((now, frame) => {
     } else {
       orbit.update();
     }
+    scenery.follow(camera, battleRoot.rotation.y);
     renderer.render(scene, camera);
   } catch (e) { showErr(e); }
 });
@@ -1009,13 +1035,7 @@ renderer.setAnimationLoop((now, frame) => {
 $('bVR').onclick = startVR;
 $('bAll').onclick = () => { audioInit(); allAttack(); };
 $('bFocus').onclick = () => { audioInit(); focusTargetOnAll(); };
-$('bDock').onclick = () => {
-  audioInit();
-  if (!st.selectedAlly) return setMsg('Select an Allied ship first.');
-  if (st.selectedAlly.docking || st.selectedAlly.docked) orderLaunch(st.selectedAlly);
-  else orderDock(st.selectedAlly);
-  selectAlly(null);
-};
+$('bDock').onclick = () => { audioInit(); dockSelected(); };
 $('bLaunch').onclick = () => { audioInit(); launchAll(); };
 $('bCenter').onclick = () => { audioInit(); recenterBattle(); };
 $('bView').onclick = () => { audioInit(); toggleView(); };
