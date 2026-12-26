@@ -10,6 +10,7 @@ Zero-build ES modules, Three.js 0.170.0 from jsDelivr. Full design: `docs/SCOPE.
 - Finish each release with a short headset checklist.
 - Show real before/after numbers for balance changes.
 - Remind him when a new chat would be more token-efficient.
+- The GitHub access here can't open pull requests; merge with `git push origin BRANCH:main` (fast-forward).
 - Always merge finished, tested work to `main` without asking, unless he says not to (26 Dec 2026).
 - Update this file (status, bugs, next steps) at the end of each session.
 
@@ -37,13 +38,18 @@ Quest 3 test of every button. Frame rate and text size are NOT checked on the re
 - Follows the head only past 45 degrees of turn (or Pinned; Recenter brings it back).
 - In tabletop view the command bar stands behind the table, because at the bottom it
   would cover his own fleet. This differs from the mockup.
+- Viewpoints (Phase 1.7 step 2, merged 26 Dec 2026): Options > Stand on > Station or Mothership,
+  or the View button on the page. The battle is 3x bigger there (`VIEWS`, `placeRide`, `tickRide`).
+  The player never turns and the ship steers underneath; movement is damped and capped at
+  3.3 m/s. Losing the ship returns to command view. Size, eye height and comfort are guesses
+  until he tries them. The mecha viewpoint waits for the Phase 1.6 Kestrel.
 - Options (view, follow/pinned, size, sound) save in `localStorage` as `oblivion.hud`.
 
 What changed in Phase 1.5:
 - All seven Phase 1 bugs fixed (headings after Recenter, single-ship attack, dock choice,
   Focus/All Attack leaving docked ships alone, audio listener, Restart leak, VR start).
 - Tabletop view is an OPTION, not the default: button on the page bar and in the HUD Options,
-  saved in `localStorage` as `oblivion.view` (`bridge` or `table`). See `VIEWS`/`placeView`.
+  saved in `localStorage` as `oblivion.view` (`bridge`, `table`, `station` or `mothership`). See `VIEWS`/`placeView`.
 - Unit counters (`COUNTER`) and a Corvette per side: fighters beat motherships, corvettes
   beat fighters, motherships beat corvettes.
 - Sky (Earth, Moon, Sun, debris, stars, lights) is one group, 20x bigger, that follows the
@@ -75,10 +81,9 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
   Mechas came back in later that day as a fighter mode, Phase 1.6.
 
 ## Next steps
-1. Daren's headset feedback on Phase 1.5 and the HUD (both on `main`).
+1. Daren's headset feedback on Phase 1.5, the HUD and the Station/Mothership views (all on `main`).
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
-3. After the HUD, viewpoints: Station, Mothership, command view, and his own mecha in the
-   battle. See Phase 1.7 in `docs/SCOPE.md`.
+3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
 4. Phase 1.6: one Mk I Kestrel, cel-shaded and transforming through all three modes. Get
    his headset approval before restyling anything else.
 5. Trimmed Phase 2.

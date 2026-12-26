@@ -145,7 +145,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 5. Add the **Spaghetti Salvo** and check the frame rate on the headset.
 
 ### Phase 1.7 — HUD & Viewpoints
-1. Replace the wrist menu with a HUD (mockup linked in `CLAUDE.md`). **Built, awaiting headset test.**
+1. Replace the wrist menu with a HUD (mockup linked in `CLAUDE.md`). **Built, awaiting headset test.** Station and Mothership viewpoints are built too; the mecha one waits for Phase 1.6.
 2. Once the HUD is in, add switchable viewpoints (Daren's request, 26 Dec 2026):
    * **Command view** (current "god mode")
    * **From the Station**

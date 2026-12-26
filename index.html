@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Oblivion — Phase 1.7 HUD</title>
+<title>Oblivion — Phase 1.7</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600;700&display=swap">
 <style>
   html, body { margin: 0; height: 100%; background: #050811; color: #e8eef7; font-family: system-ui, sans-serif; overflow: hidden; }
@@ -37,7 +37,7 @@
   <button id="bDock" class="dock">Dock Selected</button>
   <button id="bLaunch" class="launch">Launch All</button>
   <button id="bCenter" class="center">Recenter</button>
-  <button id="bView" class="center">Tabletop View</button>
+  <button id="bView" class="center">View: Command</button>
   <button id="bSound" class="center">Sound: On</button>
   <button id="bReset">Restart Battle</button>
 </div>
@@ -174,7 +174,7 @@ function updateListener() {
 function panAt(local) {
   const p = battleRoot.localToWorld(auP.copy(local));
   const x = AU.ctx, pan = x.createPanner();
-  pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 10;
+  pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 10 * Math.max(1, battleRoot.scale.x);
   if (pan.positionX) { pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z; }
   else pan.setPosition(p.x, p.y, p.z);
   pan.connect(AU.out);
@@ -388,6 +388,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0) {
 }
 
 function clearBattle() {
+  setRide(null);
   for (const s of ships) {
     battleRoot.remove(s.root, s.orderLine);
     s.orderLine.geometry.dispose();
@@ -437,13 +438,18 @@ const VIEWS = {
     scale: 0.022, ray: 2.5, shipScale: { station: 1.1, mothership: 1.3, corvette: 1.6, fighter: 1.9 },
     start: new V3(0, -0.62, -1.1), recenter: new V3(0, -0.62, -1.1),
   },
+  // Standing on a ship: `ride` is its kind, `eye` the height above its centre (battle units)
+  station: { ride: 'station', eye: 2.3, scale: 3, ray: 210, shipScale: { station: 1, mothership: 1, corvette: 1, fighter: 1 } },
+  mothership: { ride: 'mothership', eye: 1.75, scale: 3, ray: 210, shipScale: { station: 1, mothership: 1, corvette: 1, fighter: 1 } },
 };
+const VIEW_NAMES = { bridge: 'Command', table: 'Tabletop', station: 'Station', mothership: 'Mothership' };
 let view = 'bridge';
-try { if (localStorage.getItem('oblivion.view') === 'table') view = 'table'; } catch (e) { /* storage blocked */ }
+try { const v = localStorage.getItem('oblivion.view'); if (Object.hasOwn(VIEWS, v)) view = v; } catch (e) { /* storage blocked */ }
 
 const vF = new V3(), Y_AXIS = new V3(0, 1, 0);
 // Puts the battle in front of the player. close=true centres it on the ships still alive.
 function placeView(close) {
+  if (VIEWS[view].ride && !findRide()) view = 'bridge';
   const v = VIEWS[view], focus = new V3();
   if (close) {
     const alive = ships.filter((s) => s.alive);
@@ -452,7 +458,11 @@ function placeView(close) {
     focus.y = 0;
   }
   battleRoot.scale.setScalar(v.scale);
-  if (renderer.xr.isPresenting) {
+  setRide(v.ride ? findRide() : null);
+  orbit.enableZoom = orbit.enablePan = !v.ride;
+  orbit.rotateSpeed = v.ride ? -0.4 : 1; // on a ship, dragging looks around
+  if (v.ride) placeRide(v);
+  else if (renderer.xr.isPresenting) {
     vF.set(0, 0, -1).applyQuaternion(camera.quaternion);
     const yaw = Math.atan2(-vF.x, -vF.z);
     battleRoot.rotation.y = yaw;
@@ -475,14 +485,76 @@ function placeView(close) {
   for (const s of ships) s.root.scale.setScalar(v.shipScale[s.kind]);
   hud.configure({ table: view === 'table' });
   hud.snap();
-  $('bView').textContent = view === 'table' ? 'Full-size View' : 'Tabletop View';
+  scene.fog.density = 0.0055 / Math.max(1, v.scale);
+  $('bView').textContent = 'View: ' + VIEW_NAMES[view];
 }
-function toggleView() {
-  view = view === 'table' ? 'bridge' : 'table';
+
+// Standing on a ship. The battle moves around the player, who never moves or turns:
+// the ship can steer underneath, but the horizon stays still to avoid motion sickness.
+let ride = null;
+const seat = new V3(), ridePos = new V3(), rideTo = new V3();
+const findRide = () => ships.find((s) => s.alive && s.team === 'ally' && s.kind === VIEWS[view].ride);
+function setRide(s) {
+  if (ride) ride.bars.group.visible = ride.shield.visible = true;
+  ride = s;
+  if (s) s.bars.group.visible = s.shield.visible = false; // these would be in the player's face
+}
+function applyRide(v) {
+  battleRoot.position.copy(ridePos).multiplyScalar(-v.scale).applyAxisAngle(Y_AXIS, battleRoot.rotation.y).add(seat);
+}
+function placeRide(v) {
+  ridePos.copy(ride.pos); ridePos.y += v.eye;
+  // Face the middle of the enemy fleet
+  const foes = ships.filter((s) => s.alive && s.team === 'enemy'), d = new V3();
+  for (const s of foes) d.add(s.pos);
+  if (foes.length) d.divideScalar(foes.length).sub(ride.pos); else d.set(0, 0, -1);
+  const face = Math.atan2(-d.x, -d.z);
+  if (renderer.xr.isPresenting) {
+    vF.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    seat.copy(camera.position);
+    battleRoot.rotation.y = Math.atan2(-vF.x, -vF.z) - face;
+  } else {
+    seat.set(0, 0, 0);
+    battleRoot.rotation.y = -face;
+    camera.position.copy(seat);
+    orbit.target.set(0, -0.012, -0.1);
+    orbit.update();
+  }
+  applyRide(v);
+}
+function tickRide(dt) {
+  if (!ride) return;
+  if (!ride.alive) {
+    const name = STATS[ride.kind].label;
+    view = 'bridge';
+    placeView(true);
+    if (!st.winner) setMsg(`${name} lost! Back to command view.`);
+    return;
+  }
+  ride.orderLine.visible = false; // it would start inside the player
+  const v = VIEWS[view];
+  rideTo.copy(ride.pos); rideTo.y += v.eye;
+  // Damped and capped at just over cruising speed, so bumps don't reach the player
+  rideTo.sub(ridePos).multiplyScalar(1 - Math.exp(-3 * dt)).clampLength(0, 1.1 * dt);
+  ridePos.add(rideTo);
+  applyRide(v);
+  battleRoot.updateMatrixWorld(true);
+}
+function setView(name) {
+  if (name === view) return;
+  if (VIEWS[name].ride && !ships.some((s) => s.alive && s.team === 'ally' && s.kind === VIEWS[name].ride)) {
+    setMsg(`The ${VIEW_NAMES[name]} has been destroyed.`);
+    return;
+  }
+  view = name;
   try { localStorage.setItem('oblivion.view', view); } catch (e) { /* storage blocked */ }
   placeView(false);
   sfxOrder();
-  setMsg(view === 'table' ? 'Tabletop hologram view.' : 'Full-size command view.');
+  setMsg(ride ? `Standing on the ${VIEW_NAMES[view]}.` : view === 'table' ? 'Tabletop hologram view.' : 'Full-size command view.');
+}
+function nextView() {
+  const names = Object.keys(VIEWS).filter((n) => !VIEWS[n].ride || ships.some((s) => s.alive && s.team === 'ally' && s.kind === VIEWS[n].ride));
+  setView(names[(names.indexOf(view) + 1) % names.length]);
 }
 
 function selectAlly(s) {
@@ -605,7 +677,7 @@ function issueCommand(ray) {
 
   let hit = null, bestMiss = Infinity;
   for (const s of ships) {
-    if (!s.alive) continue;
+    if (!s.alive || s === ride) continue; // you are standing on it; use the fleet list to select it
     const depth = s.pos.clone().sub(localRay.origin).dot(localRay.direction);
     if (depth <= 0) continue;
     const base = s.radius * s.root.scale.x * (s.kind === 'station' ? 1.15 : 1.25);
@@ -920,6 +992,7 @@ function hudState() {
   const t = st.selectedEnemy && st.selectedEnemy.alive ? st.selectedEnemy : null;
   const pair = (label, key, on, off, val) => ({ label, opts: [
     { id: `set:${key}:1`, text: on, on: val }, { id: `set:${key}:0`, text: off, on: !val }] });
+  const views = (label, ...names) => ({ label, opts: names.map((n) => ({ id: 'view:' + n, text: VIEW_NAMES[n], on: view === n })) });
   return {
     fleet: ships.filter((s) => s.team === 'ally')
       .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
@@ -938,7 +1011,8 @@ function hudState() {
       { id: 'launch', text: 'Launch All' }, { id: 'recenter', text: 'Recenter' },
     ],
     options: [
-      pair('View', 'full', 'Full size', 'Tabletop', view === 'bridge'),
+      views('View', 'bridge', 'table'),
+      views('Stand on', 'station', 'mothership'),
       pair('HUD', 'follow', 'Follows me', 'Pinned', opt.follow),
       pair('HUD size', 'normal', 'Normal', 'Large', !opt.large),
       pair('Sound', 'sound', 'On', 'Off', opt.sound),
@@ -960,10 +1034,10 @@ function pressHud(id) {
   if (id.startsWith('ship:')) {
     const s = ships.find((x) => x.alive && 'ship:' + x.id === id);
     if (s && !st.winner) commandOn(s);
-  } else if (id.startsWith('set:')) {
+  } else if (id.startsWith('view:')) setView(id.slice(5));
+  else if (id.startsWith('set:')) {
     const [, key, v] = id.split(':'), on = v === '1';
-    if (key === 'full') { if (on !== (view === 'bridge')) toggleView(); }
-    else if (key === 'normal') setOpt('large', !on);
+    if (key === 'normal') setOpt('large', !on);
     else setOpt(key, on);
   } else HUD_ACTIONS[id]();
   hud.refresh();
@@ -1028,7 +1102,7 @@ renderer.setAnimationLoop((now, frame) => {
     if (frame && placeIn > 0) {
       // Entering VR: wait for the head pose, then start a fresh battle in front of the player
       if (--placeIn === 0) { if (fresh) placeView(false); else { fresh = true; startBattle(); } }
-    } else tickBattle(dt);
+    } else { tickBattle(dt); tickRide(dt); }
     tickSparks(dt);
     updateListener();
 
@@ -1058,7 +1132,7 @@ $('bFocus').onclick = () => { audioInit(); focusTargetOnAll(); };
 $('bDock').onclick = () => { audioInit(); dockSelected(); };
 $('bLaunch').onclick = () => { audioInit(); launchAll(); };
 $('bCenter').onclick = () => { audioInit(); recenterBattle(); };
-$('bView').onclick = () => { audioInit(); toggleView(); };
+$('bView').onclick = () => { audioInit(); nextView(); };
 $('bSound').onclick = () => { audioInit(); setOpt('sound', !opt.sound); };
 $('bReset').onclick = () => { audioInit(); startBattle(); };
 
