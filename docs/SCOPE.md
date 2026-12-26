@@ -116,6 +116,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 | `index.html` | WebXR session, scene loop, `battleRoot` recenter, input raycasting, HUD wiring, dynamic import error guard | **Active (Phase 1)** |
 | `lib/ships.js` | Baked 3D builders (`buildMothership`, `buildFighter`, `buildStationCore`), turrets, shields, bars, glow sprites | **Active (Phase 1)** |
 | `lib/scenery.js` | War-ravaged Earth (procedural canvas texture), ash halo, debris ring, Moon, Sun glare | **Active (Phase 1)** |
+| `lib/hud.js` | VR HUD panels: fleet, target, command bar, Options | **Active (Phase 1.7)** |
 | `lib/style.js` | Era palettes, toon materials, outlines, name tables (one place to restyle or rename everything) | Planned (Phase 1.6) |
 | `lib/transform.js` | Mode poses, transformation animation, mode stats | Planned (Phase 1.6) |
 | `lib/state.js` | Single source of truth for resources, station modules, fleet roster, XP/levels, `localStorage` save/load | Planned (Phase 2) |
@@ -144,7 +145,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 5. Add the **Spaghetti Salvo** and check the frame rate on the headset.
 
 ### Phase 1.7 — HUD & Viewpoints
-1. Replace the wrist menu with a HUD (mockup linked in `CLAUDE.md`).
+1. Replace the wrist menu with a HUD (mockup linked in `CLAUDE.md`). **Built, awaiting headset test.**
 2. Once the HUD is in, add switchable viewpoints (Daren's request, 26 Dec 2026):
    * **Command view** (current "god mode")
    * **From the Station**

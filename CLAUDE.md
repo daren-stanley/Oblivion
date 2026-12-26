@@ -20,19 +20,29 @@ Direction" and its originality rules in `docs/SCOPE.md` before making any model,
 sound. The specific names, mode stats and phase order there are Claude's proposals.
 
 ## Files
-- `index.html`: session, input, HUD, audio, combat simulation
+- `index.html`: session, input, HUD content/actions (`hudState`, `HUD_ACTIONS`), audio, combat simulation
+- `lib/hud.js`: draws and places the VR HUD, pointer hits; all positions are in `LAYOUT`
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/scenery.js`: Earth, Moon, Sun, debris
 - `tools/sim.py`: headless battle balance simulator (setup in its header)
 
 ## Status (26 Dec 2026)
-Phase 1.5 is built (branch `phase-1.5b`, which replaces `phase-1.5`). Tested in headless Chromium and an emulated
+Phase 1.5 is merged to `main` (26 Dec 2026). Tested in headless Chromium and an emulated
 Quest 3 (`iwer`): entering VR, both views, Recenter, exit. NOT yet tried on the real headset.
 
-What changed:
+Phase 1.7 step 1, the HUD, is on branch `phase-1.7-hud` (open PR). He approved the mockup;
+merge the PR only when he says so, after his headset test of 1.5. It passed an emulated
+Quest 3 test of every button. Frame rate and text size are NOT checked on the real headset.
+- Replaces the wrist panel. Both controllers can point. Fleet rows act like the ship itself.
+- Follows the head only past 45 degrees of turn (or Pinned; Recenter brings it back).
+- In tabletop view the command bar stands behind the table, because at the bottom it
+  would cover his own fleet. This differs from the mockup.
+- Options (view, follow/pinned, size, sound) save in `localStorage` as `oblivion.hud`.
+
+What changed in Phase 1.5:
 - All seven Phase 1 bugs fixed (headings after Recenter, single-ship attack, dock choice,
   Focus/All Attack leaving docked ships alone, audio listener, Restart leak, VR start).
-- Tabletop view is an OPTION, not the default: button on the page bar and wrist panel,
+- Tabletop view is an OPTION, not the default: button on the page bar and in the HUD Options,
   saved in `localStorage` as `oblivion.view` (`bridge` or `table`). See `VIEWS`/`placeView`.
 - Unit counters (`COUNTER`) and a Corvette per side: fighters beat motherships, corvettes
   beat fighters, motherships beat corvettes.
@@ -65,10 +75,9 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
   Mechas came back in later that day as a fighter mode, Phase 1.6.
 
 ## Next steps
-1. Daren's headset feedback on Phase 1.5.
-2. HUD: he prefers a HUD over the wrist menu. Mockup awaiting his feedback:
-   https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg (fleet left, target right, commands
-   and Options at the bottom). Build it once he has approved it.
+1. Daren's headset feedback on Phase 1.5 (on `main`).
+2. When he says so, merge the HUD PR, then get his headset feedback on it. Mockup:
+   https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. After the HUD, viewpoints: Station, Mothership, command view, and his own mecha in the
    battle. See Phase 1.7 in `docs/SCOPE.md`.
 4. Phase 1.6: one Mk I Kestrel, cel-shaded and transforming through all three modes. Get

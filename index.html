@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Oblivion — Phase 1.5</title>
+<title>Oblivion — Phase 1.7 HUD</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600;700&display=swap">
 <style>
   html, body { margin: 0; height: 100%; background: #050811; color: #e8eef7; font-family: system-ui, sans-serif; overflow: hidden; }
   canvas { display: block; touch-action: none; }
@@ -37,6 +38,7 @@
   <button id="bLaunch" class="launch">Launch All</button>
   <button id="bCenter" class="center">Recenter</button>
   <button id="bView" class="center">Tabletop View</button>
+  <button id="bSound" class="center">Sound: On</button>
   <button id="bReset">Restart Battle</button>
 </div>
 <script type="module">
@@ -50,12 +52,13 @@ function showErr(e) {
 addEventListener('error', (e) => showErr(e.error || e.message));
 addEventListener('unhandledrejection', (e) => showErr(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud;
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
   ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js?v=' + Date.now()));
+  ({ createHud } = await import('./lib/hud.js?v=' + Date.now()));
 } catch (e) {
   showErr(e);
   throw e;
@@ -129,14 +132,29 @@ const movePlane = new THREE.Plane(new V3(0, 1, 0), -BATTLE_Y);
   scenery.group.add(stars);
 }
 
+/* ---------- saved options ---------- */
+const opt = { follow: true, large: false, sound: true };
+try { Object.assign(opt, JSON.parse(localStorage.getItem('oblivion.hud') || '{}')); } catch (e) { /* storage blocked */ }
+function setOpt(k, v) {
+  opt[k] = v;
+  try { localStorage.setItem('oblivion.hud', JSON.stringify(opt)); } catch (e) { /* storage blocked */ }
+  applyOpt();
+}
+function applyOpt() {
+  if (AU.out) AU.out.gain.value = opt.sound ? VOLUME : 0;
+  $('bSound').textContent = 'Sound: ' + (opt.sound ? 'On' : 'Off');
+  hud.configure({ follow: opt.follow, large: opt.large, table: view === 'table' });
+}
+
 /* ---------- spatial Web Audio ---------- */
+const VOLUME = 0.32;
 const AU = { ctx: null, out: null };
 function audioInit() {
   if (AU.ctx) { if (AU.ctx.state !== 'running') AU.ctx.resume().catch(() => {}); return; }
   try {
     AU.ctx = new AudioContext();
     AU.out = AU.ctx.createGain();
-    AU.out.gain.value = 0.32;
+    AU.out.gain.value = opt.sound ? VOLUME : 0;
     AU.out.connect(AU.ctx.destination);
   } catch (e) { AU.ctx = null; }
 }
@@ -299,7 +317,7 @@ const commandable = (s) => s.team === 'ally' && s.kind !== 'station';
 
 const inputs = [];
 const st = { selectedAlly: null, selectedEnemy: null, status: '', winner: null };
-function setMsg(t) { st.status = t; $('msg').textContent = t; drawPanel(); }
+function setMsg(t) { st.status = t; $('msg').textContent = t; hud.refresh(); }
 
 function makeOrderLine(color) {
   const g = new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]);
@@ -455,7 +473,8 @@ function placeView(close) {
   holoTable.visible = view === 'table';
   SPK.pts.material.size = 0.6 * v.scale * (view === 'table' ? 1.6 : 1);
   for (const s of ships) s.root.scale.setScalar(v.shipScale[s.kind]);
-  for (const inp of inputs) inp.line.scale.z = v.ray;
+  hud.configure({ table: view === 'table' });
+  hud.snap();
   $('bView').textContent = view === 'table' ? 'Full-size View' : 'Tabletop View';
 }
 function toggleView() {
@@ -594,7 +613,11 @@ function issueCommand(ray) {
     const miss = Math.sqrt(localRay.distanceSqToPoint(s.pos)) / r;
     if (miss <= 1 && miss < bestMiss) { bestMiss = miss; hit = s; }
   }
+  commandOn(hit, localRay);
+}
 
+// hit: the ship pointed at (or tapped in the HUD fleet list); null means empty space along localRay
+function commandOn(hit, localRay = null) {
   if (hit && hit.team === 'enemy') {
     selectEnemy(hit);
     sfxOrder();
@@ -631,7 +654,7 @@ function issueCommand(ray) {
   if (!sel) return;
   if (hit && small(sel)) orderDock(sel, hit);
   else if (hit) orderMove(sel, new V3(0, 0, -7).add(hit.pos), `falling back to guard the ${STATS[hit.kind].label}`);
-  else {
+  else if (localRay) {
     const pt = new V3();
     if (localRay.intersectPlane(movePlane, pt)) orderMove(sel, pt, 'moving to waypoint');
   }
@@ -888,56 +911,62 @@ function tickBattle(dt) {
   }
 }
 
-/* ---------- left-wrist tactical panel (VR) ---------- */
-const PW = 512, PH = 324;
-const pc = document.createElement('canvas'); pc.width = PW; pc.height = PH;
-const ptex = new THREE.CanvasTexture(pc);
-const pmesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(0.28, 0.28 * PH / PW),
-  new THREE.MeshBasicMaterial({ map: ptex, transparent: true, depthTest: false })
-);
-pmesh.renderOrder = 50; pmesh.visible = false; scene.add(pmesh);
-const panel = { hits: [], hover: -1 };
-function drawBtn(g, i, x, y, w, h, label, col) {
-  panel.hits.push({ i, x, y, w, h });
-  g.fillStyle = panel.hover === i ? '#4cc9ff' : col;
-  g.beginPath(); g.roundRect(x, y, w, h, 12); g.fill();
-  g.fillStyle = '#e8eef7'; g.textAlign = 'center'; g.font = '800 18px system-ui';
-  g.fillText(label, x + w / 2, y + h / 2 + 6);
-  g.textAlign = 'left';
+/* ---------- VR HUD: content and actions (drawing is in lib/hud.js) ---------- */
+const pct = (a, b) => Math.round(clamp(a / b, 0, 1) * 50) / 50; // coarse, so the HUD redraws less often
+const PLURAL = { fighter: 'Fighters', corvette: 'Corvettes', mothership: 'Mothership' };
+const bestAgainst = (kind) => PLURAL[Object.keys(PLURAL).reduce((b, k) => (COUNTER[k][kind] > COUNTER[b][kind] ? k : b))];
+const FLEET_ORDER = { station: 0, mothership: 1, corvette: 2, fighter: 3 };
+function hudState() {
+  const t = st.selectedEnemy && st.selectedEnemy.alive ? st.selectedEnemy : null;
+  const pair = (label, key, on, off, val) => ({ label, opts: [
+    { id: `set:${key}:1`, text: on, on: val }, { id: `set:${key}:0`, text: off, on: !val }] });
+  return {
+    fleet: ships.filter((s) => s.team === 'ally')
+      .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
+      .map((s) => ({
+        id: s.id, name: STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''),
+        shield: pct(s.shieldHp, s.maxShield), hull: pct(s.hp, s.maxHp),
+        alive: s.alive, docked: s.docked, selected: s === st.selectedAlly,
+      })),
+    target: t && { name: t.name, shield: pct(t.shieldHp, t.maxShield), hull: pct(t.hp, t.maxHp), best: bestAgainst(t.kind) },
+    enemies: ships.filter((s) => s.alive && s.team === 'enemy').length,
+    message: st.status,
+    commands: [
+      st.winner ? { id: 'restart', text: 'New Battle', bg: '#a8412a', fg: '#ffffff' }
+        : { id: 'focus', text: 'Focus Target', bg: '#a8412a', fg: '#ffffff' },
+      { id: 'all', text: 'All Attack' }, { id: 'dock', text: 'Dock' },
+      { id: 'launch', text: 'Launch All' }, { id: 'recenter', text: 'Recenter' },
+    ],
+    options: [
+      pair('View', 'full', 'Full size', 'Tabletop', view === 'bridge'),
+      pair('HUD', 'follow', 'Follows me', 'Pinned', opt.follow),
+      pair('HUD size', 'normal', 'Normal', 'Large', !opt.large),
+      pair('Sound', 'sound', 'On', 'Off', opt.sound),
+    ],
+  };
 }
-function drawPanel() {
-  const g = pc.getContext('2d'); g.clearRect(0, 0, PW, PH); panel.hits = [];
-  g.fillStyle = 'rgba(8, 14, 28, 0.92)'; g.beginPath(); g.roundRect(0, 0, PW, PH, 18); g.fill();
-  g.fillStyle = '#4cc9ff'; g.font = '900 22px system-ui'; g.fillText('OBLIVION COMMAND', 18, 38);
-  const a = ships.filter((s) => s.alive && s.team === 'ally').length;
-  const e = ships.filter((s) => s.alive && s.team === 'enemy').length;
-  g.fillStyle = '#e8eef7'; g.font = '700 17px system-ui'; g.fillText(`A:${a}  E:${e}`, 375, 38);
-  drawBtn(g, 0, 18, 56, 230, 62, 'FOCUS TARGET', '#8c3b2b');
-  drawBtn(g, 1, 264, 56, 230, 62, 'RECENTER', '#3b4f75');
-  drawBtn(g, 2, 18, 128, 230, 62, 'LAUNCH ALL', '#2b5fa8');
-  drawBtn(g, 3, 264, 128, 230, 62, 'DOCK / LAUNCH', '#1f6f63');
-  drawBtn(g, 6, 18, 200, 148, 56, view === 'table' ? 'FULL SIZE' : 'TABLETOP', '#3b4f75');
-  drawBtn(g, 4, 182, 200, 148, 56, 'RESTART', '#4a3d1e');
-  drawBtn(g, 5, 346, 200, 148, 56, 'EXIT VR', '#5a2424');
-  g.fillStyle = '#c8d6ee'; g.font = '600 15px system-ui';
-  g.fillText(st.status || '', 18, 292, PW - 36);
-  ptex.needsUpdate = true;
-}
-function panelHit(uv) {
-  const x = uv.x * PW, y = (1 - uv.y) * PH;
-  const h = panel.hits.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
-  return h ? h.i : -1;
-}
-function pressPanel(i) {
-  if (i === 0) focusTargetOnAll();
-  else if (i === 1) recenterBattle();
-  else if (i === 2) launchAll();
-  else if (i === 3) dockSelected();
-  else if (i === 4) startBattle();
-  else if (i === 6) toggleView();
-  else if (i === 5) { const s = renderer.xr.getSession(); if (s) s.end(); }
-  drawPanel();
+const hud = createHud({ scene, getState: hudState });
+applyOpt();
+
+const HUD_ACTIONS = {
+  focus: focusTargetOnAll, all: allAttack, dock: dockSelected, launch: launchAll, recenter: recenterBattle,
+  options: () => hud.setOpen(!hud.open),
+  restart: () => { hud.setOpen(false); startBattle(); },
+  exit: () => { const s = renderer.xr.getSession(); if (s) s.end(); },
+};
+function pressHud(id) {
+  audioInit();
+  if (!id) return;
+  if (id.startsWith('ship:')) {
+    const s = ships.find((x) => x.alive && 'ship:' + x.id === id);
+    if (s && !st.winner) commandOn(s);
+  } else if (id.startsWith('set:')) {
+    const [, key, v] = id.split(':'), on = v === '1';
+    if (key === 'full') { if (on !== (view === 'bridge')) toggleView(); }
+    else if (key === 'normal') setOpt('large', !on);
+    else setOpt(key, on);
+  } else HUD_ACTIONS[id]();
+  hud.refresh();
 }
 
 const caster = new THREE.Raycaster(), tmpQ = new THREE.Quaternion();
@@ -952,8 +981,9 @@ for (let i = 0; i < 2; i++) {
   const ctl = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i), hand = renderer.xr.getHand(i);
   const line = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([new V3(), new V3(0, 0, -1)]),
-    new THREE.LineBasicMaterial({ color: 0x4cc9ff, transparent: true, opacity: 0.65 })
+    new THREE.LineBasicMaterial({ color: 0x4cc9ff, transparent: true, opacity: 0.65, depthTest: false })
   );
+  line.renderOrder = 60; // drawn over the HUD
   line.scale.z = VIEWS[view].ray;
   ctl.add(line);
   scene.add(ctl, grip, hand);
@@ -963,10 +993,8 @@ for (let i = 0; i < 2; i++) {
   ctl.addEventListener('disconnected', () => { inp.src = null; });
   ctl.addEventListener('selectstart', () => {
     const r = aim(inp);
-    if (pmesh.visible) {
-      const h = r.intersectObject(pmesh)[0];
-      if (h) return pressPanel(panelHit(h.uv));
-    }
+    const h = hud.pick(r);
+    if (h) return pressHud(h.id);
     issueCommand(r.ray);
   });
 }
@@ -980,11 +1008,11 @@ async function startVR() {
     });
     renderer.xr.setReferenceSpaceType('local-floor');
     await renderer.xr.setSession(s);
-    pmesh.visible = true;
+    hud.show(true);
     fresh = false; placeIn = 12; // the head pose is only reliable after a few frames
     renderer.xr.getReferenceSpace().addEventListener('reset', () => { placeIn = Math.max(placeIn, 3); });
     s.addEventListener('end', () => {
-      pmesh.visible = false; placeIn = 0;
+      hud.show(false); placeIn = 0;
       // WebXR overwrote the camera, so put the page view back
       camera.fov = 58; camera.quaternion.identity(); fitWindow(); placeView(false);
     });
@@ -992,7 +1020,7 @@ async function startVR() {
 }
 
 const clock = new THREE.Clock();
-let panelAt = 0, placeIn = 0, fresh = false;
+let hudAt = 0, placeIn = 0, fresh = false;
 renderer.setAnimationLoop((now, frame) => {
   try {
     const dt = Math.min(0.05, clock.getDelta());
@@ -1005,25 +1033,17 @@ renderer.setAnimationLoop((now, frame) => {
     updateListener();
 
     if (frame) {
-      const L = inputs.find((x) => x.src && x.src.handedness === 'left') || inputs.find((x) => x.src);
-      if (L) {
-        const a = L.src && L.src.hand ? L.hand.joints['wrist'] : L.grip;
-        if (a) {
-          a.updateMatrixWorld();
-          pmesh.position.copy(a.getWorldPosition(new V3())).add(new V3(0, 0.14, 0));
-          pmesh.lookAt(renderer.xr.getCamera().getWorldPosition(new V3()));
-        }
-      }
-      let hv = -1;
+      hud.update(dt, camera);
+      let hv = null;
       for (const inp of inputs) {
-        inp.line.visible = !!inp.src && inp !== L;
-        if (inp.src && inp !== L && pmesh.visible) {
-          const h = aim(inp).intersectObject(pmesh)[0];
-          if (h) hv = panelHit(h.uv);
-        }
+        inp.line.visible = !!inp.src;
+        if (!inp.src) continue;
+        const h = hud.pick(aim(inp));
+        inp.line.scale.z = h ? h.distance : VIEWS[view].ray;
+        if (h && h.id) hv = h.id;
       }
-      if (hv !== panel.hover) { panel.hover = hv; drawPanel(); }
-      if (now > panelAt) { panelAt = now + 400; drawPanel(); }
+      hud.setHover(hv);
+      if (now > hudAt) { hudAt = now + 250; hud.refresh(); }
     } else {
       orbit.update();
     }
@@ -1039,6 +1059,7 @@ $('bDock').onclick = () => { audioInit(); dockSelected(); };
 $('bLaunch').onclick = () => { audioInit(); launchAll(); };
 $('bCenter').onclick = () => { audioInit(); recenterBattle(); };
 $('bView').onclick = () => { audioInit(); toggleView(); };
+$('bSound').onclick = () => { audioInit(); setOpt('sound', !opt.sound); };
 $('bReset').onclick = () => { audioInit(); startBattle(); };
 
 let down = null;
