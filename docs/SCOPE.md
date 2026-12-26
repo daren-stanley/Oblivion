@@ -1,6 +1,6 @@
 # Oblivion — Project Scope & Roadmap
 
-**Target Platform:** Meta Quest 3S (WebXR `immersive-vr`) with Desktop/Mobile `OrbitControls` fallback  
+**Target Platform:** Meta Quest 3S (WebXR `immersive-vr`) and any modern browser (mouse, keyboard or touch), both fully playable  
 **Tech Stack:** Zero-build Vanilla ES Modules, Three.js v0.170.0 (jsDelivr importmap), Procedural Web Audio API (HRTF spatial sound), `localStorage` persistence  
 **Repository:** `daren-stanley/Oblivion`
 
@@ -117,6 +117,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 | `lib/ships.js` | Baked 3D builders (`buildMothership`, `buildFighter`, `buildStationCore`), turrets, shields, bars, glow sprites | **Active (Phase 1)** |
 | `lib/scenery.js` | War-ravaged Earth (procedural canvas texture), ash halo, debris ring, Moon, Sun glare | **Active (Phase 1)** |
 | `lib/hud.js` | VR HUD panels: fleet, target, command bar, Options | **Active (Phase 1.7)** |
+| `lib/page.js` | Page UI for players without a headset | **Active (Phase 1.7)** |
 | `lib/style.js` | Era palettes, toon materials, outlines, name tables (one place to restyle or rename everything) | Planned (Phase 1.6) |
 | `lib/transform.js` | Mode poses, transformation animation, mode stats | Planned (Phase 1.6) |
 | `lib/state.js` | Single source of truth for resources, station modules, fleet roster, XP/levels, `localStorage` save/load | Planned (Phase 2) |

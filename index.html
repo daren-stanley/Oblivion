@@ -8,19 +8,81 @@
 <style>
   html, body { margin: 0; height: 100%; background: #050811; color: #e8eef7; font-family: system-ui, sans-serif; overflow: hidden; }
   canvas { display: block; touch-action: none; }
-  #hud { position: fixed; left: 0; right: 0; top: 0; padding: 14px 16px; pointer-events: none; z-index: 2; }
-  #hud h1 { margin: 0; font: 900 22px/1 system-ui, sans-serif; letter-spacing: .08em; }
+  button { font: 700 13px system-ui, sans-serif; color: #e8eef7; cursor: pointer; border: 0; touch-action: manipulation; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  #hud { position: fixed; left: 0; right: 0; top: 0; padding: 12px 16px; pointer-events: none; z-index: 2; text-align: center; }
+  #hud h1 { margin: 0; font: 900 20px/1 system-ui, sans-serif; letter-spacing: .08em; }
   #hud h1 span { color: #4cc9ff; }
-  #hud p { margin: 6px 0 0; font-size: 13px; opacity: .88; max-width: 780px; }
-  #err { position: fixed; left: 16px; right: 16px; top: 76px; padding: 10px 12px; border-radius: 8px; background: rgba(140,24,24,.92); color: #fff; font: 600 12px/1.4 monospace; display: none; z-index: 10; white-space: pre-wrap; }
-  #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 14px; z-index: 2; }
-  #bar button { font: 700 13px system-ui, sans-serif; padding: 10px 14px; border-radius: 10px; border: 0; background: #1a2438; color: #e8eef7; cursor: pointer; }
-  #bar button.xr { background: #1e73b8; }
-  #bar button.dock { background: #1f6f63; }
-  #bar button.launch { background: #2b5fa8; }
-  #bar button.focus { background: #8c3b2b; }
-  #bar button.center { background: #3b4f75; }
-  #bar button[hidden] { display: none; }
+  #hud p { margin: 7px auto 0; font-size: 14px; max-width: min(560px, calc(100vw - 480px)); text-shadow: 0 1px 4px #000; }
+  #err { position: fixed; left: 16px; right: 16px; top: 76px; padding: 10px 12px; border-radius: 8px; background: rgba(140,24,24,.92); color: #fff; font: 600 12px/1.4 monospace; display: none; z-index: 30; white-space: pre-wrap; }
+  .side { position: fixed; top: 12px; width: 200px; padding: 8px; border-radius: 8px; z-index: 3; }
+  .side h2 { margin: 2px 6px 6px; font: 700 14px/1.2 system-ui, sans-serif; }
+  #allies { left: 12px; background: rgba(5,16,30,.8); border: 1px solid #2f7fa6; }
+  #allies h2 { color: #7fdcff; }
+  #hostiles { right: 12px; background: rgba(30,12,8,.8); border: 1px solid #b9583a; }
+  #hostiles h2 { color: #ffab8a; }
+  #best { margin: 6px 6px 2px; font-size: 12.5px; color: #ffe0d3; min-height: 1.3em; }
+  .row { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 6px; gap: 4px 6px; border-radius: 5px; background: none; text-align: left; border: 1px solid transparent; }
+  @media (hover: hover) { .row:hover:enabled { background: rgba(255,255,255,.1); } }
+  .row.sel { background: rgba(255,255,255,.14); border-color: currentColor; }
+  .row:disabled { opacity: .5; cursor: default; }
+  .tag { font-weight: 600; font-size: 12px; color: #6ff0a4; }
+  .row:disabled .tag { color: #ff9a80; }
+  .bars { grid-column: 1 / -1; display: grid; gap: 2px; }
+  .bars i { display: block; height: 4px; background: #4cc9ff; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); z-index: 3; pointer-events: none; }
+  #bar button { padding: 11px 13px; border-radius: 9px; background: #1a2438; pointer-events: auto; }
+  @media (hover: hover) { #bar button:hover, .go:hover { filter: brightness(1.25); } }
+  #bar .xr { background: #1e73b8; }
+  #bar .dock { background: #1f6f63; }
+  #bar .launch { background: #2b5fa8; }
+  #bar .focus { background: #8c3b2b; }
+  #bar .center { background: #3b4f75; }
+  #bar .on { background: #ffbb33; color: #1c1200; }
+  #paused { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); padding: 7px 14px; border-radius: 7px; background: #ffbb33; color: #1c1200; font: 700 14px system-ui, sans-serif; z-index: 2; pointer-events: none; white-space: nowrap; }
+  #tip { position: fixed; left: 0; top: 0; padding: 4px 9px; border-radius: 5px; background: rgba(4,10,20,.9); font: 600 13px system-ui, sans-serif; pointer-events: none; z-index: 4; white-space: nowrap; }
+  .modal { position: fixed; inset: 0; display: flex; padding: 16px; box-sizing: border-box; overflow: auto; background: rgba(2,5,12,.6); z-index: 20; }
+  .card { margin: auto; width: 100%; max-width: 520px; box-sizing: border-box; padding: 22px 24px; border-radius: 12px; background: #0a1626; border: 1px solid #2f7fa6; font-size: 15px; line-height: 1.45; }
+  .card h2 { margin: 0 0 10px; font: 800 24px/1.15 system-ui, sans-serif; }
+  .card h3 { margin: 16px 0 4px; font: 700 15px system-ui, sans-serif; color: #7fdcff; }
+  .card p, .card ol { margin: 0 0 8px; }
+  .card ol { padding-left: 20px; }
+  .card li { margin: 4px 0; }
+  .card kbd { font: 700 12px system-ui, sans-serif; padding: 1px 6px; border-radius: 4px; background: #22344e; }
+  .go { margin-top: 12px; padding: 13px 20px; border-radius: 9px; background: #1e73b8; font-size: 15px; }
+  .alt { background: #22344e; margin-left: 6px; }
+  .win { color: #6ff0a4; } .lose { color: #ff8a70; }
+  @media (hover: none) { .keys { display: none; } }
+  /* Narrow or short screens: fleets become compact grids and leave the middle for the battle */
+  @media (max-width: 760px) {
+    #hud { padding: 8px 10px; }
+    #hud h1 { font-size: 15px; }
+    #hud p { max-width: none; font-size: 13px; margin-top: 4px; min-height: 2.6em; }
+    .side { left: 8px !important; right: 8px; width: auto; padding: 4px; }
+    .side h2 { display: none; }
+    .rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+    .row { padding: 7px 6px; font-size: 12px; min-height: 40px; }
+    #foes { grid-template-columns: repeat(5, 1fr); }
+    #foes .row { font-size: 11px; padding: 7px 4px; }
+    #hostiles { top: 68px; }
+    #best { margin: 2px 4px; text-align: center; }
+    #allies { top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); }
+    body:has(#bVR:not([hidden])) #allies { bottom: calc(146px + env(safe-area-inset-bottom)); }
+    #bVR { grid-column: 1 / -1; }
+    #bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+    #bar button { padding: 0 2px; height: 40px; font-size: 12px; }
+    #paused { top: 172px; }
+  }
+  @media (max-height: 500px) and (min-width: 761px) {
+    .side { width: 156px; padding: 4px; top: 6px; }
+    .side h2 { display: none; }
+    .row { padding: 4px 6px; font-size: 12px; }
+    #hud p { font-size: 13px; max-width: calc(100vw - 380px); }
+    #bar { gap: 5px; padding: 6px; }
+    #bar button { padding: 9px; font-size: 12px; }
+    #paused { top: 70px; }
+  }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -28,19 +90,44 @@
 </script>
 </head>
 <body>
-<div id="hud"><h1>OBLI<span>VION</span></h1><p id="msg">Loading tactical grid…</p></div>
+<div id="hud"><h1>OBLI<span>VION</span></h1><p id="msg" aria-live="polite">Loading tactical grid…</p></div>
 <div id="err"></div>
+<div id="paused" hidden>Paused: you can still give orders</div>
+<div id="tip" hidden></div>
+<div id="allies" class="side"><h2>Your fleet</h2><div id="fleet" class="rows"></div></div>
+<div id="hostiles" class="side"><h2>Enemy fleet</h2><div id="foes" class="rows"></div><p id="best"></p></div>
 <div id="bar">
+  <button id="bAll" title="Shortcut: A">All Attack</button>
+  <button id="bFocus" class="focus" title="Shortcut: F">Focus Target</button>
+  <button id="bDock" class="dock" title="Shortcut: D">Dock</button>
+  <button id="bLaunch" class="launch" title="Shortcut: L">Launch All</button>
+  <button id="bPause" title="Shortcut: Space">Pause</button>
+  <button id="bCenter" class="center" title="Shortcut: C">Recenter</button>
+  <button id="bView" class="center" title="Shortcut: V">View</button>
+  <button id="bSound" class="center" title="Shortcut: M">Sound: On</button>
+  <button id="bReset">Restart</button>
+  <button id="bHelp" title="Shortcut: H">Help</button>
   <button id="bVR" class="xr" hidden>Enter VR</button>
-  <button id="bAll">All Attack</button>
-  <button id="bFocus" class="focus">Focus Target</button>
-  <button id="bDock" class="dock">Dock Selected</button>
-  <button id="bLaunch" class="launch">Launch All</button>
-  <button id="bCenter" class="center">Recenter</button>
-  <button id="bView" class="center">View: Command</button>
-  <button id="bSound" class="center">Sound: On</button>
-  <button id="bReset">Restart Battle</button>
 </div>
+<div id="help" class="modal" role="dialog" aria-modal="true" aria-label="How to play" hidden><div class="card">
+  <h2>Defend the Station</h2>
+  <p>Destroy the enemy fleet before it destroys your Station. Your ships fight on their own, but they lose without good orders.</p>
+  <ol>
+    <li><b>Pick one of your ships</b>, in space or in the fleet list.</li>
+    <li><b>Pick an enemy</b> to attack it, empty space to move there, or your Station to repair.</li>
+    <li><b>Focus Target</b> sends every ship at the enemy you picked last.</li>
+  </ol>
+  <h3>Who beats whom</h3>
+  <p>Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
+  <h3>Camera</h3>
+  <p>Drag to turn, scroll or pinch to zoom. <b>View</b> changes where you watch from, including standing on your own ships.</p>
+  <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
+  <button id="bGo" class="go">Start battle</button>
+</div></div>
+<div id="end" class="modal" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden><div class="card">
+  <h2 id="endTitle"></h2><p id="endText"></p>
+  <button id="bAgain" class="go">New battle</button><button id="bLook" class="go alt">Look around</button>
+</div></div>
 <script type="module">
 const $ = (id) => document.getElementById(id);
 function showErr(e) {
@@ -52,13 +139,14 @@ function showErr(e) {
 addEventListener('error', (e) => showErr(e.error || e.message));
 addEventListener('unhandledrejection', (e) => showErr(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage;
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
   ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js?v=' + Date.now()));
   ({ createHud } = await import('./lib/hud.js?v=' + Date.now()));
+  ({ createPage } = await import('./lib/page.js?v=' + Date.now()));
 } catch (e) {
   showErr(e);
   throw e;
@@ -316,8 +404,8 @@ const small = (s) => s.kind === 'fighter' || s.kind === 'corvette'; // can dock
 const commandable = (s) => s.team === 'ally' && s.kind !== 'station';
 
 const inputs = [];
-const st = { selectedAlly: null, selectedEnemy: null, status: '', winner: null };
-function setMsg(t) { st.status = t; $('msg').textContent = t; hud.refresh(); }
+const st = { selectedAlly: null, selectedEnemy: null, status: '', winner: null, time: 0 };
+function setMsg(t) { st.status = t; hud.refresh(); page.refresh(); }
 
 function makeOrderLine(color) {
   const g = new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]);
@@ -388,6 +476,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0) {
 }
 
 function clearBattle() {
+  endIn = 0;
   setRide(null);
   for (const s of ships) {
     battleRoot.remove(s.root, s.orderLine);
@@ -404,6 +493,7 @@ function clearBattle() {
   st.selectedAlly = null;
   st.selectedEnemy = null;
   st.winner = null;
+  st.time = 0;
 }
 
 function startBattle() {
@@ -446,6 +536,13 @@ const VIEW_NAMES = { bridge: 'Command', table: 'Tabletop', station: 'Station', m
 let view = 'bridge';
 try { const v = localStorage.getItem('oblivion.view'); if (Object.hasOwn(VIEWS, v)) view = v; } catch (e) { /* storage blocked */ }
 
+const FOV = 58;
+// On narrow screens the panels cover the bottom more than the top, so shift the picture up to the gap
+function fitView() {
+  const w = innerWidth, h = innerHeight;
+  if (w <= 760) camera.setViewOffset(w, h, 0, h * 0.05, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
 const vF = new V3(), Y_AXIS = new V3(0, 1, 0);
 // Puts the battle in front of the player. close=true centres it on the ships still alive.
 function placeView(close) {
@@ -457,10 +554,16 @@ function placeView(close) {
     if (alive.length) focus.divideScalar(alive.length);
     focus.y = 0;
   }
+  // Use up any leftover drag momentum, so it can't tilt the new view
+  orbit.enableDamping = false; orbit.update(); orbit.enableDamping = true;
   battleRoot.scale.setScalar(v.scale);
   setRide(v.ride ? findRide() : null);
   orbit.enableZoom = orbit.enablePan = !v.ride;
   orbit.rotateSpeed = v.ride ? -0.4 : 1; // on a ship, dragging looks around
+  // Keep page players near the battle; Recenter undoes any panning
+  orbit.minDistance = v.ride ? 0 : view === 'table' ? 0.25 : 5;
+  orbit.maxDistance = v.ride ? Infinity : view === 'table' ? 5 : 130;
+  if (!renderer.xr.isPresenting) { camera.fov = FOV; fitView(); }
   if (v.ride) placeRide(v);
   else if (renderer.xr.isPresenting) {
     vF.set(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -474,8 +577,9 @@ function placeView(close) {
     const back = camera.aspect < 1 ? Math.min(1.6, Math.pow(1 / camera.aspect, 0.6)) : 1;
     const c = new V3(0, view === 'table' ? 0.95 : 0, 0);
     battleRoot.position.copy(c).addScaledVector(focus, -v.scale);
+    if (!close && view === 'bridge') battleRoot.position.z -= 7; // keeps the Station clear of the buttons
     orbit.target.copy(c);
-    const d = view === 'table' ? new V3(0, 1.05, 1.35) : new V3(0, 15, 36);
+    const d = view === 'table' ? new V3(0, 1.05, 1.35) : new V3(0, 24, 42);
     camera.position.copy(c).addScaledVector(d, back);
     orbit.update();
   }
@@ -669,9 +773,8 @@ function recenterBattle() {
 }
 
 const invM = new THREE.Matrix4();
-function issueCommand(ray) {
-  audioInit();
-  if (st.winner) return;
+// The ship a world-space ray points at (or null), plus the ray in battle space
+function pickShip(ray) {
   // Work in battle-local space so moving, turning or shrinking the battle can't break aiming
   const localRay = ray.clone().applyMatrix4(invM.copy(battleRoot.matrixWorld).invert());
 
@@ -685,6 +788,12 @@ function issueCommand(ray) {
     const miss = Math.sqrt(localRay.distanceSqToPoint(s.pos)) / r;
     if (miss <= 1 && miss < bestMiss) { bestMiss = miss; hit = s; }
   }
+  return { hit, localRay };
+}
+function issueCommand(ray) {
+  audioInit();
+  if (st.winner) return;
+  const { hit, localRay } = pickShip(ray);
   commandOn(hit, localRay);
 }
 
@@ -785,9 +894,22 @@ function threat(s, e) {
   const d = s.pos.distanceTo(e.pos);
   return s.team === 'enemy' ? d / COUNTER[s.kind][e.kind] : d;
 }
+function drawOrder(s) {
+  if (s.team === 'ally' && (((s.docking || s.docked) && s.dockAt) || s.moveTo || (s.target && s.target.alive))) {
+    const dest = (s.docking || s.docked) && s.dockAt ? s.dockAt.pos : (s.moveTo || s.target.pos);
+    const arr = s.orderLine.geometry.attributes.position;
+    arr.setXYZ(0, s.pos.x, s.pos.y, s.pos.z);
+    arr.setXYZ(1, dest.x, dest.y, dest.z);
+    arr.needsUpdate = true;
+    s.orderLine.material.color.setHex((s.docking || s.docked) ? 0x38f2c2 : (s.moveTo ? 0x52e088 : 0xffaa44));
+    s.orderLine.visible = true;
+  } else {
+    s.orderLine.visible = false;
+  }
+}
 const tmpDir = new V3(), tmpSide = new V3();
 function tickBattle(dt) {
-
+  if (!st.winner) st.time += dt;
   for (const s of ships) {
     if (!s.alive) continue;
     s.bars.group.lookAt(camera.position); // lookAt wants world space, which this is
@@ -921,18 +1043,7 @@ function tickBattle(dt) {
       }
     }
 
-    if (s.team === 'ally' && (s.docking || s.docked || s.moveTo || (s.target && s.target.alive))) {
-      const dest = s.dockAt ? s.dockAt.pos : (s.moveTo || s.target.pos);
-      const arr = s.orderLine.geometry.attributes.position;
-      arr.setXYZ(0, s.pos.x, s.pos.y, s.pos.z);
-      arr.setXYZ(1, dest.x, dest.y, dest.z);
-      arr.needsUpdate = true;
-      s.orderLine.material.color.setHex((s.docking || s.docked) ? 0x38f2c2 : (s.moveTo ? 0x52e088 : 0xffaa44));
-      s.orderLine.visible = true;
-    } else {
-      s.orderLine.visible = false;
-    }
-
+    drawOrder(s);
     updateBars(s);
   }
 
@@ -978,8 +1089,8 @@ function tickBattle(dt) {
   if (!st.winner) {
     const base = ships.some((s) => s.alive && s.kind === 'station');
     const enemies = ships.filter((s) => s.alive && s.team === 'enemy').length;
-    if (enemies === 0) { st.winner = 'ally'; setMsg('Victory! Enemy fleet destroyed.'); }
-    else if (!base) { st.winner = 'enemy'; setMsg('Defeat! Home Station destroyed. Restart to try again.'); }
+    if (enemies === 0) { st.winner = 'ally'; setMsg('Victory! Enemy fleet destroyed.'); endIn = 1.6; }
+    else if (!base) { st.winner = 'enemy'; setMsg('Defeat! Home Station destroyed. Restart to try again.'); endIn = 1.6; }
   }
 }
 
@@ -1020,6 +1131,56 @@ function hudState() {
   };
 }
 const hud = createHud({ scene, getState: hudState });
+
+/* ---------- page UI, for players without a headset (drawing is in lib/page.js) ---------- */
+let paused = false, endIn = 0;
+const page = createPage({
+  press: pressHud,
+  getState: () => {
+    const s = hudState();
+    s.paused = paused;
+    s.foes = ships.filter((x) => x.team === 'enemy')
+      .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
+      .map((x) => ({
+        id: x.id, name: STATS[x.kind].label + (x.kind === 'fighter' ? ' ' + x.slotIndex : ''),
+        shield: pct(x.shieldHp, x.maxShield), hull: pct(x.hp, x.maxHp), alive: x.alive, selected: x === st.selectedEnemy,
+      }));
+    return s;
+  },
+});
+function setPaused(v) {
+  if (st.winner && v) return;
+  paused = v;
+  page.refresh();
+}
+function closeHelp() {
+  page.open(null);
+  $('bGo').textContent = 'Back to battle';
+  try { localStorage.setItem('oblivion.helpSeen', '1'); } catch (e) { /* storage blocked */ }
+}
+function newBattle() {
+  audioInit();
+  page.open(null);
+  setPaused(false);
+  startBattle();
+}
+function tickPage(dt) { // the end card waits for the last explosion
+  if (endIn <= 0 || (endIn -= dt) > 0) return;
+  if (!st.winner || renderer.xr.isPresenting) return;
+  const t = Math.round(st.time), left = ships.filter((s) => s.alive && s.team === 'ally' && s.kind !== 'station').length;
+  const time = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  page.result(st.winner === 'ally', st.winner === 'ally'
+    ? `The enemy fleet is destroyed. Battle time ${time}, with ${left} of your 5 ships still flying.`
+    : `The Station fell after ${time}. Try sending the Corvette at enemy Fighters, and dock ships when their hull bar turns yellow.`);
+}
+function nextEnemy() {
+  const foes = ships.filter((s) => s.alive && s.team === 'enemy');
+  if (!foes.length || st.winner) return;
+  const e = foes[(foes.indexOf(st.selectedEnemy) + 1) % foes.length];
+  selectEnemy(e); // looking through enemies never spends the selected ship's order
+  sfxOrder();
+  setMsg(`Target locked: ${e.name}. Press Focus Target to send all units.`);
+}
 applyOpt();
 
 const HUD_ACTIONS = {
@@ -1075,6 +1236,7 @@ for (let i = 0; i < 2; i++) {
 
 async function startVR() {
   audioInit();
+  page.tip(null);
   try {
     const s = await navigator.xr.requestSession('immersive-vr', {
       requiredFeatures: ['local-floor'],
@@ -1082,13 +1244,15 @@ async function startVR() {
     });
     renderer.xr.setReferenceSpaceType('local-floor');
     await renderer.xr.setSession(s);
+    page.open(null); setPaused(false); // the headset has no pause or page cards
+    camera.clearViewOffset();
     hud.show(true);
     fresh = false; placeIn = 12; // the head pose is only reliable after a few frames
     renderer.xr.getReferenceSpace().addEventListener('reset', () => { placeIn = Math.max(placeIn, 3); });
     s.addEventListener('end', () => {
       hud.show(false); placeIn = 0;
       // WebXR overwrote the camera, so put the page view back
-      camera.fov = 58; camera.quaternion.identity(); fitWindow(); placeView(false);
+      camera.fov = FOV; camera.quaternion.identity(); fitWindow(); placeView(false);
     });
   } catch (e) { setMsg('Could not start VR: ' + e.message); }
 }
@@ -1102,8 +1266,10 @@ renderer.setAnimationLoop((now, frame) => {
     if (frame && placeIn > 0) {
       // Entering VR: wait for the head pose, then start a fresh battle in front of the player
       if (--placeIn === 0) { if (fresh) placeView(false); else { fresh = true; startBattle(); } }
-    } else { tickBattle(dt); tickRide(dt); }
-    tickSparks(dt);
+    } else if (frame || !(paused || page.shown === 'help')) { tickBattle(dt); tickRide(dt); tickSparks(dt); }
+    else for (const s of ships) { // paused: the camera and new orders still work
+      if (s.alive) { s.bars.group.lookAt(camera.position); drawOrder(s); if (s === ride) s.orderLine.visible = false; }
+    }
     updateListener();
 
     if (frame) {
@@ -1120,40 +1286,85 @@ renderer.setAnimationLoop((now, frame) => {
       if (now > hudAt) { hudAt = now + 250; hud.refresh(); }
     } else {
       orbit.update();
+      tickPage(dt);
+      if (now > hudAt) { hudAt = now + 200; page.refresh(); }
     }
     scenery.follow(camera, battleRoot.rotation.y);
     renderer.render(scene, camera);
   } catch (e) { showErr(e); }
 });
 
-$('bVR').onclick = startVR;
-$('bAll').onclick = () => { audioInit(); allAttack(); };
-$('bFocus').onclick = () => { audioInit(); focusTargetOnAll(); };
-$('bDock').onclick = () => { audioInit(); dockSelected(); };
-$('bLaunch').onclick = () => { audioInit(); launchAll(); };
-$('bCenter').onclick = () => { audioInit(); recenterBattle(); };
-$('bView').onclick = () => { audioInit(); nextView(); };
-$('bSound').onclick = () => { audioInit(); setOpt('sound', !opt.sound); };
-$('bReset').onclick = () => { audioInit(); startBattle(); };
+const BUTTONS = {
+  bVR: startVR, bAll: allAttack, bFocus: focusTargetOnAll, bDock: dockSelected, bLaunch: launchAll,
+  bCenter: recenterBattle, bView: nextView, bSound: () => setOpt('sound', !opt.sound), bPause: () => setPaused(!paused),
+  bReset: newBattle, bHelp: () => page.open('help'), bGo: closeHelp, bAgain: newBattle, bLook: () => page.open(null),
+};
+for (const [id, fn] of Object.entries(BUTTONS)) $(id).onclick = () => { audioInit(); fn(); page.refresh(); };
 
-let down = null;
-renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
-  const rc = new THREE.Raycaster();
-  rc.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
-  issueCommand(rc.ray);
+const KEYS = { a: 'bAll', f: 'bFocus', d: 'bDock', l: 'bLaunch', c: 'bCenter', v: 'bView', m: 'bSound', h: 'bHelp', ' ': 'bPause' };
+addEventListener('keydown', (e) => {
+  if (renderer.xr.isPresenting || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (page.shown) { // a card is open: Escape closes it, and Tab, Enter and Space work its buttons
+    if (e.key === 'Escape') { if (page.shown === 'help') closeHelp(); else page.open(null); }
+    return;
+  }
+  const k = e.key.toLowerCase();
+  if (KEYS[k]) $(KEYS[k]).click();
+  else if (k === 'tab' && !e.shiftKey) nextEnemy();
+  else if (k === 'escape') { selectAlly(null); selectEnemy(null); page.refresh(); }
+  else if (/^[1-6]$/.test(k)) { const f = hudState().fleet[k - 1]; if (f) pressHud('ship:' + f.id); }
+  else return;
+  e.preventDefault();
 });
+// A clicked button would otherwise keep focus and swallow Space
+addEventListener('click', (e) => { if (e.detail && e.target.closest('button') && !page.shown) e.target.closest('button').blur(); });
+
+const el3d = renderer.domElement, mouseRay = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const rayAt = (e) => {
+  mouseRay.setFromCamera(ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  return mouseRay.ray;
+};
+// A tap is one finger or the left button, going down and up without dragging or pinching
+const fingers = new Set();
+let down = null;
+el3d.addEventListener('pointerdown', (e) => {
+  fingers.add(e.pointerId);
+  down = fingers.size === 1 && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  page.tip(null);
+});
+el3d.addEventListener('pointermove', (e) => {
+  if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down = null;
+  if (e.pointerType !== 'mouse' || e.buttons || st.winner) return;
+  const { hit } = pickShip(rayAt(e));
+  el3d.style.cursor = hit ? 'pointer' : '';
+  page.tip(hit && hit.name, e.clientX, e.clientY);
+});
+el3d.addEventListener('pointerleave', () => page.tip(null));
+const lift = (e) => { fingers.delete(e.pointerId); };
+addEventListener('pointercancel', (e) => { lift(e); down = null; });
+addEventListener('pointerup', (e) => {
+  lift(e);
+  if (!down || e.pointerId !== down.id || e.target !== el3d) return;
+  down = null;
+  issueCommand(rayAt(e));
+  page.refresh();
+});
+el3d.addEventListener('wheel', (e) => { // standing on a ship there is nowhere to fly to, so zoom like binoculars
+  if (!ride || renderer.xr.isPresenting) return;
+  camera.fov = clamp(camera.fov * Math.exp(e.deltaY * 0.001), 12, 75);
+  camera.updateProjectionMatrix();
+}, { passive: true });
 
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('bVR').hidden = !ok; }).catch(() => {});
 function fitWindow() {
   if (renderer.xr.isPresenting) return;
   camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  fitView();
   renderer.setSize(innerWidth, innerHeight);
 }
 addEventListener('resize', fitWindow);
 
+try { if (!localStorage.getItem('oblivion.helpSeen')) page.open('help'); } catch (e) { page.open('help'); }
 startBattle();
 </script>
 </body>

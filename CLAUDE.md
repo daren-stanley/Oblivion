@@ -1,6 +1,6 @@
 # Oblivion: project notes for Claude
 
-Space fleet-command VR game for Meta Quest 3S (WebXR), with a desktop/mobile fallback.
+Space fleet-command game for Meta Quest 3S (WebXR) that is also fully playable in a browser.
 Zero-build ES modules, Three.js 0.170.0 from jsDelivr. Full design: `docs/SCOPE.md`.
 
 "Continue Oblivion" means: read this file, then start on **Next steps**.
@@ -14,6 +14,10 @@ Zero-build ES modules, Three.js 0.170.0 from jsDelivr. Full design: `docs/SCOPE.
 - Always merge finished, tested work to `main` without asking, unless he says not to (26 Dec 2026).
 - Update this file (status, bugs, next steps) at the end of each session.
 
+## Two ways to play (26 Dec 2026)
+A friend of Daren's is joining the project and has no VR headset. Every new feature must work
+both in VR and on the page (mouse, keyboard and touch), and be tested in both before merging.
+
 ## Art direction (decided by Daren, 25 Dec 2026)
 Heavily influenced by the Macross universe, but never a copy of anything in it. Fighters
 transform jet -> hover -> mecha. Ships, base and HUD start as classic 80s anime and move
@@ -24,6 +28,7 @@ sound. The specific names, mode stats and phase order there are Claude's proposa
 ## Files
 - `index.html`: session, input, HUD content/actions (`hudState`, `HUD_ACTIONS`), audio, combat simulation
 - `lib/hud.js`: draws and places the VR HUD, pointer hits; all positions are in `LAYOUT`
+- `lib/page.js`: the page UI for players without a headset (fleet lists, help, end card, tooltip)
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/scenery.js`: Earth, Moon, Sun, debris
 - `tools/sim.py`: headless battle balance simulator (setup in its header)
@@ -44,6 +49,15 @@ Quest 3 test of every button. Frame rate and text size are NOT checked on the re
   3.3 m/s. Losing the ship returns to command view. Size, eye height and comfort are guesses
   until he tries them. The mecha viewpoint waits for the Phase 1.6 Kestrel.
 - Options (view, follow/pinned, size, sound) save in `localStorage` as `oblivion.hud`.
+
+Browser play, merged to `main` (26 Dec 2026). Tested in headless Chromium with mouse, keyboard
+and touch at desktop and phone sizes, plus an emulated Quest 3. NOT tried on Safari, Firefox or
+a real phone.
+- Both fleets listed with shield/hull bars; rows act like the ship itself (`pressHud`).
+- Help card on first visit (`oblivion.helpSeen`) that holds the battle; end card; ship names on hover.
+- Pause (page only, `paused`): orders still work while paused. Entering VR always unpauses.
+- Shortcuts are in `KEYS`, buttons in `BUTTONS`. Scroll zooms the lens when standing on a ship.
+- `iwer` 2.10 needs `installRuntime({ forceInstall: true })` in the emulated headset test.
 
 What changed in Phase 1.5:
 - All seven Phase 1 bugs fixed (headings after Recenter, single-ship attack, dock choice,
@@ -81,7 +95,7 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
   Mechas came back in later that day as a fighter mode, Phase 1.6.
 
 ## Next steps
-1. Daren's headset feedback on Phase 1.5, the HUD and the Station/Mothership views (all on `main`).
+1. Feedback from Daren's friend on browser play, and Daren's headset feedback on Phase 1.5, the HUD and the Station/Mothership views (all on `main`).
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
 4. Phase 1.6: one Mk I Kestrel, cel-shaded and transforming through all three modes. Get
