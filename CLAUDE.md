@@ -10,6 +10,7 @@ Zero-build ES modules, Three.js 0.170.0 from jsDelivr. Full design: `docs/SCOPE.
 - Finish each release with a short headset checklist.
 - Show real before/after numbers for balance changes.
 - Remind him when a new chat would be more token-efficient.
+- Always merge finished, tested work to `main` without asking, unless he says not to (26 Dec 2026).
 - Update this file (status, bugs, next steps) at the end of each session.
 
 ## Art direction (decided by Daren, 25 Dec 2026)
@@ -30,8 +31,7 @@ sound. The specific names, mode stats and phase order there are Claude's proposa
 Phase 1.5 is merged to `main` (26 Dec 2026). Tested in headless Chromium and an emulated
 Quest 3 (`iwer`): entering VR, both views, Recenter, exit. NOT yet tried on the real headset.
 
-Phase 1.7 step 1, the HUD, is on branch `phase-1.7-hud` (open PR). He approved the mockup;
-merge the PR only when he says so, after his headset test of 1.5. It passed an emulated
+Phase 1.7 step 1, the HUD, is merged to `main` (26 Dec 2026). It passed an emulated
 Quest 3 test of every button. Frame rate and text size are NOT checked on the real headset.
 - Replaces the wrist panel. Both controllers can point. Fleet rows act like the ship itself.
 - Follows the head only past 45 degrees of turn (or Pinned; Recenter brings it back).
@@ -75,9 +75,8 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
   Mechas came back in later that day as a fighter mode, Phase 1.6.
 
 ## Next steps
-1. Daren's headset feedback on Phase 1.5 (on `main`).
-2. When he says so, merge the HUD PR, then get his headset feedback on it. Mockup:
-   https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
+1. Daren's headset feedback on Phase 1.5 and the HUD (both on `main`).
+2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. After the HUD, viewpoints: Station, Mothership, command view, and his own mecha in the
    battle. See Phase 1.7 in `docs/SCOPE.md`.
 4. Phase 1.6: one Mk I Kestrel, cel-shaded and transforming through all three modes. Get
