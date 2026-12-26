@@ -136,8 +136,9 @@ function showErr(e) {
   el.textContent = (e && (e.stack || e.message)) || String(e);
   $('msg').textContent = 'Startup error (see box below).';
 }
-addEventListener('error', (e) => showErr(e.error || e.message));
-addEventListener('unhandledrejection', (e) => showErr(e.reason));
+const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // that one is already explained
+addEventListener('error', (e) => report(e.error || e));
+addEventListener('unhandledrejection', (e) => report(e.reason));
 
 let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage;
 try {
@@ -156,7 +157,12 @@ const V3 = THREE.Vector3;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) {
+  showErr('This browser has 3D graphics (WebGL) turned off, and the game needs it. Turn on "hardware acceleration" in the browser settings and restart it, or try another browser.');
+  $('msg').textContent = '3D graphics are not available.';
+  throw new Error('no WebGL');
+}
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true;
