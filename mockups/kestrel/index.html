@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kestrel Mk I</title>
+<meta name="claude:search" content="Interactive 3D mockup of the Kestrel Mk I, an original cel-shaded 1980s anime style transforming fighter: jet, hover mode (WADDLE) and mecha (Brawler). Drag to turn it, tap a mode to watch it change, or sit in the pilot's seat and look around.">
+<style>
+:root{color-scheme:light;--sun:#f3b53a;--ink:#1d2030;--navy:#26355c;--red:#c4392c;--paper:#f6f1e2}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:600 16px/1.4 "Barlow Condensed",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:20px;top:16px;pointer-events:none}
+h1{margin:0;font:800 clamp(44px,11vw,84px)/.9 "Barlow Condensed",system-ui,sans-serif;font-style:italic}
+#say{margin:8px 0 0;font-size:18px;max-width:19em}
+nav{position:fixed;left:0;right:0;bottom:0;padding:12px 12px 16px;display:grid;gap:8px;max-width:620px;margin:auto}
+nav div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+button{min-height:48px;border:3px solid var(--ink);border-radius:4px;background:var(--paper);color:var(--ink);font:inherit;font-size:19px;cursor:pointer;padding:4px 6px}
+button[aria-pressed=true]{background:var(--navy);color:#fff}.b button[aria-pressed=true]{background:var(--red)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.45}
+.seat header{color:#fff;text-shadow:0 2px 0 var(--ink)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;1,800&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c"></canvas>
+<header><h1>Kestrel Mk I</h1><p id="say">Building the model…</p></header>
+<nav><div class="a"><button id="m0">Jet</button><button id="m1">WADDLE</button><button id="m2">Brawler</button></div>
+<div class="b"><button id="seat">Pilot’s seat</button><button id="aim">Aim rifle</button><button id="spin">Spin</button></div></nav>
+<script type="module">
+import * as THREE from 'three';
+const $ = (i) => document.getElementById(i), base = self.KBASE || './';
+try {
+const [{ buildKestrel }, { bake }, K] = await Promise.all([import(new URL(base + 'kestrel/kestrel.js', location.href)), import(new URL(base + 'kestrel/bake.js', location.href)), import(new URL('./cockpit.js', location.href))]);
+const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.05, 400), SUN = new THREE.Color(0xf3b53a), SKY = new THREE.Color(0x79b9e2); scene.background = SUN.clone();
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcaa877, 1.5)); const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-7, 12, -9); scene.add(sun);
+// Gold's cockpit, in the machine it was made for
+const cockSrc = K.cockpit({ mid: K.gunScreen({ n: 30, max: 30, burst: true, load: 0 }), left: K.gunScreen({ n: 30, max: 30, burst: true, load: 0 }), right: K.bodyScreen({ kmh: 0, mode: 'HOLD', bar: 0.9 }), ped: K.pedScreen('HUNT', '3', '#6fd3ff'), btnL: [0x6fd3ff, 0x6fd3ff], btnR: [0xffc14a, 0xffc14a] });
+const cock = bake(cockSrc).out, ship = buildKestrel({ cockpit: cock }); scene.add(ship.root);
+const floor = new THREE.Group(); scene.add(floor); { const d = new THREE.Mesh(new THREE.CircleGeometry(9, 72), new THREE.MeshBasicMaterial({ color: 0xdd9a26 })), e = new THREE.Mesh(new THREE.RingGeometry(9.25, 9.5, 72), new THREE.MeshBasicMaterial({ color: 0xf6f1e2 })); d.rotation.x = e.rotation.x = -Math.PI / 2; floor.add(d, e); }
+const man = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.8), new THREE.MeshBasicMaterial({ map: K.workerTex(), alphaTest: 0.5, side: THREE.DoubleSide })); man.position.set(4.4, 0.92, -2.6); floor.add(man);
+let m = 2, to = 2, aim = 0, aimTo = 0, seat = false, spin = true, yaw = 0.62, pitch = 0.1, zoom = 1, look = [0, 0], still = matchMedia('(prefers-reduced-motion:reduce)').matches; if (still) spin = false;
+const SAY = ['Jet: wings out, legs trail as engines, rifle under the belly. 15 m long.', 'WADDLE: falcon legs down, wings swept, rifle in one hand.', 'Brawler: 12 m tall. The beak folds over the belly, the wings over the back.'];
+const FLOOR = [-9, -6.6, -9], C = [[0, -0.9, 1.4], [0, -2.3, 0.4], [0, -2.9, 0]], R = [[7.6, 5], [7.2, 6], [5.6, 7.3]], at3 = (A, m) => { const i = Math.min(1, m | 0), f = m - i; return A[i] + (A[i + 1] - A[i]) * f; };
+function ui() { for (const i of [0, 1, 2]) $('m' + i).setAttribute('aria-pressed', to === i); $('seat').setAttribute('aria-pressed', seat); $('aim').setAttribute('aria-pressed', !!aimTo); $('spin').setAttribute('aria-pressed', spin); $('aim').disabled = to !== 2; $('spin').disabled = seat; document.body.classList.toggle('seat', seat); $('say').textContent = seat ? 'Drag to look around, and try changing mode.' : SAY[to]; }
+for (const i of [0, 1, 2]) $('m' + i).onclick = () => { to = i; if (i !== 2) aimTo = 0; ui(); };
+$('seat').onclick = () => { seat = !seat; look = [0, 0]; ui(); }; $('aim').onclick = () => { aimTo = aimTo ? 0 : 1; ui(); }; $('spin').onclick = () => { spin = !spin; ui(); };
+const pt = new Map(); let gap = 0; const el = $('c');
+el.onpointerdown = (e) => { pt.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); gap = 0; if (!seat && spin) { spin = false; ui(); } }; el.onpointerup = el.onpointercancel = (e) => { pt.delete(e.pointerId); gap = 0; };
+el.onpointermove = (e) => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pt.set(e.pointerId, [e.clientX, e.clientY]); if (pt.size === 2) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom = Math.min(2.2, Math.max(0.35, zoom * gap / d)); gap = d; return; } if (seat) { look[0] += dx * 0.004; look[1] = Math.min(1.45, Math.max(-1.2, look[1] + dy * 0.004)); } else { yaw -= dx * 0.008; pitch = Math.min(1.45, Math.max(-0.5, pitch + dy * 0.006)); } };
+el.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.min(2.2, Math.max(0.35, zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+function draw() {
+  ship.set(m, aim); ship.inside(seat); { const y = ship.footY(), t = Math.min(1, m); floor.position.y = m >= 1 ? y : -9 + (at3(FLOOR, 1) + 9) * t; } const w = innerWidth, h = innerHeight; r.setSize(w, h, false); cam.aspect = w / h;
+  if (seat) { cam.fov = w < h ? 92 : 74; cam.position.set(0, 0, 0); cam.rotation.set(look[1], look[0], 0, 'YXZ'); scene.background.copy(SKY); cam.clearViewOffset(); }
+  else { cam.fov = 30; const c = [0, 1, 2].map((k) => at3(C.map((x) => x[k]), m)), t = Math.tan(cam.fov * Math.PI / 360), top = Math.min(150, h * 0.17), bot = 138, room = Math.max(0.3, (h - top - bot) / h), d = Math.max(at3(R.map((x) => x[0]), m) / (t * cam.aspect), at3(R.map((x) => x[1]), m) / (t * room)) * zoom, cp = Math.cos(pitch); cam.position.set(c[0] + Math.sin(yaw) * cp * d, c[1] + Math.sin(pitch) * d, c[2] - Math.cos(yaw) * cp * d); cam.lookAt(...c); scene.background.copy(SUN); cam.setViewOffset(w, h, 0, (bot - top) / 2, w, h); }
+  cam.updateProjectionMatrix(); r.render(scene, cam);
+}
+let last = 0; function tick(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; const s = still ? 9 : dt / 1.3; m += Math.max(-s, Math.min(s, to - m)); aim += Math.max(-dt * 2.5, Math.min(dt * 2.5, aimTo - aim)); if (spin && !seat) yaw += dt * 0.25; draw(); }
+self.T = { r, scene, ship, shot(o) { r.setAnimationLoop(null); m = o.m; aim = o.aim || 0; yaw = o.yaw || 0; pitch = o.pitch || 0; zoom = o.zoom || 1; seat = !!o.seat; look = o.look || [0, 0]; to = Math.round(m); ui(); draw(); return [r.info.render.calls, r.info.render.triangles]; } };
+ui(); r.setAnimationLoop(tick);
+} catch (e) { $('say').textContent = 'The model could not load: ' + e.message; throw e; }
+</script></body></html>

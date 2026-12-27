@@ -25,7 +25,24 @@ to a modern-era look as technology advances (Mk I -> III). Parody names are welc
 Direction" and its originality rules in `docs/SCOPE.md` before making any model, name or
 sound. The specific names, mode stats and phase order there are Claude's proposals.
 
+## The Kestrel is shared with gold-enigma (agreed with Daren, 27 Dec 2026)
+Two repos, not one. Each part has one owner and is only edited there; the other repo holds a copy, refreshed by script when we choose.
+- Oblivion owns the Kestrel (`kestrel/`: body, head, arms, rifle, colours, transformation) and the cel-shading kit.
+- Gold (daren-stanley/gold-enigma) owns the cockpit, port, walking and hunt. Once he approves the cockpit on the headset,
+  Oblivion copies it in for the "in your own mecha" view.
+- Order: (1) mockup approved, (2) build into Oblivion with a light fleet version, (3) Gold swaps its own mecha parts for `kestrel/`, (4) cockpit comes here.
+
+**Mockup built, waiting for his verdict** (27 Dec 2026). `mockups/kestrel/index.html` (needs a server; set `self.KBASE = '../../'`, or put
+`kestrel/` beside it, as the published page does). Not used by the game yet.
+- `kestrel/kestrel.js`: `buildKestrel({ cockpit })` returns `set(m, aim)`, m 0 jet, 1 WADDLE, 2 Brawler, in between while changing. All poses are in `POSE`.
+  Origin is the pilot's eye, forward -z, metres. The seat never moves or tips; the machine folds round it. `inside(true)` for the view from the seat.
+- `kestrel/parts.js`: head, arms, rifle straight from Gold. `kestrel/kit.js`: toon, ink, box, loft. `kestrel/bake.js`: Gold's merger.
+- Falcon theme to keep it our own: beak nose folds over the belly, wings fold into a cape, banded fan tail, yellow talons close round the engine nozzles.
+- Measured: jet 15 m long, 15 m span; WADDLE about 9 m tall; Brawler 12 m with antennas. About 35k triangles, 75 draws including the test floor: one hero machine, too heavy for a whole fleet.
+- Gold's head sits 0.6 m lower and 0.3 m further back here, or the neck looked too long from outside.
+
 ## Files
+- `kestrel/`: the shared mecha, see above
 - `index.html`: session, input, HUD content/actions (`hudState`, `HUD_ACTIONS`), audio, combat simulation
 - `lib/hud.js`: draws and places the VR HUD, pointer hits; all positions are in `LAYOUT`
 - `lib/page.js`: the page UI for players without a headset (fleet lists, help, end card, tooltip)
@@ -98,7 +115,7 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
 1. Feedback from Daren's friend on browser play, and Daren's headset feedback on Phase 1.5, the HUD and the Station/Mothership views (all on `main`).
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
-4. Phase 1.6: one Mk I Kestrel, cel-shaded and transforming through all three modes. Get
+4. **Now:** Phase 1.6, the Kestrel. Take his verdict on the mockup, then build it into the game (hero + light version, sound). Get
    his headset approval before restyling anything else.
 5. Trimmed Phase 2.
 
