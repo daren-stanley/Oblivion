@@ -8,22 +8,28 @@ phone) and in VR on a Meta Quest. No install, no account.
 ## How to play
 Destroy the enemy fleet before it destroys your Station.
 
-1. Pick one of your ships, in space or in the fleet list.
-2. Pick an enemy to attack it, empty space to move there, or your Station to repair.
+1. Pick your ships, in space or in the fleet list: as many as you like.
+2. Pick an enemy to attack it, empty space to move there together, or your Station to repair.
 3. Focus Target sends every ship at the enemy you picked last.
 
-Your Fighters are Kestrels: they change from jet to hover to mecha to suit their target. Press View
+Formation, Stance and Height change how the ships you picked fight. The Brakk are soft below, pirates above,
+and everyone is soft behind.
+
+Your fighters are Kestrels: they change from jet to hover to mecha to suit their target. Press View
 until it says Hangar to see one life-size.
 
-Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats Corvettes.
+Kestrels beat the Mothership, Corvettes beat fighters, and the Mothership beats Corvettes.
 
-One Fighter is a hero, Magpie One, with better stats. If it is shot down it needs 5 minutes to recover.
+Magpie One is a hero pilot who makes the Kestrel they fly better. Shot down, they need 5 minutes to recover.
+Kestrels and Corvettes you lose stay lost until you build new ones.
 Beaten enemies leave salvage: the Brakk and the pirates each carry their own elements and precious metals.
-**Base** shows your stores, your hero and every unit's stats. Progress is saved in your browser.
+**Base** is where you build and upgrade, and shows your stores, your hero and every unit's stats. Progress is saved in your browser.
 
 | Control | Mouse / touch | Key |
 |---|---|---|
 | Pick a ship | Click or tap | 1 to 6 |
+| Select all Kestrels / all ships | Buttons | G / X |
+| Formation / stance / height | Buttons | Q / W / E |
 | Next enemy | Click or tap | Tab |
 | Pause (you can still give orders) | Pause | Space |
 | All Attack / Focus Target | Buttons | A / F |

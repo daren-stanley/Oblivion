@@ -90,7 +90,8 @@ Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions
 - `lib/scenery.js`: Earth, Moon, Sun, debris
-- `tools/sim.py`: headless battle balance simulator (setup in its header)
+- `lib/tactics.js`: formations, heights and which side a shot hits
+- `tools/sim.py`: headless battle balance simulator (setup in its header); `tools/campaign.py`: whole campaigns, to check nobody gets stuck
 
 ## Status (26 Dec 2026)
 Phase 1.5 is merged to `main` (26 Dec 2026). Tested in headless Chromium and an emulated
@@ -146,7 +147,7 @@ All names, numbers, the 5 minutes and the 25% below are Claude's proposals.
   dodges up to 40% of those (`hitChance`). `shootAt` decides hit and crit as it fires: hits curve after the target, misses are aimed past it.
   Before this every ship hit about 96% of its shots; now 52 to 66%, matching the formula.
 - Old numbers were multiplied by 10 for finer upgrade steps. `DMG` and `ENEMY_DMG` are gone: enemy strength is in `BASE.brakk` and `BASE.pirate`.
-- Magpie One replaces Fighter 1. Shot down: 5 minutes of real time, also while the game is closed, and a standard Fighter fills in from the next battle.
+- Magpie One is a pilot, flying your first Kestrel. Shot down: 5 minutes of real time, also while the game is closed; the Kestrel is lost too (see Command depth).
   Black and gold (`livery` in `kestrel/pack.js`), with a star over its bars. Gold doesn't need this change to `kestrel/`.
 - `lib/state.js`: the save, `localStorage` `oblivion.save`: resources, solar clock, hero recovery, battles, tech levels. 4 energy a minute, full at 500, also while away.
   Brakk drop Crabonite, Kaboomite, Iridium; pirates Stubbornium, Zoomium, Gold; both rarely Platinum. Banked when the battle ends; a defeat keeps 25%, Restart keeps nothing.
@@ -195,20 +196,54 @@ Battles last about 2 to 2.5 minutes. The last row is a bot that re-orders every 
   sector, one resource and the retreat alert (no three currencies or Mk II/III yet).
   Mechas came back in later that day as a fighter mode, Phase 1.6.
 
+## Command depth and a fleet you keep (27 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
+He picked benchmark points 1, 3, 5 and 6 (`docs/BENCHMARK.md`). His brief for 6: **the pilot is the hero**, who gives the Kestrel they fly buffs and
+needs time to recover if defeated; **Kestrels have to be built again once lost**. Everything else here (numbers, Corvettes too, wrecks, spares) is Claude's proposal.
+- `lib/tactics.js`: where a ship in formation should be (`attackPoint`, `moveSlots`) and which side a shot hits (`sideHit`). Numbers are in `lib/units.js`:
+  `STANCES`, `FORMATIONS`, `HEIGHTS`, `ARMOUR`, `BUILD`, `PATCHED`.
+- **Groups:** `st.selected` is a list. Picking adds ships, picking again removes; an order clears the selection. Kestrels and All ships buttons select in one press.
+- **Formation, stance, height** are set per ship (`s.form`, `s.stance`, `s.height`), by buttons that step through three choices: the selected ships, or the whole fleet
+  if none are selected. They reset each battle. The enemy always flies loose, steady and level for now.
+- Loose and level is the old flying (weaves, full dodge). Anything else holds a place with its nose to the enemy (`s.inLine`) and keeps 60% of its dodge.
+- **Armour:** front 0.85, side 1, rear 1.35. Brakk top 0.75, belly 1.35; pirates the other way round. So the right height depends on the enemy. Yellow sparks mark a soft spot.
+- Battle space is now 19 units high (`SPACE`). Thin posts to the grid show each ship's height (one draw).
+- **Fleet:** the save holds `fleet` (Kestrels up to 5, 3 fly; Corvettes up to 2, 1 flies; the rest are spares). A loss is saved at once. The Mothership always comes back.
+- **Never a dead end:** patched-up wrecks (70% hull and shield) fill empty places for free, and after a defeat the crew gets hull metal from your own wrecks. Without both, one
+  bad battle was a trap in `tools/campaign.py`. Run it after any change to prices or salvage.
+- VR command bar has a second row on top; the Base panel has a Fleet tab, open by default. Ids: `kestrels`, `everyone`, `tactic:form|stance|height`, `build:fighter|corvette`.
+- Keys: G Kestrels, X all ships, Q formation, W stance, E height.
+- `index.html` stamps all modules with one `VER`; a module that imports another must pass its own `new URL(import.meta.url).search` on, or a cached old file can break the game.
+- Tested on the page (desktop, phone) and by trigger in an emulated Quest 3: 326 draws and 129k triangles for both eyes.
+
+Wins with the "counters and dock" bot after 15 wins and no upgrades, hero flying, 40 battles each (so give or take 15 points):
+
+| Whole fleet set to | Brakk | Pirates |
+|---|---|---|
+| Loose, steady, level | 58% | 42% |
+| Right height (below / above) | 90% | 90% |
+| Wrong height | 65% | 42% |
+| Wall at the right height | 98% | 85% |
+| Arrowhead, level | 72% | 55% |
+| Evasive | 75% | 72% |
+| Aggressive | 70% | 28% |
+
+A fresh fleet with no tactics is close to before: do nothing 44% / 51%, fighters one by one 72% / 58%, counters and dock 100% (100 battles, Brakk / pirates).
+Campaign of 20 battles: a good player wins all 20 with about 44 upgrades (48 before rebuilding cost anything); a fair one about 11 of 20; from 15 wins with nothing left, a good one is back to full strength in about 3 battles.
+
 ## Homeworld benchmark and opening story (27 Dec 2026)
-His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: ten criteria, scored against Oblivion, with a suggested order.
-Biggest gaps: groups/formations/stances, height in move orders (`orderMove` keeps the ship's own height), direction of attack, a fleet that persists, capturing ships.
-`docs/STORY.md`: draft 1 of the opening and first-battle radio lines. **Neither is approved yet**: get his answers before building either.
+His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: ten criteria. 1, 3, 5 and 6 are built; 7 (capturing ships), 8 (story by radio) and 10 (music, voices) are not.
+`docs/STORY.md`: he rewrote the closing line ("Humanity faces Oblivion..."). The rest has had no comment; ask before building it into the game.
 
 ## Next steps
-0. Ask Daren: story draft (four questions at the end of `docs/STORY.md`), and whether command depth goes ahead of station modules (Claude recommends yes).
-1. Feedback from Daren's friend on browser play, and Daren's headset verdict on the head-fixed HUD, the Mk I restyle, heroes and the tech tree.
+0. Ask Daren: may the opening be built as it now stands (questions at the end of `docs/STORY.md`)?
+1. His headset verdict on groups, formations, stances, heights, the Fleet tab, and the earlier Mk I restyle, heroes and tech tree. His friend's on browser play.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
-3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
-4. **Now:** station modules on the four docks, bought on the Base screen. Decide with Daren first: which modules, what each does, and prices
+3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
+4. Station modules on the four docks, bought on the Base screen. Decide with Daren first: which modules, what each does, and prices
    (ideas in `docs/SCOPE.md` 3A: Hangar Bay, Refinery, Turret Ring, Warp Gate). Also ask how the tech tree's pace and the enemy's growth feel.
 5. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button (VR and page); re-run `tools/sim.py`. Then step 5, the Spaghetti Salvo.
    The Brakk fighters' claw-out assault form is still to do.
-6. Trimmed Phase 2 (raid sector, retreat alert).
+6. Command depth, part two: the enemy uses formations and heights too; VR sets an exact height by raising the hand; more than three Kestrels flying (measure frame rate first).
+7. Trimmed Phase 2 (raid sector, retreat alert).
 
 Later, not urgent: a richer star field (he finds this one too simple and boring).

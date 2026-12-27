@@ -1,6 +1,6 @@
 # Oblivion: opening story
 
-**DRAFT 1, 27 Dec 2026, by Claude. Not yet approved by Daren.** Don't build it into the game until he says so.
+**DRAFT 1, 27 Dec 2026, by Claude. Not yet approved by Daren**, except the closing line, which is his. Don't build it into the game until he says so.
 
 ## Opening narration
 *Black. A radio hiss. Earth turns slowly into view, cracked and glowing. One tired, calm voice.*
@@ -21,7 +21,7 @@
 >
 > Everything we need is out there, inside somebody else's ship.
 >
-> Commander, welcome to Last Orders. The last one lasted a month.
+> Humanity faces Oblivion. Our last hopes for survival rest with you.
 >
 > They're coming round the Moon now. Your fleet's awake.
 

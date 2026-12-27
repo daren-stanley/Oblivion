@@ -7,12 +7,12 @@ We borrow principles only. No Homeworld names, ship designs, music or story.
 
 | # | Criterion | The test | Oblivion now |
 |---|---|---|---|
-| 1 | **Height matters** | Does attacking from above or below win fights a flat attack would lose? | **Weak.** Move orders keep a ship at its own height, inside a thin slab |
+| 1 | **Height matters** | Does attacking from above or below win fights a flat attack would lose? | **Built 27 Dec 2026.** Attack from above or below; each enemy is soft on one side only |
 | 2 | **Easy to command** | Can a new player give any order in two actions and never lose track of the battle? | **Good.** Fleet lists, pause, recenter, tabletop view |
-| 3 | **Groups, formations, stances** | Can you win with the same ships by handling them better? | **Missing** |
+| 3 | **Groups, formations, stances** | Can you win with the same ships by handling them better? | **Built 27 Dec 2026.** Groups, three formations, three stances |
 | 4 | **Every ship has a job** | Is there a reason to own each type, and a wrong time to use it? | **Good.** Fighters > Mothership > Corvettes > Fighters |
-| 5 | **Position beats numbers** | Does hitting the rear or side do more than hitting the front? | **Missing.** Direction of attack makes no difference |
-| 6 | **Your fleet carries over** | Do you wince when a ship dies, because it is gone next time? | **Partial.** Upgrades and heroes carry over; lost ships come back free |
+| 5 | **Position beats numbers** | Does hitting the rear or side do more than hitting the front? | **Built 27 Dec 2026.** Weak sterns, strong noses |
+| 6 | **Your fleet carries over** | Do you wince when a ship dies, because it is gone next time? | **Built 27 Dec 2026.** Lost Kestrels and Corvettes must be rebuilt; the pilot recovers |
 | 7 | **You can steal ships** | Can a clever player turn the enemy's best ship into their own? | **Missing.** We salvage materials, not ships |
 | 8 | **Story happens in play** | Does the plot arrive by radio while you are busy? | **Missing.** See `STORY.md` |
 | 9 | **Worth watching** | Would you zoom in on one ship just to watch? | **Good.** Kestrels change shape, station and Mothership views |

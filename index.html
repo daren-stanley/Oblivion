@@ -24,7 +24,8 @@
   #hostiles h2 { color: #ffc56b; }
   /* Mk I screens: green tube for our side, amber for theirs, both with scanlines */
   .side::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(rgba(0,14,6,.28) 0 1px, transparent 1px 3px); }
-  #best { margin: 6px 6px 2px; font-size: 12.5px; color: #ffc56b; min-height: 1.3em; }
+  #soft, #best { margin: 6px 6px 2px; font-size: 12.5px; color: #ffc56b; }
+  #best { margin-top: 0; min-height: 1.3em; }
   .row { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 6px; gap: 4px 6px; border-radius: 5px; background: none; text-align: left; border: 1px solid transparent; }
   @media (hover: hover) { .row:hover:enabled { background: rgba(255,255,255,.1); } }
   .row.sel { background: rgba(255,255,255,.14); border-color: currentColor; }
@@ -36,6 +37,11 @@
   #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); z-index: 3; pointer-events: none; }
   #bar button { padding: 11px 13px; border-radius: 9px; background: #0e3f29; pointer-events: auto; }
   @media (hover: hover) { #bar button:hover, .go:hover { filter: brightness(1.25); } }
+  #bar .brk { flex-basis: 100%; height: 0; }
+  #bar .pick { background: #1c5c3d; }
+  #bar .tac { display: grid; min-width: 104px; padding: 4px 10px; background: #06251a; box-shadow: inset 0 0 0 1px #3a9a66; line-height: 1.2; align-content: center; }
+  #bar .tac small { font-weight: 600; font-size: 11px; color: #86f7ac; }
+  #bar .tac.on small { color: #1c1200; }
   #bar .xr { background: #1e73b8; }
   #bar .dock { background: #1f6f63; }
   #bar .launch { background: #2b5fa8; }
@@ -53,6 +59,7 @@
   .card li { margin: 4px 0; }
   .card kbd { font: 700 12px system-ui, sans-serif; padding: 1px 6px; border-radius: 4px; background: #22344e; }
   .go { margin-top: 12px; padding: 13px 20px; border-radius: 9px; background: #1e73b8; font-size: 15px; }
+  #bGo { position: sticky; bottom: 8px; box-shadow: 0 0 0 8px #0a1626; }
   .alt { background: #22344e; margin-left: 6px; }
   .wide { max-width: 640px; }
   .wide h3 { font-size: 14px; }
@@ -71,6 +78,7 @@
   .tech { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; padding: 7px 0; border-top: 1px solid #1e3650; font-size: 13px; }
   .tech > span { line-height: 1.35; } .tech strong { font-size: 14px; }
   .tech .pips { color: #6ff0a4; letter-spacing: 1px; margin: 0 6px; white-space: nowrap; }
+  .note { font-size: 13px; color: #a9bdd4; margin-top: 6px !important; }
   .tech small { display: block; color: #a9bdd4; font-size: 12px; } .tech .no { color: #ff9a80; }
   .tech button { min-width: 84px; min-height: 44px; border-radius: 7px; background: #1f7a4c; }
   .tech button:disabled { background: #12243a; color: #a9bdd4; cursor: default; }
@@ -90,9 +98,11 @@
     .row:disabled .tag { grid-column: 1 / -1; }
     #foes .row { font-size: 11px; padding: 7px 4px; }
     #hostiles { top: 68px; }
-    #best { margin: 2px 4px; text-align: center; }
-    #allies { top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); }
-    body:has(#bVR:not([hidden])) #allies { bottom: calc(146px + env(safe-area-inset-bottom)); }
+    #soft { display: inline-block; margin: 2px 4px; } #best { display: inline; margin: 2px 4px; }
+    #allies { top: auto; bottom: calc(146px + env(safe-area-inset-bottom)); }
+    body:has(#bVR:not([hidden])) #allies { bottom: calc(192px + env(safe-area-inset-bottom)); }
+    #bar .brk { display: none; }
+    #bar .tac { min-width: 0; font-size: 11.5px !important; }
     #bVR { grid-column: 1 / -1; }
     #bReset { display: none; } /* it is on the Base card */
     .card { padding: 18px 14px; }
@@ -108,6 +118,8 @@
     #hud p { font-size: 13px; max-width: calc(100vw - 380px); }
     #bar { gap: 5px; padding: 6px; }
     #bar button { padding: 9px; font-size: 12px; }
+    #bar .brk { display: none; }
+    #bar .tac { display: block; min-width: 0; } #bar .tac small { display: none; }
     #paused { top: 70px; }
   }
 </style>
@@ -122,8 +134,14 @@
 <div id="paused" hidden>Paused: you can still give orders</div>
 <div id="tip" hidden></div>
 <div id="allies" class="side"><h2>Your fleet</h2><div id="fleet" class="rows"></div></div>
-<div id="hostiles" class="side"><h2 id="foeName">Enemy fleet</h2><div id="foes" class="rows"></div><p id="best"></p></div>
+<div id="hostiles" class="side"><h2 id="foeName">Enemy fleet</h2><div id="foes" class="rows"></div><p id="soft"></p><p id="best"></p></div>
 <div id="bar">
+  <button id="bKes" class="pick" title="Select every Kestrel. Shortcut: G">Kestrels</button>
+  <button id="bEvery" class="pick" title="Select every ship. Shortcut: X">All ships</button>
+  <button id="bForm" class="tac" title="Shortcut: Q"><small>Formation</small><span></span></button>
+  <button id="bStance" class="tac" title="Shortcut: W"><small>Stance</small><span></span></button>
+  <button id="bHeight" class="tac" title="Shortcut: E"><small>Height</small><span></span></button>
+  <i class="brk"></i>
   <button id="bAll" title="Shortcut: A">All Attack</button>
   <button id="bFocus" class="focus" title="Shortcut: F">Focus Target</button>
   <button id="bDock" class="dock" title="Shortcut: D">Dock</button>
@@ -141,17 +159,20 @@
   <h2>Defend the Station</h2>
   <p>Destroy the enemy fleet before it destroys your Station. Your ships fight on their own, but they lose without good orders.</p>
   <ol>
-    <li><b>Pick one of your ships</b>, in space or in the fleet list.</li>
-    <li><b>Pick an enemy</b> to attack it, empty space to move there, or your Station to repair.</li>
+    <li><b>Pick your ships</b>, in space or in the fleet list. Pick as many as you like, or press <b>Kestrels</b> or <b>All ships</b>.</li>
+    <li><b>Pick an enemy</b> to attack it, empty space to move there together, or your Station to repair.</li>
     <li><b>Focus Target</b> sends every ship at the enemy you picked last.</li>
   </ol>
+  <h3>Fight clever</h3>
+  <p>Shots in the back do more damage, and shots on the nose do less. The <b>Brakk</b> are soft <b>below</b>, under their shells. <b>Pirates</b> are soft <b>above</b>. Yellow sparks mean you found the soft spot.</p>
+  <p><b>Formation</b>: Arrowhead swings round to the stern, Wall keeps every nose to the enemy, Loose lets each ship dodge. <b>Stance</b>: Aggressive hits harder and gets hurt more, Evasive is the opposite. <b>Height</b>: attack from above or below. These three change the ships you picked, or the whole fleet if you picked none.</p>
   <h3>Who beats whom</h3>
-  <p>Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
+  <p>Kestrels beat the Mothership, Corvettes beat fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
   <h3>Heroes and salvage</h3>
-  <p><b>★ Magpie One</b> is a hero: better at everything, but if shot down it needs 5 minutes to recover, and a standard Fighter takes its place. Beaten enemies leave salvage, and Brakk and pirates carry different kinds. Spend it under <b>Base</b> on upgrades for each ship type. The enemy gets a little tougher with every battle you win.</p>
+  <p><b>★ Magpie One</b> is a hero pilot who makes the Kestrel they fly better at everything. If they are shot down, they need 5 minutes to recover. <b>Lost Kestrels and Corvettes stay lost</b> until you build new ones under <b>Base</b>. Beaten enemies leave salvage, and Brakk and pirates carry different kinds. It also pays for upgrades to each ship type. The enemy gets a little tougher with every battle you win.</p>
   <h3>Camera</h3>
   <p>Drag to turn, scroll or pinch to zoom. <b>View</b> changes where you watch from, including standing on your own ships, and the Hangar with a life-size Kestrel.</p>
-  <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>B</kbd> base, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
+  <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>G</kbd> Kestrels, <kbd>X</kbd> all ships, <kbd>Q</kbd> formation, <kbd>W</kbd> stance, <kbd>E</kbd> height, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>B</kbd> base, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
   <button id="bGo" class="go">Start battle</button>
 </div></div>
 <div id="end" class="modal" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden><div class="card">
@@ -161,7 +182,7 @@
 </div></div>
 <div id="base" class="modal" role="dialog" aria-modal="true" aria-label="Base" hidden><div class="card wide">
   <h2>Last Orders Station</h2>
-  <div id="baseStores"></div><div id="baseTech"></div><div id="baseUnits"></div>
+  <div id="baseFleet"></div><div id="basePilot"></div><div id="baseStores"></div><div id="baseTech"></div><div id="baseUnits"></div>
   <button id="bBaseClose" class="go">Back</button><button id="bBaseNew" class="go alt">New battle</button>
 </div></div>
 <script type="module">
@@ -176,18 +197,20 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar, createEffects, U, R;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar, createEffects, U, R, X;
+const VER = '?v=' + Date.now(); // one stamp for all, so modules that share a file share one copy
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
-  ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
-  ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js?v=' + Date.now()));
-  U = await import('./lib/units.js?v=' + Date.now());
-  R = await import('./lib/state.js?v=' + Date.now());
-  ({ createHangar } = await import('./lib/hangar.js?v=' + Date.now()));
-  ({ createEffects } = await import('./lib/effects.js?v=' + Date.now()));
-  ({ createHud } = await import('./lib/hud.js?v=' + Date.now()));
-  ({ createPage } = await import('./lib/page.js?v=' + Date.now()));
+  ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js' + VER));
+  ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js' + VER));
+  U = await import('./lib/units.js' + VER);
+  R = await import('./lib/state.js' + VER);
+  X = await import('./lib/tactics.js' + VER);
+  ({ createHangar } = await import('./lib/hangar.js' + VER));
+  ({ createEffects } = await import('./lib/effects.js' + VER));
+  ({ createHud } = await import('./lib/hud.js' + VER));
+  ({ createPage } = await import('./lib/page.js' + VER));
 } catch (e) {
   showErr(e);
   throw e;
@@ -462,12 +485,13 @@ const COUNTER = {
   mothership: { fighter: 0.5, corvette: 2, mothership: 1, station: 1.25 },
   station: { fighter: 0.75, corvette: 1, mothership: 1, station: 1 },
 };
+const TYPE = { ...U.GEAR, fighter: { ...U.GEAR.fighter, label: 'Kestrel' } }; // your own ships' names
 const STATS = U.GEAR;               // labels, ranges and fire rates; the eight upgradable stats are in s.stats (lib/units.js)
 const small = (s) => s.kind === 'fighter' || s.kind === 'corvette'; // can dock
 const commandable = (s) => s.team === 'ally' && s.kind !== 'station';
 
 const inputs = [];
-const st = { selectedAlly: null, selectedEnemy: null, status: '', winner: null, time: 0, foe: 'brakk', salvage: {}, report: null };
+const st = { selected: [], selectedEnemy: null, lost: {}, status: '', winner: null, time: 0, foe: 'brakk', salvage: {}, report: null };
 function setMsg(t) { st.status = t; hud.refresh(); page.refresh(); }
 
 function makeOrderLine(color) {
@@ -485,7 +509,7 @@ function faceDir(obj, dir) {
   obj.quaternion.setFromRotationMatrix(fdM.lookAt(dir, fdO, fdUp));
 }
 
-function spawnEntity(team, kind, pos, slotIndex = 0, hero = null) {
+function spawnEntity(team, kind, pos, slotIndex = 0, hero = null, patched = false) {
   const faction = team === 'ally' ? 'remnant' : st.foe, look = team === 'ally' ? 'ally' : st.foe;
   let built;
   if (kind === 'station') built = buildStationCore();
@@ -494,10 +518,13 @@ function spawnEntity(team, kind, pos, slotIndex = 0, hero = null) {
   else built = buildFighter(look, hero);
 
   const isStation = kind === 'station', S = U.GEAR[kind], N = U.unitStats(faction, kind, hero, team === 'ally' ? U.techShares(st.tech[kind]) : U.threatShares(st.wins));
+  if (patched) for (const k of ['integrity', 'shield']) N[k] = Math.round(N[k] * U.PATCHED);
   const s = {
     id: `${team}_${kind}_${ships.length}`,
-    name: hero ? hero.name : isStation ? 'Last Orders Station' : `${U.FACTIONS[faction]} ${S.label}${kind === 'fighter' ? ' ' + slotIndex : ''}`,
-    team, kind, slotIndex, faction, hero,
+    name: hero ? hero.name : isStation ? 'Last Orders Station' : team === 'ally' && small({ kind }) ? `${patched ? 'Patched ' : ''}${TYPE[kind].label}${kind === 'fighter' ? ' ' + slotIndex : ''}`
+      : `${U.FACTIONS[faction]} ${S.label}${kind === 'fighter' ? ' ' + slotIndex : ''}`,
+    team, kind, slotIndex, faction, hero, patched,
+    ...X.cleanTactics(), inLine: false,       // formation, stance and height; inLine: holding its place, nose to the enemy
     stats: N,
     ...built,
     pos: built.root.position,
@@ -559,8 +586,9 @@ function clearBattle() {
   for (const l of lasers) battleRoot.remove(l.mesh);
   lasers.length = 0;
   fx.clear();
-  st.selectedAlly = null;
+  st.selected = [];
   st.selectedEnemy = null;
+  st.lost = {};
   st.winner = null;
   st.time = 0;
   st.salvage = {};
@@ -568,31 +596,33 @@ function clearBattle() {
 }
 
 // All of these are only given by tools/sim.py; normally the save decides
-function startBattle({ foe = state.nextFoe(), hero = null, tech = state.get().tech, wins = state.get().wins } = {}) {
+function startBattle({ foe = state.nextFoe(), hero = null, tech = state.get().tech, wins = state.get().wins, fleet = state.get().fleet } = {}) {
   clearBattle();
   hud.setBase(false);
   st.foe = foe; st.tech = tech; st.wins = wins; // upgrades bought from now on fly in the next battle
   const ace = U.HEROES.magpie1, wait = hero === null ? state.recovering(ace) : hero ? 0 : 1;
   const station = spawnEntity('ally', 'station', new V3(0, 0, 29));
   const allyMS = spawnEntity('ally', 'mothership', new V3(0, 0, 20));
-  const a1 = spawnEntity('ally', 'fighter', new V3(-8.5, 0.6, 17.0), 1, wait ? null : ace);
-  const a2 = spawnEntity('ally', 'fighter', new V3(8.5, -0.4, 17.0), 2);
-  const a3 = spawnEntity('ally', 'fighter', new V3(0, 2.2, 15.0), 3);
+  // The Kestrels you own fly, and patched-up wrecks take the empty places. The pilot takes the first
+  const own = Math.min(fleet.fighter, U.BUILD.fighter.fly), mine = [];
+  for (let i = 0; i < U.BUILD.fighter.fly; i++) {
+    mine.push(spawnEntity('ally', 'fighter', new V3(...[[-8.5, 0.6, 17], [8.5, -0.4, 17], [0, 2.2, 15]][i]), i + 1, i || wait ? null : ace, i >= own));
+  }
 
   const enemyMS = spawnEntity('enemy', 'mothership', new V3(0, 0, -24));
   const e1 = spawnEntity('enemy', 'fighter', new V3(-9.0, -0.4, -19.5), 1);
   const e2 = spawnEntity('enemy', 'fighter', new V3(9.0, 0.6, -19.5), 2);
   const e3 = spawnEntity('enemy', 'fighter', new V3(0, 2.0, -17.5), 3);
-  spawnEntity('ally', 'corvette', new V3(-4.5, 0.4, 18.5), 4);
+  spawnEntity('ally', 'corvette', new V3(-4.5, 0.4, 18.5), 4, null, !fleet.corvette);
   spawnEntity('enemy', 'corvette', new V3(4.5, 0.4, -21.0), 4);
 
-  a1.target = e1; a2.target = e2; a3.target = e3; allyMS.target = enemyMS;
-  e1.target = a1; e2.target = a2; e3.target = a3; enemyMS.target = station;
+  [e1, e2, e3].forEach((e, i) => { const a = mine[i]; e.target = a || mine[0]; if (a) a.target = e; });
+  allyMS.target = enemyMS; enemyMS.target = station;
 
   placeView(false);
   setMsg((foe === 'pirate' ? 'Pirates!' : 'The Brakk are coming!')
-    + (wait ? ` ${ace.name} is recovering (${mmss(wait)}), so a standard Fighter fills in.` : ` ${ace.name} is flying with you.`)
-    + (wait ? '' : ' Select a ship, then an enemy.'));
+    + (wait ? ` ${ace.name} is recovering (${mmss(wait)}), so your Kestrels fly without a hero.` : ` ${ace.name} is flying with you.`)
+    + (own < U.BUILD.fighter.fly || !fleet.corvette ? ' Patched-up wrecks fill in for the ships you are missing.' : wait ? '' : ' Select ships, then an enemy.'));
 }
 
 /* ---------- views: full-size bridge or tabletop hologram ---------- */
@@ -619,7 +649,7 @@ const FOV = 58;
 // On narrow screens the panels cover the bottom more than the top, so shift the picture up to the gap
 function fitView() {
   const w = innerWidth, h = innerHeight;
-  if (w <= 760) camera.setViewOffset(w, h, 0, h * 0.05, w, h); else camera.clearViewOffset();
+  if (w <= 760) camera.setViewOffset(w, h, 0, h * 0.05, w, h); else camera.setViewOffset(w, h, 0, h * 0.045, w, h); // two rows of buttons
   camera.updateProjectionMatrix();
 }
 const vF = new V3(), Y_AXIS = new V3(0, 1, 0);
@@ -765,14 +795,41 @@ function nextView() {
   setView(names[(names.indexOf(view) + 1) % names.length]);
 }
 
-function selectAlly(s) {
-  if (st.selectedAlly && st.selectedAlly !== st.selectedEnemy) st.selectedAlly.ring.visible = false;
-  st.selectedAlly = s;
-  if (s) s.ring.visible = true;
+// Your selection is a list: order one ship or many at once
+function select(list) {
+  for (const s of st.selected) s.ring.visible = false;
+  st.selected = list;
+  for (const s of list) s.ring.visible = true;
+}
+const chosen = () => st.selected.filter((s) => s.alive);
+const crowd = (list) => (list.length === 1 ? list[0].name : `${list.length} ships`);
+// Kestrels or All Ships: selects them together; again clears it. Ships in for repair are left alone
+function selectGroup(kind) {
+  if (st.winner) return;
+  const all = ships.filter((s) => s.alive && commandable(s) && !s.docking && !s.docked && (!kind || s.kind === kind)), now = chosen();
+  if (!all.length) return setMsg(kind ? 'No Kestrels are free to take orders.' : 'No ships are free to take orders.');
+  const same = all.length === now.length && all.every((s) => now.includes(s));
+  select(same ? [] : all);
+  sfxOrder();
+  setMsg(same ? 'Selection cleared.' : `Selected ${crowd(all)}. Pick an enemy, a point in space, or change formation, stance or height.`);
+}
+// Formation, stance and height: steps the selected ships to the next choice, or the whole fleet if none are selected
+const ordered = () => { const c = chosen(); return c.length ? c : ships.filter((s) => s.alive && commandable(s)); };
+function nextTactic(key) {
+  const list = ordered(), [label, table] = X.TACTICS[key];
+  if (!list.length || st.winner) return;
+  const v = X.next(table, list[0][key]);
+  for (const s of list) s[key] = v;
+  sfxOrder();
+  setMsg(`${chosen().length ? crowd(list) : 'Whole fleet'}: ${label.toLowerCase()} ${table[v].name}, ${table[v].what}.`);
+}
+function tacticName(key) {
+  const list = ordered(), v = list.length ? list[0][key] : Object.keys(X.TACTICS[key][1])[0];
+  return list.some((s) => s[key] !== v) ? 'Mixed' : X.TACTICS[key][1][v].name;
 }
 
 function selectEnemy(s) {
-  if (st.selectedEnemy && st.selectedEnemy !== st.selectedAlly) st.selectedEnemy.ring.visible = false;
+  if (st.selectedEnemy) st.selectedEnemy.ring.visible = false;
   st.selectedEnemy = s;
   if (s) s.ring.visible = true;
 }
@@ -812,7 +869,7 @@ function orderDock(ship, anchor = null) {
   ship.docking = true;
   ship.docked = false;
   sfxOrder();
-  setMsg(`${ship.name} returning to ${STATS[at.kind].label} for repair.`);
+  setMsg(`${ship.name} returning to the ${STATS[at.kind].label} for repair.`);
   return true;
 }
 
@@ -904,71 +961,81 @@ function issueCommand(ray) {
 
 // hit: the ship pointed at (or tapped in the HUD fleet list); null means empty space along localRay
 function commandOn(hit, localRay = null) {
+  const sel = chosen(), few = sel.filter(small);
   if (hit && hit.team === 'enemy') {
     selectEnemy(hit);
     sfxOrder();
-    if (st.selectedAlly && st.selectedAlly.alive) {
-      const a = st.selectedAlly;
-      orderAttack(a, hit);
-      const k = COUNTER[a.kind][hit.kind];
-      setMsg(`${a.name} attacking ${hit.name}${k > 1 ? ' (strong match)' : k < 1 ? ' (weak match)' : ''}.`);
-      selectAlly(null);
+    if (sel.length) {
+      for (const a of sel) orderAttack(a, hit);
+      const k = sel.length === 1 ? COUNTER[sel[0].kind][hit.kind] : 1;
+      setMsg(`${crowd(sel)} attacking ${hit.name}${k > 1 ? ' (strong match)' : k < 1 ? ' (weak match)' : ''}.`);
+      select([]);
     } else setMsg(`Target locked: ${hit.name}. Press Focus Target to send all units.`);
     return;
   }
 
-  const sel = st.selectedAlly && st.selectedAlly.alive ? st.selectedAlly : null;
-  if (hit && hit === sel) {
-    selectAlly(null);
+  if (hit && sel.includes(hit)) {
+    select(sel.filter((s) => s !== hit));
     setMsg(`${hit.name} deselected.`);
     return;
   }
 
-  // With a fighter or corvette selected, the Mothership is a dock; otherwise it is selectable
-  if (hit && commandable(hit) && (small(hit) || !sel)) {
+  // With a Kestrel or Corvette selected, the Mothership is a dock; otherwise it is selectable
+  if (hit && commandable(hit) && (small(hit) || !few.length)) {
     if (hit.docking || hit.docked) {
       orderLaunch(hit);
-      selectAlly(hit);
+      select([...sel, hit]);
       return;
     }
-    selectAlly(hit);
+    select([...sel, hit]);
     sfxOrder();
-    setMsg(`Selected ${hit.name}. Pick an enemy, ${small(hit) ? 'a dock' : 'the Station to guard it'} or a point in space.`);
+    setMsg(sel.length ? `${sel.length + 1} ships selected. Pick an enemy or a point in space, or add more.`
+      : `Selected ${hit.name}. Pick an enemy, ${small(hit) ? 'a dock' : 'the Station to guard it'} or a point in space, or add more ships.`);
     return;
   }
 
-  if (!sel) return;
-  if (hit && small(sel)) orderDock(sel, hit);
-  else if (hit) orderMove(sel, new V3(0, 0, -7).add(hit.pos), `falling back to guard the ${STATS[hit.kind].label}`);
-  else if (localRay) {
+  if (!sel.length) return;
+  if (hit) {
+    for (const s of few) orderDock(s, hit);
+    const big = sel.find((s) => !small(s));
+    if (big && hit.kind === 'station') orderMove([big], new V3(0, 0, -7).add(hit.pos), `falling back to guard the ${STATS[hit.kind].label}`);
+    if (few.length > 1) setMsg(`${crowd(few)} returning to the ${STATS[hit.kind].label} for repair.`);
+  } else if (localRay) {
     const pt = new V3();
-    if (localRay.intersectPlane(movePlane, pt)) orderMove(sel, pt, 'moving to waypoint');
+    if (localRay.intersectPlane(movePlane, pt)) orderMove(sel, pt, 'moving');
   }
-  selectAlly(null);
+  select([]);
 }
 
-function orderMove(ship, pt, what) {
-  if (ship.docking || ship.docked) orderLaunch(ship, true);
-  ship.moveTo = new V3(clamp(pt.x, -36, 36), clamp(ship.pos.y, -1.2, 4.5), clamp(pt.z, -36, 36));
-  ship.target = null;
-  ship.hold = ship.kind === 'mothership';
+function orderMove(list, pt, what) {
+  for (const [ship, at] of X.moveSlots(list, new V3(clamp(pt.x, -36, 36), 0, clamp(pt.z, -36, 36)))) {
+    if (ship.docking || ship.docked) orderLaunch(ship, true);
+    ship.moveTo = at;
+    ship.target = null;
+    ship.hold = ship.kind === 'mothership';
+    ship.pace = ship.form === 'loose' ? Infinity : Math.min(...list.filter((o) => o.form === ship.form).map((o) => o.speed)); // a formation keeps together
+  }
+  const h = list[0].height;
   sfxOrder();
-  setMsg(`${ship.name} ${what}.`);
+  setMsg(`${crowd(list)} ${what}${h === 'above' ? ', climbing' : h === 'below' ? ', diving' : ''}.`);
 }
 
 function dockSelected() {
-  const s = st.selectedAlly;
-  if (!s) return setMsg('Select an Allied ship first.');
-  if (!small(s)) return setMsg('The Mothership is too big to dock. Pick an enemy or a point in space.');
-  if (s.docking || s.docked) orderLaunch(s); else orderDock(s);
-  selectAlly(null);
+  const sel = chosen(), few = sel.filter(small);
+  if (!sel.length) return setMsg('Select one of your ships first.');
+  if (!few.length) return setMsg('The Mothership is too big to dock. Pick an enemy or a point in space.');
+  const back = few.every((s) => s.docking || s.docked);
+  for (const s of few) if (back) orderLaunch(s); else if (!s.docking && !s.docked) orderDock(s);
+  if (few.length > 1) setMsg(`${crowd(few)} ${back ? 'launched' : 'returning for repair'}.`);
+  select([]);
 }
 
 // Every shot is decided as it is fired: Accuracy against the target's Maneuver says hit or miss, then Crit rate says
 // critical or not. A hit curves gently after its target, a miss is aimed past it, so what you see matches the numbers.
 const ldP = new V3(), ldS = new V3();
 function shootAt(s, from, foe, boltSpeed, dmg, heavy = false) {
-  const hits = Math.random() < U.hitChance(s.stats.accuracy, foe.stats.maneuver);
+  const hits = Math.random() < U.hitChance(s.stats.accuracy, foe.stats.maneuver * (foe.inLine ? U.IN_LINE : 1));
+  dmg *= U.STANCES[s.stance].deal;
   const crit = hits && Math.random() < s.stats.critRate / 100;
   ldP.copy(foe.pos).addScaledVector(foe.vel, from.distanceTo(foe.pos) / boltSpeed).sub(from).normalize();
   if (!hits) {
@@ -1008,6 +1075,29 @@ function threat(s, e) {
   const d = s.pos.distanceTo(e.pos);
   return s.team === 'enemy' ? d / COUNTER[s.kind][e.kind] : d;
 }
+// Thin posts from every ship down (or up) to the grid, so you can see how high it is
+const POSTS = 24, posts = new THREE.LineSegments(
+  new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(POSTS * 6), 3)).setAttribute('color', new THREE.BufferAttribute(new Float32Array(POSTS * 6), 3)),
+  new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }));
+posts.frustumCulled = false;
+battleRoot.add(posts);
+function drawPosts() {
+  const { position: p, color: c } = posts.geometry.attributes, y = grid.position.y;
+  let n = 0;
+  const post = (at, r, g, b) => {
+    if (n >= POSTS || Math.abs(at.y - y) < 2.6) return; // near the grid it would only be clutter
+    p.setXYZ(n * 2, at.x, at.y, at.z); p.setXYZ(n * 2 + 1, at.x, y, at.z);
+    c.setXYZ(n * 2, r, g, b); c.setXYZ(n * 2 + 1, r, g, b);
+    n++;
+  };
+  for (const s of ships) {
+    if (!s.alive || s.docked || s === ride) continue;
+    if (s.team === 'ally') post(s.pos, 0.3, 0.8, 1); else post(s.pos, 1, 0.45, 0.25);
+    if (s.moveTo) post(s.moveTo, 0.32, 0.88, 0.53);
+  }
+  posts.geometry.setDrawRange(0, n * 2);
+  p.needsUpdate = c.needsUpdate = true;
+}
 function drawOrder(s) {
   if (s.team === 'ally' && (((s.docking || s.docked) && s.dockAt) || s.moveTo || (s.target && s.target.alive))) {
     const dest = (s.docking || s.docked) && s.dockAt ? s.dockAt.pos : (s.moveTo || s.target.pos);
@@ -1021,9 +1111,9 @@ function drawOrder(s) {
     s.orderLine.visible = false;
   }
 }
-const tmpDir = new V3(), tmpSide = new V3();
+const tmpDir = new V3(), tmpSide = new V3(), slotAt = new V3();
 // Kestrels pick their own shape: jet to travel and dogfight, WADDLE against corvettes, Brawler against big ships.
-// Looks only, for now: speed and damage are the same in every shape.
+// Looks, and which way its armour faces: speed and damage are the same in every shape.
 const CHANGE_TIME = 1.0;
 const turnTo = new V3(), upright = new V3(); // legs stay under it, however steeply it climbs
 function tickCraft(s, dt) {
@@ -1057,15 +1147,21 @@ const DEBRIS = { ally: [0xf1efe6, 0x2f4f96, 0x8b939f], brakk: [0x8c3d5b, 0xb3534
 function lost(s) {
   fx.wreck(s.pos, s.radius * s.root.scale.x, small(s) ? 8 : 24, DEBRIS[s.team === 'ally' ? 'ally' : s.faction]);
   if (s.team === 'enemy') R.addTo(st.salvage, R.rollLoot(s.faction, s.kind));
+  else if (small(s) && !s.patched) {       // yours are gone until you build another; the Mothership is always hauled home
+    state.shipLost(s.kind);
+    st.lost[s.kind] = (st.lost[s.kind] || 0) + 1;
+    if (!s.hero) setMsg(`${s.name} is lost. Build another at the Base.`);
+  }
   if (s.hero) {
     state.heroDown(s.hero);
-    setMsg(`${s.hero.name} is down! The pilot is safe and needs ${mmss(s.hero.recovery)} to recover.`);
+    setMsg(`${s.hero.name} is down! The pilot is safe and needs ${mmss(s.hero.recovery)} to recover. The Kestrel is lost.`);
   }
 }
 function finishBattle(winner) {
   st.winner = winner;
   const won = winner === 'ally', loot = {};
   for (const [k, n] of Object.entries(st.salvage)) { const v = won ? n : Math.floor(n * R.LOSER_SHARE); if (v) loot[k] = v; }
+  if (!won) for (const s of ships) if (!s.alive && s.team === 'ally' && small(s)) loot.crabonite = (loot.crabonite || 0) + U.BUILD[s.kind].wreck;
   state.battleOver(won, loot);
   st.report = { won, loot };
   if (won) fx.collect(ships.find((s) => s.kind === 'station').pos);
@@ -1088,6 +1184,7 @@ function tickBattle(dt) {
       s.shieldHp = Math.min(s.maxShield, s.shieldHp + s.regen * dt);
     }
 
+    s.inLine = false;
     if (s.craft) tickCraft(s, dt);
     if (s.launchBoost > 0) s.launchBoost = Math.max(0, s.launchBoost - dt);
 
@@ -1121,21 +1218,40 @@ function tickBattle(dt) {
     }
 
     if (s.target && (!s.target.alive || s.target.docked)) s.target = null;
+    if (!s.target && !s.moveTo && s.form !== 'loose' && small(s)) { // a formation picks its next target together
+      const mate = ships.find((o) => o !== s && o.alive && o.team === s.team && o.form === s.form && o.kind !== 'mothership' && o.target && o.target.alive && !o.target.docked);
+      if (mate) s.target = mate.target;
+    }
     if (!s.target && !s.moveTo) {
       const foes = ships.filter((x) => x.alive && !x.docked && x.team !== s.team);
       if (foes.length) s.target = foes.reduce((b, e) => (threat(s, e) < threat(s, b) ? e : b), foes[0]);
     }
 
-    let desired = null;
+    let desired = null, pace = s.speed;
     if (s.kind !== 'station') {
       if (s.moveTo) {
         tmpDir.copy(s.moveTo).sub(s.pos);
         if (tmpDir.length() < 1.1) s.moveTo = null;
-        else desired = tmpDir.normalize();
+        else { desired = tmpDir.normalize(); pace = Math.min(pace, s.pace || Infinity); }
+      } else if (s.target && X.inFormation(s) && !s.hold) {
+        // Fly nose-first until the enemy is in range, then keep the nose on it and slide into place
+        X.attackPoint(s, ships, slotAt);
+        const gap = tmpDir.copy(slotAt).sub(s.pos).length(), near = s.pos.distanceTo(s.target.pos) < s.range;
+        s.inLine = near;
+        if (near) {
+          s.pos.addScaledVector(tmpDir.normalize(), Math.min(gap * 1.5, s.speed) * dt);
+          s.forward.lerp(tmpDir.copy(s.target.pos).sub(s.pos).normalize(), Math.min(1, dt * s.turnRate)).normalize();
+          s.rollAngle *= 1 - Math.min(1, dt * 3);
+          faceDir(s.root, s.craft ? upright.copy(s.forward).setY(s.forward.y * (1 - 0.85 * Math.min(1, s.modeNow))) : s.forward);
+        } else {
+          desired = tmpDir.normalize();
+          const w = X.wing(s, ships);
+          if (w.length > 1 && s.form !== 'loose') pace = Math.min(...w.map((o) => o.speed)) * (w[0] === s ? 1 : 1.15); // arrive together
+        }
       } else if (s.target) {
         tmpDir.copy(s.target.pos).sub(s.pos);
         const dist = tmpDir.length();
-        const ideal = s.ideal;
+        const ideal = X.reach(s);
         if (dist > ideal + 1.5) desired = tmpDir.normalize();
         else if (dist < ideal - 2.0) desired = tmpDir.normalize().negate();
         else desired = new V3(-tmpDir.z, 0, tmpDir.x).normalize();
@@ -1170,7 +1286,7 @@ function tickBattle(dt) {
       }
 
       if (desired) {
-        const spd = s.speed * (s.launchBoost > 0 ? 1.85 : 1.0);
+        const spd = pace * (s.launchBoost > 0 ? 1.85 : 1.0);
         s.forward.lerp(desired, Math.min(1, dt * s.turnRate)).normalize();
         s.pos.addScaledVector(s.forward, spd * dt);
         faceDir(s.root, s.craft ? upright.copy(s.forward).setY(s.forward.y * (1 - 0.85 * Math.min(1, s.modeNow))) : s.forward);
@@ -1179,9 +1295,7 @@ function tickBattle(dt) {
     }
 
     if (s.kind !== 'station') { // stay on the battle grid
-      const flat = Math.hypot(s.pos.x, s.pos.z);
-      if (flat > 41) { s.pos.x *= 41 / flat; s.pos.z *= 41 / flat; }
-      s.pos.y = clamp(s.pos.y, -1.2, 6);
+      X.keepIn(s.pos);
     }
 
     s.cool -= dt;
@@ -1224,8 +1338,10 @@ function tickBattle(dt) {
       if (!s.alive || s.docked || s.team === l.team || s === l.miss) continue;
       if (l.pos.distanceTo(s.pos) <= s.radius) {
         hit = true;
-        s.regenDelay = 4.0;
-        let rem = l.dmg * COUNTER[l.kind][s.kind];
+        s.regenDelay = U.STANCES[s.stance].wait;
+        const side = X.sideHit(s, l.dir), soft = X.armour(s, side);
+        let rem = l.dmg * COUNTER[l.kind][s.kind] * soft * U.STANCES[s.stance].take;
+        (s.hitOn ||= {})[side] = (s.hitOn[side] || 0) + 1;
         if (s.shieldHp > 0) {
           const absorbed = Math.min(s.shieldHp, rem);
           s.shieldHp -= absorbed;
@@ -1235,6 +1351,7 @@ function tickBattle(dt) {
           sfxShield(l.pos);
         }
         if (l.crit) fx.twinkle(l.pos, 1.5, 0.3);
+        if (soft > 1) explode(l.pos, 9, 0xfff3a0, 4.2); // yellow sparks: a soft spot
         if (rem > 0) {
           s.hp -= rem;
           explode(l.pos, 8, 0xff8844, 3.0);
@@ -1245,7 +1362,7 @@ function tickBattle(dt) {
           s.alive = false;
           s.root.visible = false;
           s.orderLine.visible = false;
-          if (st.selectedAlly === s) st.selectedAlly = null;
+          if (st.selected.includes(s)) st.selected = st.selected.filter((o) => o !== s);
           if (st.selectedEnemy === s) st.selectedEnemy = null;
           explode(s.pos, small(s) ? 26 : 70, 0xffaa33, small(s) ? 5.5 : 9);
           fx.boom(s.pos, s.radius * s.root.scale.x, !small(s));
@@ -1268,7 +1385,7 @@ function tickBattle(dt) {
 
 /* ---------- VR HUD: content and actions (drawing is in lib/hud.js) ---------- */
 const pct = (a, b) => Math.round(clamp(a / b, 0, 1) * 50) / 50; // coarse, so the HUD redraws less often
-const PLURAL = { fighter: 'Fighters', corvette: 'Corvettes', mothership: 'Mothership' };
+const PLURAL = { fighter: 'Kestrels', corvette: 'Corvettes', mothership: 'Mothership' };
 const bestAgainst = (kind) => PLURAL[Object.keys(PLURAL).reduce((b, k) => (COUNTER[k][kind] > COUNTER[b][kind] ? k : b))];
 const FLEET_ORDER = { station: 0, mothership: 1, corvette: 2, fighter: 3 };
 function hudState() {
@@ -1279,16 +1396,18 @@ function hudState() {
   const list = (team, sel) => ships.filter((s) => s.team === team)
     .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
     .map((s) => ({
-      id: s.id, name: s.hero ? '★ ' + s.hero.name : STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''), hero: !!s.hero,
+      id: s.id, name: s.hero ? '★ ' + s.hero.name : s.patched ? 'Patched ' + (s.kind === 'fighter' ? s.slotIndex : 'Corv.') : (team === 'ally' ? TYPE : STATS)[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''), hero: !!s.hero,
       gone: s.alive ? '' : s.hero ? (state.recovering(s.hero) ? 'Back ' + mmss(state.recovering(s.hero)) : 'Ready') : 'Lost',
       shield: pct(s.shieldHp, s.maxShield), hull: pct(s.hp, s.maxHp),
-      alive: s.alive, docked: s.docked, selected: s === sel,
+      alive: s.alive, docked: s.docked, selected: sel.includes(s),
     }));
   return {
-    fleet: list('ally', st.selectedAlly),
-    foes: list('enemy', st.selectedEnemy),
+    fleet: list('ally', st.selected),
+    foes: list('enemy', [st.selectedEnemy]),
     foeName: st.foe === 'pirate' ? 'Pirate fleet' : 'Brakk fleet',
     target: t && { best: bestAgainst(t.kind) },
+    soft: 'Soft spot: ' + U.SOFT_SPOT[st.foe],
+    tactics: Object.entries(X.TACTICS).map(([key, [label]]) => ({ id: 'tactic:' + key, label, value: tacticName(key), on: tacticName(key) !== Object.values(X.TACTICS[key][1])[0].name })),
     message: st.status,
     commands: [
       st.winner ? { id: 'restart', text: 'New Battle', bg: '#a8412a', fg: '#ffffff' }
@@ -1307,7 +1426,8 @@ function hudState() {
   };
 }
 // One branch of the tech tree, ready to draw
-let techTab = 'overview';            // VR shows the unit stats or one branch; the page shows both
+let techTab = 'fleet';               // VR shows the fleet, the unit stats or one branch; the page shows them all
+const costList = (cost, sv) => Object.entries(cost).map(([r, n]) => ({ n, name: R.RESOURCES[r].name, sym: R.RESOURCES[r].sym, color: R.RESOURCES[r].color, short: sv.res[r] < n }));
 function branchState(kind, sv) {
   const lv = sv.tech[kind] || {}, now = U.unitStats('remnant', kind, null, U.techShares(lv));
   return U.branchStats(kind).map((stat) => {
@@ -1315,10 +1435,13 @@ function branchState(kind, sv) {
     return {
       id: `buy:${kind}:${stat}`, name, what, level, max: U.TECH_MAX, now: now[stat] + unit,
       next: cost && U.unitStats('remnant', kind, null, U.techShares({ ...lv, [stat]: level + 1 }))[stat] + unit,
-      cost: Object.entries(cost || {}).map(([r, n]) => ({ n, name: R.RESOURCES[r].name, sym: R.RESOURCES[r].sym, color: R.RESOURCES[r].color, short: sv.res[r] < n })),
+      cost: costList(cost || {}, sv),
       can: !!cost && state.canPay(cost, sv),
     };
   });
+}
+function buildShip(kind) {
+  if (state.build(kind, U.buildCost(kind, state.get().res))) sfxChange(null, 0.6);
 }
 function buyTech(kind, stat) {
   const cost = U.techCost(kind, stat, (state.get().tech[kind] || {})[stat] || 0);
@@ -1327,6 +1450,14 @@ function buyTech(kind, stat) {
 // The Base screen: stores, heroes, tech tree and every unit's stats. Same content on the page and in VR
 function baseState() {
   const sv = state.get(), got = st.report ? st.report.loot : {}, ace = U.HEROES.magpie1, wait = state.recovering(ace);
+  const yard = Object.entries(U.BUILD).map(([kind, b]) => {
+    const n = sv.fleet[kind], cost = U.buildCost(kind, sv.res), full = n >= b.max;
+    return {
+      id: 'build:' + kind, name: b.plural, n, max: b.max, full, can: !full && state.canPay(cost, sv), lost: st.lost[kind] || 0,
+      note: n > b.fly ? `${b.fly} fly, ${n - b.fly} spare` : n === b.fly ? 'Full strength' : `${b.fly - n} patched-up ${b.fly - n > 1 ? 'wrecks fill' : 'wreck fills'} in`,
+      cost: full ? [] : costList(cost, sv),
+    };
+  });
   const col = (name, kind, hero = null) => ({ name, hero: !!hero, stats: U.unitStats('remnant', kind, hero, U.techShares(sv.tech[kind])) });
   const branches = Object.entries(U.BRANCHES).map(([kind, b]) => ({ id: 'tech:' + kind, kind, name: b.name, rows: branchState(kind, sv) }));
   for (const b of branches) b.ready = b.rows.some((r) => r.can);
@@ -1337,11 +1468,12 @@ function baseState() {
       id, ...r, amount: Math.floor(sv.res[id]), got: got[id] || 0,
       from: id === 'energy' ? `+${R.SOLAR.panels * R.SOLAR.perPanel} a minute, holds ${R.SOLAR.store}` : r.drop === 'brakk' ? 'From the Brakk' : r.drop === 'pirate' ? 'From pirates' : 'From both, rare',
     })),
-    hero: `${ace.name}: ${wait ? 'recovering, back in ' + mmss(wait) : 'ready to fly'}`,
+    pilot: { name: ace.name, wait: wait ? mmss(wait) : '', state: wait ? 'Recovering, back in ' + mmss(wait) : 'Ready to fly', buffs: U.heroBuffs(ace) },
+    yard,
     battles: `Battles won: ${sv.wins} of ${sv.battles}`,
     threat: `Enemy strength +${Math.round(U.threat(sv.wins) * 100)}%`,
     tab: techTab, branches, ready: branches.some((b) => b.ready),
-    units: [col(ace.name, 'fighter', ace), col('Fighter', 'fighter'), col('Corvette', 'corvette'), col('Mother-ship', 'mothership'), col('Station', 'station')],
+    units: [col(ace.name, 'fighter', ace), col('Kestrel', 'fighter'), col('Corvette', 'corvette'), col('Mother-ship', 'mothership'), col('Station', 'station')],
     rows: U.STAT_INFO,
   };
 }
@@ -1378,12 +1510,12 @@ function tickPage(dt) { // the end card waits for the last explosion
   if (endIn <= 0 || (endIn -= dt) > 0) return;
   if (!st.winner) return;
   if (renderer.xr.isPresenting) return hud.setBase(true);
-  const t = Math.round(st.time), left = ships.filter((s) => s.alive && s.team === 'ally' && s.kind !== 'station').length;
+  const t = Math.round(st.time), left = ships.filter((s) => s.alive && s.team === 'ally' && s.kind !== 'station').length, sent = ships.filter((s) => s.team === 'ally' && s.kind !== 'station').length;
   const time = mmss(t), foe = st.foe === 'pirate' ? 'pirate' : 'Brakk';
-  const ready = baseState().ready;
+  const base = baseState(), ready = Object.keys(st.lost).length ? 'Rebuild ships' : base.ready ? 'Upgrades' : 'Base';
   page.result(st.winner === 'ally', st.winner === 'ally'
-    ? `The ${foe} fleet is destroyed. Battle time ${time}, with ${left} of your 5 ships still flying. Salvage:`
-    : `The Station fell after ${time}. Try sending the Corvette at enemy Fighters, and dock ships when their hull bar turns yellow.${Object.keys(st.report.loot).length ? ' Magpie Squadron still got away with:' : ''}`, ready);
+    ? `The ${foe} fleet is destroyed. Battle time ${time}, with ${left} of your ${sent} ships still flying. Salvage:`
+    : `The Station fell after ${time}. Try sending the Corvette at enemy Fighters, hit the soft spot (${U.SOFT_SPOT[st.foe]}), and dock ships when their hull bar turns yellow.${Object.keys(st.report.loot).length ? ' Magpie Squadron still got away with:' : ''}`, ready);
 }
 function nextEnemy() {
   const foes = ships.filter((s) => s.alive && s.team === 'enemy');
@@ -1396,6 +1528,7 @@ function nextEnemy() {
 applyOpt();
 
 const HUD_ACTIONS = {
+  kestrels: () => selectGroup('fighter'), everyone: () => selectGroup(null),
   focus: focusTargetOnAll, all: allAttack, dock: dockSelected, launch: launchAll, recenter: recenterBattle,
   options: () => hud.setOpen(!hud.open),
   base: () => hud.setBase(!hud.base),
@@ -1414,6 +1547,8 @@ function pressHud(id) {
     if (key === 'normal') setOpt('large', !on);
     else setOpt(key, on);
   } else if (id.startsWith('tech:')) techTab = id.slice(5);
+  else if (id.startsWith('tactic:')) nextTactic(id.slice(7));
+  else if (id.startsWith('build:')) buildShip(id.slice(6));
   else if (id.startsWith('buy:')) buyTech(...id.split(':').slice(1));
   else HUD_ACTIONS[id]();
   hud.refresh();
@@ -1507,6 +1642,7 @@ renderer.setAnimationLoop((now, frame) => {
       tickPage(dt);
       if (now > hudAt) { hudAt = now + 200; page.refresh(); }
     }
+    drawPosts();
     scenery.follow(camera, battleRoot.rotation.y);
     renderer.render(scene, camera);
   } catch (e) { showErr(e); }
@@ -1516,11 +1652,14 @@ const BUTTONS = {
   bVR: startVR, bAll: allAttack, bFocus: focusTargetOnAll, bDock: dockSelected, bLaunch: launchAll,
   bCenter: recenterBattle, bView: nextView, bSound: () => setOpt('sound', !opt.sound), bPause: () => setPaused(!paused),
   bReset: newBattle, bHelp: () => page.open('help'), bGo: closeHelp, bAgain: newBattle, bLook: () => page.open(null),
+  bKes: () => selectGroup('fighter'), bEvery: () => selectGroup(null),
+  bForm: () => nextTactic('form'), bStance: () => nextTactic('stance'), bHeight: () => nextTactic('height'),
   bBase: () => page.open('base'), bEndBase: () => page.open('base'), bBaseClose: () => page.open(null), bBaseNew: newBattle,
 };
 for (const [id, fn] of Object.entries(BUTTONS)) $(id).onclick = () => { audioInit(); fn(); page.refresh(); };
 
-const KEYS = { a: 'bAll', f: 'bFocus', d: 'bDock', l: 'bLaunch', c: 'bCenter', v: 'bView', m: 'bSound', h: 'bHelp', b: 'bBase', ' ': 'bPause' };
+const KEYS = { a: 'bAll', f: 'bFocus', d: 'bDock', l: 'bLaunch', c: 'bCenter', v: 'bView', m: 'bSound', h: 'bHelp', b: 'bBase', ' ': 'bPause',
+  g: 'bKes', x: 'bEvery', q: 'bForm', w: 'bStance', e: 'bHeight' };
 addEventListener('keydown', (e) => {
   if (renderer.xr.isPresenting || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (page.shown) { // a card is open: Escape closes it, and Tab, Enter and Space work its buttons
@@ -1530,7 +1669,7 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (KEYS[k]) $(KEYS[k]).click();
   else if (k === 'tab' && !e.shiftKey) nextEnemy();
-  else if (k === 'escape') { selectAlly(null); selectEnemy(null); page.refresh(); }
+  else if (k === 'escape') { select([]); selectEnemy(null); page.refresh(); }
   else if (/^[1-6]$/.test(k)) { const f = hudState().fleet[k - 1]; if (f) pressHud('ship:' + f.id); }
   else return;
   e.preventDefault();

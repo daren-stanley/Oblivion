@@ -3,9 +3,11 @@
 
 Setup (once):  npm install --prefix /tmp/oblivion-sim three@0.170.0
                pip install playwright   (plus a Chromium: playwright install chromium)
-Run:           python3 tools/sim.py [battles per approach, default 120] [brakk|pirate] [hero|nohero] [wins] [tech]
+Run:           python3 tools/sim.py [battles per approach, default 120] [brakk|pirate] [hero|nohero] [wins] [tech] [tactics] [fleet]
                wins: battles won so far, which makes the enemy tougher (default 0)
                tech: your levels: one number for every stat (default 0), or JSON like {"fighter":{"shield":2}}
+               tactics: formation,stance,height for your whole fleet (default loose,steady,level)
+               fleet: Kestrels,Corvettes you own (default 3,1)
 
 It injects a hook at the final startBattle() call in index.html and stops the
 draw loop. If those lines change, update HOOK / page_source below.
@@ -19,10 +21,11 @@ THREE = os.environ.get('THREE_DIR', '/tmp/oblivion-sim/node_modules/three')
 BATCH, CAP, DT = 10, 900, 1 / 36   # battles per page, seconds cap, timestep
 HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll,orderAttack,orderDock};\nstartBattle();'
 
-SIM = """async([mode,n,cap,dt,foeName,hero,wins,tech])=>{const {ships,st}=T,out=[];
+SIM = """async([mode,n,cap,dt,foeName,hero,wins,tech,tac,fleet])=>{const {ships,st}=T,out=[];
 const foe=(k)=>ships.find(s=>s.alive&&s.team==='enemy'&&(!k||s.kind===k));
 const focus=(e)=>{if(e){st.selectedEnemy=e;T.focusTargetOnAll()}};
-for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle({foe:foeName,hero,wins,tech});
+for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle({foe:foeName,hero,wins,tech,fleet});for(const a of ships)if(a.team==='ally')[a.form,a.stance,a.height]=tac;
+
  if(mode==='focus mothership once')focus(foe('mothership'));
  let t=0,i=0;while(!st.winner&&t<cap){T.tickBattle(dt);t+=dt;
   if(mode==='focus fighters one by one'&&++i%72===0)focus(foe('fighter')||foe());
@@ -31,7 +34,8 @@ for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle({foe:f
    if(a.kind!=='mothership'&&a.hp<a.maxHp*.45){T.orderDock(a);continue}
    const want={fighter:['fighter','mothership','corvette'],corvette:['fighter','corvette','mothership'],mothership:['corvette','mothership','fighter']}[a.kind];
    T.orderAttack(a,want.map(foe).find(Boolean));}}
- out.push([st.winner||'unfinished',t]);
+ out.push([st.winner||'unfinished',t,ships.filter(s=>!s.alive&&s.team==='ally'&&(s.kind==='fighter'||s.kind==='corvette')).length]);
+ for(const s of ships)for(const k in s.hitOn||{}){const h=(window.H=window.H||{ally:{},enemy:{}})[s.team];h[k]=(h[k]||0)+s.hitOn[k]}
  for(const s of ships)if(s.shots){const c=(window.C=window.C||{})[(s.hero?'hero':s.team+' '+s.kind)]||=[0,0];c[0]+=s.shots;c[1]+=s.hits||0;}}
 return out}"""
 
@@ -60,10 +64,12 @@ def main():
     hero = (sys.argv[3] if len(sys.argv) > 3 else 'hero') == 'hero'
     wins = int(sys.argv[4]) if len(sys.argv) > 4 else 0
     tech = json.loads(sys.argv[5]) if len(sys.argv) > 5 else 0
+    tac = (sys.argv[6] if len(sys.argv) > 6 else 'loose,steady,level').split(',')
+    fleet = dict(zip(['fighter', 'corvette'], map(int, (sys.argv[7] if len(sys.argv) > 7 else '3,1').split(','))))
     if isinstance(tech, int):
         stats = ['firepower', 'integrity', 'shield', 'critRate', 'critDamage', 'accuracy', 'maneuver', 'speed']
         tech = {k: dict.fromkeys(stats, tech) for k in ['fighter', 'corvette', 'mothership', 'station']}
-    print(f'{foe}, {"with" if hero else "without"} the hero, {total} battles each, after {wins} wins', flush=True)
+    print(f'{foe}, {"with" if hero else "without"} the hero, {total} battles each, after {wins} wins, {" ".join(tac)}, fleet {fleet["fighter"]}+{fleet["corvette"]}', flush=True)
     if not os.path.isdir(THREE):
         sys.exit('three not found: see Setup at the top of this file')
     with sync_playwright() as p:
@@ -75,12 +81,13 @@ def main():
                 pg.route('**/*', serve)
                 pg.goto('http://localhost/')
                 pg.wait_for_function('window.T')
-                res += pg.evaluate(SIM, [mode, min(BATCH, total - len(res)), CAP, DT, foe, hero, wins, tech])
+                res += pg.evaluate(SIM, [mode, min(BATCH, total - len(res)), CAP, DT, foe, hero, wins, tech, tac, fleet])
                 pg.close()
             c = collections.Counter(r[0] for r in res)
+            lost = sum(r[2] for r in res) / len(res)
             med = sorted(r[1] for r in res)[len(res) // 2]
             pct = lambda k: f'{100 * c[k] / len(res):.0f}%'
-            print(f"{mode:27} win {pct('ally'):>4}  loss {pct('enemy'):>4}  unfinished {pct('unfinished'):>4}  median {med:.0f}s", flush=True)
+            print(f"{mode:27} win {pct('ally'):>4}  loss {pct('enemy'):>4}  unfinished {pct('unfinished'):>4}  median {med:.0f}s  ships lost {lost:.1f}", flush=True)
         b.close()
 
 if __name__ == '__main__':
