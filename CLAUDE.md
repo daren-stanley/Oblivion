@@ -269,13 +269,17 @@ Scope: https://claude.ai/artifact/TqZVccjyP51wKghBaLALaz (a Claude Doc: read it 
 His decisions: (1) upgrades are one step, and every ship of that type then has it; (2) anything over a storage limit is lost for good; (3) timers, about 1 minute at first,
 growing to many hours or even days; (4) Living Quarters house crew: ships without an available pilot stay docked and can't fight; (5) rooms are picked from outside the station for now;
 (6) one new thing per step, then see how it feels. All numbers in the doc are Claude's proposals.
-Still to ask him: do shot-down crew die or recover (recommended: recover); does each saved colony send one volunteer; may bar regulars always crew patched-up wrecks, so nobody is stuck.
+(7) shot-down crew recover in 2 minutes, and **escape pods** fly them back to the Mothership; (8) each saved colony sends one volunteer; (9) no "bar regulars" rule: crew are never gone for longer than 2 minutes;
+(10) **the biggest penalty for a bad battle is hardware repair and rebuild time**: wait for full hulls before answering an SOS, or go in with half hulls and risk it; (11) missiles in space with fading contrails.
+Claude's additions for (10), in the doc: hull damage lasts between battles, calls get a deadline (8 minutes of play; without one, waiting is free), Energy finishes a repair at once, free wrecks fly at half hull
+(`PATCHED` is 0.7 today), and docking in battle mends hull only up to half (today it mends fully, which would dodge the penalty). Magpie One stays at 5 minutes. Check all of it with `tools/sim.py` and `tools/campaign.py`.
+Still to ask him: is 8 minutes right for an SOS; missiles right after the calm start (recommended) or after the base; which recenter he used (Meta button or the game's).
 His headset feedback: Recenter put everything 90 degrees to his left; the screens after the first battle were overwhelming, so he has not jumped yet.
 His brief: feed the player things gradually; first a summary of what was gained and what it is for; a resource card where the enemy list sits, outside battle;
 storage limits raised by expanding the base; an intro to the base; rooms (hangar, labs, living quarters, workshop...) that are picked one by one and open their own options.
 - Found in the code: in VR `tickPage` calls `goOn()` at once, so the result card is skipped and the full Base panel opens.
 - Recenter: likely cause, NOT confirmed: `reset` waits only 3 frames (`placeIn`), so `placeView` may still read the old head direction. Unknown whether he used the headset's recenter or the game's button.
-- Order: mockup, calm start (with the Recenter fix), the base, limits and timers, crew and bigger fleets. This comes first, and replaces step 4 below.
+- Order: mockup, calm start (with the Recenter fix), missiles and contrails (the Spaghetti Salvo), the base, limits with timers and repairs, crew with escape pods and bigger fleets. This comes first, and replaces step 4 below.
 
 ## Next steps
 0. The base mockup, see the section above.
