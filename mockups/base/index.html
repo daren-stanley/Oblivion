@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oblivion base mockup</title>
+<meta name="claude:search" content="Interactive 3D mockup of the home base in Oblivion, a retro 1980s anime style space fleet game. A cel-shaded space station with six rooms that light up one by one over five visits: summary card, resource card, Command Deck, Hangar, Workshop, Labs, Stores and Living Quarters.">
+<style>
+:root{color-scheme:dark;--back:rgba(3,22,13,.92);--line:#3a9a66;--head:#86f7ac;--text:#e6fff0;--dim:#a5cdb4;--key:#0e3f29;--sun:#ffbb33;--ink:#1c1200;--bad:#ff9a80}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:#050811;color:var(--text);font:600 16px/1.35 "Saira Semi Condensed",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:var(--text);background:var(--key);border:1px solid var(--line);border-radius:7px;min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.5;cursor:default}
+.go{background:var(--sun);border-color:var(--sun);color:var(--ink);font-weight:700;font-size:18px;width:100%;min-height:50px}
+h2,h3,p{margin:0}h2{font-size:26px;line-height:1.1;font-weight:700;color:var(--head)}h3{font-size:19px;line-height:1.2}
+small{display:block;font-size:14px;color:var(--dim);line-height:1.3}.no{color:var(--bad)}
+.crt{background:var(--back);border:1px solid var(--line);border-radius:10px}
+.crt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:repeating-linear-gradient(rgba(0,14,6,.2) 0 1px,transparent 1px 3px)}
+#mock{position:fixed;left:0;right:0;top:0;height:46px;display:flex;align-items:center;gap:4px;padding:0 10px;background:rgba(241,239,230,.98);color:#1d2030;z-index:6}
+#mock span{margin-right:6px;font-weight:700}#mock button{min-height:46px;min-width:38px;padding:0 9px;background:none;border:0;border-radius:0;color:#1d2030}
+#mock button[aria-pressed=true]{background:#2f4f96;color:#fff}
+#res{position:fixed;right:14px;top:60px;width:250px;padding:12px 14px;z-index:3}#res h3{color:var(--head);margin-bottom:6px}
+#res button{display:grid;grid-template-columns:1fr auto;gap:1px 8px;width:100%;min-height:0;padding:5px 0;background:none;border:0;border-radius:4px;text-align:left}
+#res i{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}#res i b{display:block;height:100%;background:var(--c)}
+#res .full em{color:var(--sun)}#res em{font-style:normal}#res small{grid-column:1/-1}#res .sym{display:none}
+#panel{position:fixed;left:14px;top:60px;bottom:88px;width:390px;display:flex;flex-direction:column;z-index:4;max-height:640px;height:fit-content}
+#panel header{display:flex;justify-content:space-between;gap:10px;padding:14px 14px 8px 18px}#panel header button{width:44px;padding:0;font-size:22px;flex:none}
+#body{padding:4px 18px 12px;overflow-y:auto;display:grid;gap:10px;align-content:start;grid-auto-rows:max-content}#foot{padding:10px 18px 16px;display:grid;gap:6px;border-top:1px solid #1c5c3d}#foot:empty{display:none}
+#foot small{text-align:center}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border:1px solid #1c5c3d;border-radius:7px;background:rgba(14,63,41,.45)}
+.row[aria-pressed=true]{border-color:var(--sun);background:#124a30}.row>small{grid-column:1/-1}.row>span:nth-child(2){white-space:nowrap}
+.bar{grid-column:1/-1;height:8px;border-radius:4px;background:#1c3a30;overflow:hidden;position:relative}.bar b{display:block;height:100%}
+.two{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;text-align:center}.two button{padding:0;font-size:22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats b{display:block;font-size:22px}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button[aria-pressed=true]{background:var(--sun);color:var(--ink);border-color:var(--sun)}
+.tabs button{flex:1 1 auto;padding:6px 10px}
+#nav{position:fixed;left:0;right:0;bottom:0;padding:10px 10px 16px;display:flex;justify-content:center;gap:8px;z-index:5;pointer-events:none}#nav button{pointer-events:auto;position:relative}
+#nav button[aria-pressed=true]{background:#1c5c3d;border-color:var(--head)}.dot::before{content:"";position:absolute;right:-4px;top:-4px;width:13px;height:13px;border-radius:50%;background:var(--sun);border:2px solid #050811}
+.tag{position:fixed;left:0;top:0;padding:3px 10px;border-radius:6px;background:rgba(3,22,13,.9);border:1px solid var(--line);font-size:15px;white-space:nowrap;pointer-events:none;z-index:2;text-align:center}
+.tag.new{background:var(--sun);color:var(--ink);border-color:var(--sun)}
+#card{position:fixed;inset:46px 0 0;display:grid;place-items:center;padding:14px;z-index:7;overflow:auto}#card>div{position:relative;width:min(440px,100%);padding:22px;display:grid;gap:14px}
+#card ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}#card li{display:grid;grid-template-columns:62px 1fr auto;gap:0 10px;align-items:baseline}#card li b{font-size:24px;text-align:right;color:var(--c)}
+#card li small{grid-column:2/-1}#card mark{background:var(--sun);color:var(--ink);border-radius:4px;padding:1px 7px;font-size:14px}.hint{color:var(--sun)}
+#say{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 28px));padding:11px 16px;z-index:5;display:flex;gap:14px;align-items:center}#say b{color:var(--head)}#say button{flex:none;position:relative;z-index:1}
+#jump{position:fixed;inset:46px 0 0;background:#dff4ff;color:#12304a;display:grid;place-content:center;text-align:center;gap:6px;z-index:8;font-size:20px;padding:20px}#jump strong{font-size:34px}
+@media(max-width:820px){
+.tabs{display:grid;grid-template-columns:repeat(4,auto);gap:5px}.tabs button{padding:4px;font-size:14px}
+#mock{padding:0 0 0 10px}#mock button{padding:0 6px;min-width:36px}#mock span{font-size:14px;margin:0 2px 0 0}
+#res{right:8px;top:54px;width:188px;padding:8px 11px;font-size:14px}#res h3{font-size:15px;margin:0}#res button{padding:4px 0;min-height:30px}#res small{font-size:13px}#res i{height:4px}
+.open #res{left:8px;width:auto;padding:4px 8px;display:flex;flex-wrap:wrap;gap:0 4px}.open #res h3,.open #res .nm,.open #res small,.open #res .of{display:none}
+.open #res button{width:auto;flex:1 0 21%;min-height:30px;padding:3px 4px}.open #res .sym{display:inline;color:var(--c)}
+#panel{left:0;right:0;top:auto;bottom:var(--nav,74px);width:auto;max-height:min(54vh,470px);border-radius:14px 14px 0 0}#panel header{padding:10px 10px 4px 16px}#body{padding:4px 16px 10px}#foot{padding:8px 16px 12px}h2{font-size:23px}
+#nav{pointer-events:auto;padding:10px 8px 12px;background:rgba(5,8,17,.97);gap:6px}#nav.many{display:grid;grid-template-columns:repeat(3,1fr)}#nav button{padding:4px;font-size:14px;min-height:42px;white-space:nowrap}#say{bottom:calc(var(--nav,74px) + var(--pan,0px) + 10px);width:calc(100vw - 20px);max-width:none;font-size:15px;justify-content:space-between}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600;700&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c"></canvas><div id="tags"></div>
+<div id="mock"><span title="Mockup: jump to any visit. Salvage is an average sample; jobs run 10 times faster.">Visit home</span></div>
+<aside id="res" class="crt" hidden></aside>
+<section id="panel" class="crt" aria-live="off" hidden><header><div><h2 id="ttl"></h2><small id="ask"></small></div><button id="shut" aria-label="Close">×</button></header><div id="body"></div><div id="foot"></div></section>
+<nav id="nav"></nav>
+<div id="say" class="crt" role="status"><span>Building the station…</span></div>
+<div id="card" hidden></div><div id="jump" hidden></div>
+<script type="module">
+import * as THREE from 'three';
+const $ = (i) => document.getElementById(i), base = new URL(location.pathname.includes('/mockups/') ? '../../' : './', location.href), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+try {
+const [{ buildBase }, F, ships, sky] = await Promise.all(['mockups/base/station.js', 'mockups/base/flow.js', 'lib/ships.js', 'lib/scenery.js'].map((f) => import(new URL(f, base))));
+const { RES, ROOMS, KIND } = F;
+
+// ---------- the scene ----------
+const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, 0.1, 9000); scene.background = new THREE.Color(0x050811);
+sky.buildSolarSystemScenery(scene); scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a4a60, 1.3)); const sun = new THREE.DirectionalLight(0xffffff, 2.6); scene.add(sun, sun.target);
+const B = buildBase(), world = new THREE.Group(); world.add(B.root); scene.add(world);
+const BERTH = { m: [3.0, -3.1, -1.4, 0.5], c1: [-3.7, -2.5, 2.6, -0.4], c2: [-4.4, 2.3, -2.4, -0.4], k1: [0, -0.02, 4.55, 0], k2: [2.5, -1.0, 4.9, 0.25], k3: [3.5, 0.9, 3.6, 0.4], k4: [-2.4, 1.6, 3.6, -0.2], k5: [4.6, 1.0, 5.4, 0.4], k6: [-2.7, 0.9, 6.2, -0.2] };
+const craft = {};
+function berth(s) {
+  if (craft[s.id]) return craft[s.id];
+  const b = s.kind === 'mothership' ? ships.buildMothership('ally') : s.kind === 'corvette' ? ships.buildCorvette('ally') : ships.buildFighter('ally', s.hero ? { id: s.hero } : null), [x, y, z, a] = BERTH[s.id];
+  b.bars.group.visible = b.shield.visible = false; for (const p of b.plumes) p.scale.multiplyScalar(0.25);
+  b.ring.visible = false; b.root.position.set(x, y, z); b.root.rotation.y = a; world.add(b.root); return (craft[s.id] = b);
+}
+
+// ---------- what is on screen ----------
+let room = null, view = 'card', bay = 0, more = false, lab = 'fighter', stat = 'shield', order = null, target = 0, resOpen = null, hover = null, sayT = 0, tour = -1, tourT = 0;
+const cost = (c) => Object.entries(c).map(([k, n]) => `<span class="${(F.S.res[k] || 0) >= n ? '' : 'no'}">${n} ${RES[k].name}</span>`).join(', ');
+const lack = (c) => { const [k] = Object.entries(c).find(([k, n]) => (F.S.res[k] || 0) < n) || []; return k ? `${Math.ceil(c[k] - (F.S.res[k] || 0))} more ${RES[k].name} needed. ${RES[k].from.replace(/, .*/, '')}.` : ''; };
+const hullCol = (h) => (h > 0.6 ? '#6ff0a4' : h > 0.3 ? '#ffbb33' : '#ff5a45'), pct = (h) => Math.round(h * 100) + '%', bar = (h, c = hullCol(h)) => `<div class="bar"><b style="width:${pct(h)};background:${c}"></b></div>`;
+const row = (id, on, a, b, sub) => `<button class="row" data-a="${id}" aria-pressed="${on}"><strong>${a}</strong><span>${b}</span>${sub}</button>`;
+const job = (j) => `<div class="row"><strong>${j.name}</strong><span data-clock="${j.name}">${F.clock(j.left)}</span>${bar(1 - j.left / j.time, 'var(--sun)')}</div>`;
+
+const PANEL = {
+  deck() {
+    const S = F.S, full = Object.keys(S.res).filter((k) => k !== 'energy' && S.res[k] >= F.limit(k)), ros = F.roster(), crewed = S.n >= 5;
+    if (!S.calls[target]) target = 0;
+    let h = S.calls.map((c, i) => { const x = F.callInfo(c); return row('call:' + i, S.calls.length > 1 && i === target, x.name, c.left === null ? '' : `<span data-sos="${i}">${F.clock(c.left)}</span>`, `<small>${x.what}</small><small style="color:#ffc56b">${x.foe}, ${x.tier.toLowerCase()} attack: ${x.fleet}</small><small>Sends thanks in ${RES[x.thanks].name}</small>`); }).join('');
+    if (S.n >= 2) h += '<h3>If you leave now</h3><div class="row" style="gap:7px 10px">' + S.ships.map((s) => { const out = crewed && !ros[s.id].ok; return `<span>${s.name}${s.wreck ? ' (wreck)' : ''}</span><span ${out ? 'class="no"' : ''} data-hull="${s.id}">${out ? 'No crew, stays' : pct(s.hull)}</span>${out ? '' : bar(s.hull)}`; }).join('') + '</div>';
+    if (full.length) h += `<p class="hint">${full.map((k) => RES[k].name).join(' and ')} ${full.length > 1 ? 'are' : 'is'} full. Anything more you win will drift away.</p>`;
+    return [h, `<button class="go" data-a="jump">Jump to ${F.callInfo(S.calls[target]).name}</button>`];
+  },
+  hangar() {
+    const S = F.S, n = S.ships.length; bay = (bay + n) % n; const s = S.ships[bay], all = F.stats(s), ros = F.roster()[s.id], hurt = s.hull < s.cap;
+    const h = `<div class="two"><button data-a="bay:-1" aria-label="Previous ship">‹</button><div><h3>${s.name}</h3><small>${s.wreck ? 'A patched-up wreck, never above half hull' : s.hero ? 'Flown by Magpie One' : KIND[s.kind]}</small></div><button data-a="bay:1" aria-label="Next ship">›</button></div>
+      <div class="row"><strong>Hull</strong><span data-hull="${s.id}">${pct(s.hull)}</span>${bar(s.hull)}<small data-mend="${s.id}">${hurt ? `${s.wreck ? 'Patched' : 'Mended'} in ${F.clock(F.mending(s))}` : s.wreck ? 'Build a new one in the Workshop' : 'Ready to fly'}</small>${S.n >= 5 && !ros.ok ? `<small class="no">No crew${ros.back ? `, back in ${F.clock(ros.back)}` : ''}</small>` : ''}</div>
+      <div class="stats">${(more ? all : all.slice(0, 3)).map((x) => `<div><b>${x.v}</b><small>${x.name}</small></div>`).join('')}</div><button data-a="more">${more ? 'Fewer stats' : 'All stats'}</button>`;
+    const c = F.rushCost(s);
+    return [h, hurt ? `<button class="go" data-a="rush:${s.id}"${F.canPay(c) ? '' : ' disabled'}>Finish now</button><small data-rush="${s.id}">${cost(c)}</small>` : s.wreck ? '<button class="go" data-a="room:workshop">Go to the Workshop</button>' : ''];
+  },
+  workshop() {
+    const S = F.S, j = S.jobs.workshop, list = F.builds(); if (!list.some((b) => b.id === order)) order = list[0]?.id;
+    const b = list.find((x) => x.id === order);
+    if (j) return [job(j) + `<p>${j.name === 'Hyperdrive' ? 'A minute’s work. Look around while it is fitted.' : 'One job at a time. It goes on while you fight.'}</p>`, ''];
+    if (!b) return [`<p>${S.n < 2 ? 'The Hyperdrive is in. The Command Deck has a call for help.' : 'Nothing to build. The fleet is complete, for now.'}</p>`, S.n < 2 ? '<button class="go" data-a="room:deck">Go to the Command Deck</button>' : ''];
+    return [list.map((x) => row('order:' + x.id, list.length > 1 && x.id === order, x.name, F.span(x.time), `<small>${x.what}</small><small>${cost(x.cost)}</small>`)).join(''), `<button class="go" data-a="build:${b.id}"${F.canPay(b.cost) ? '' : ' disabled'}>${b.id === 'drive' ? 'Fit the Hyperdrive' : 'Build ' + b.name}</button><small>${lack(b.cost)}</small>`];
+  },
+  labs() {
+    const S = F.S, kinds = F.labKinds(), rows = F.labRows(lab), j = S.jobs.labs; if (!rows.some((x) => x.id === stat)) stat = 'shield'; const b = rows.find((x) => x.id === stat);
+    const h = (j ? job(j) : '') + (kinds.length > 1 ? `<div class="tabs">${kinds.map((k) => `<button data-a="lab:${k}" aria-pressed="${k === lab}">${KIND[k]}</button>`).join('')}</div>` : '') + `<p>An upgrade counts for every ${KIND[lab]}.</p>`
+      + rows.map((x) => row('stat:' + x.id, x.id === stat, x.name, x.next ? `${x.now} → <b style="color:var(--head)">${x.next}</b>` : x.now, `<small>Level ${x.level} of ${x.max}${x.cost ? `, next one ${F.span(x.time)}` : ''}</small>${x.id === stat && x.cost ? `<small>${cost(x.cost)}</small>` : ''}`)).join('');
+    return [h, !b.cost ? '' : `<button class="go" data-a="improve"${!j && F.canPay(b.cost) ? '' : ' disabled'}>Improve ${b.name.toLowerCase()}</button><small>${j ? 'The Labs are busy with one job.' : b.big ? 'Costs more than the Stores can hold. Expand them first.' : lack(b.cost)}</small>`];
+  },
+  stores() {
+    const S = F.S, g = F.grow('stores'), j = S.jobs.stores, n = S.size.stores;
+    const h = (j ? job(j) : '') + S.seen.map((k) => `<div class="row"><strong style="color:${RES[k].color}">${RES[k].name}</strong><span>${Math.floor(S.res[k])} / ${F.limit(k)}${g ? ` <b style="color:var(--head)">→ ${F.limit(k, n + 1)}</b>` : ''}</span>${bar(S.res[k] / F.limit(k), RES[k].color)}<small>${RES[k].use}. ${RES[k].from}</small></div>`).join('');
+    return [h, foot('stores', g, j, n)];
+  },
+  quarters() {
+    const S = F.S, g = F.grow('quarters'), j = S.jobs.quarters, n = S.size.quarters, beds = F.BEDS[n - 1], ros = F.roster(), idle = S.ships.filter((s) => !ros[s.id].ok);
+    const h = (j ? job(j) : '') + `<div class="row"><strong>Beds</strong><span>${S.crew.length} of ${beds}${g ? ` <b style="color:var(--head)">→ ${F.BEDS[n]}</b>` : ''}</span>${bar(S.crew.length / beds, '#9fe8ff')}<small>${S.crew.length >= beds ? 'No free bed. A volunteer from the next colony can’t stay.' : 'Every colony you save sends one volunteer.'}</small></div>`
+      + idle.map((s) => `<p class="hint">${s.name} stays docked: ${ros[s.id].back ? 'its crew is still recovering' : 'nobody to fly it'}.</p>`).join('')
+      + S.crew.map((m) => `<div class="row"><strong>${m.name}</strong><span ${m.out ? `class="no" data-out="${m.name}"` : ''}>${m.out ? F.clock(m.out) : m.on ? S.ships.find((s) => s.id === m.on)?.name || 'Spare' : 'Spare'}</span>${m.out ? '<small>Recovering after an escape pod ride</small>' : ''}</div>`).join('')
+      + '<button data-a="radio">Old radio messages, at the bar</button>';
+    return [h, foot('quarters', g, j, n)];
+  },
+};
+const foot = (id, g, j, n) => (!g || j ? '' : `<button class="go" data-a="grow:${id}"${F.canPay(g.cost) ? '' : ' disabled'}>Expand to size ${n + 1}</button><small>${cost(g.cost)}, ${F.span(g.time)}</small><small>${lack(g.cost)}</small>`);
+
+function resCard() {
+  const S = F.S; $('res').hidden = view === 'card' || view === 'jump';
+  $('res').innerHTML = '<h3>Resources</h3>' + S.seen.map((k) => { const n = Math.floor(S.res[k]), l = F.limit(k), q = RES[k]; return `<button data-r="${k}" class="${n >= l ? 'full' : ''}" style="--c:${q.color}" aria-expanded="${resOpen === k}"><span><span class="nm">${q.name}</span><span class="sym">${q.sym}</span></span><em>${n}<span class="of"> / ${l}</span></em><i><b style="width:${Math.min(100, n / l * 100)}%"></b></i>${resOpen === k ? `<small>${q.use}. ${q.from}</small>` : ''}</button>`; }).join('');
+}
+function draw(keep) {
+  const S = F.S, top = $('body').scrollTop, act = document.activeElement, was = act?.closest?.('#panel,#nav,#res') && (act.dataset.a || act.dataset.r);
+  document.body.classList.toggle('open', !!room && view === 'base');
+  $('panel').hidden = !room || view !== 'base'; $('nav').hidden = view !== 'base';
+  if (room) { const [b, f] = PANEL[room](); $('ttl').textContent = ROOMS[room][0]; $('ask').textContent = ROOMS[room][1]; $('body').innerHTML = b; $('foot').innerHTML = f; $('body').scrollTop = keep ? top : 0; }
+  $('nav').innerHTML = F.openRooms().map((id) => `<button data-a="room:${id}" aria-pressed="${id === room}" class="${F.marker(id) ? 'dot' : ''}">${ROOMS[id][0]}</button>`).join('');
+  $('nav').classList.toggle('many', F.openRooms().length > 3); document.body.style.setProperty('--nav', ($('nav').offsetHeight || 0) + 'px'); document.body.style.setProperty('--pan', $('panel').offsetHeight + 'px');
+  resCard(); lights();
+  if (was) document.querySelector(`#panel [data-a="${was}"],#nav [data-a="${was}"],#res [data-r="${was}"]`)?.focus({ preventScroll: true });
+}
+function lights() {
+  const S = F.S;
+  for (const [id, m] of Object.entries(B.rooms)) { m.lit = view !== 'tour' ? F.isOpen(id) : TOUR[tour]?.lit.includes(id); m.hot = room === id ? 0.45 : hover === id ? 0.9 : 0; m.pulse = view === 'base' && !room && F.marker(id); }
+  B.rooms.stores.size(S.size.stores); B.rooms.quarters.size(S.size.quarters);
+  for (const s of S.ships) berth(s);
+  for (const [id, b] of Object.entries(craft)) { b.root.visible = S.ships.some((s) => s.id === id); b.ring.visible = room === 'hangar' && S.ships[bay]?.id === id; }
+}
+function say(text, secs = 6) { $('say').hidden = !text; if (text) $('say').innerHTML = `<span><b>Control</b> ${text}</span>${tour >= 0 ? '<button data-a="skip">Skip</button>' : ''}`; sayT = secs; }
+
+const TOUR = [
+  { t: 'That’s home. What’s left of it.', yaw: -0.5, lit: ['deck', 'quarters', 'hangar', 'workshop', 'labs', 'stores'] },
+  { t: 'Command Deck on top. Living Quarters below it, and the bar.', yaw: -0.2, lit: ['deck', 'quarters'] },
+  { t: 'Four docks: Hangar, Labs, Stores and Workshop.', yaw: 0.4, lit: ['hangar', 'workshop', 'labs', 'stores'] },
+  { t: 'Only the Workshop has power. Fit the Hyperdrive there, and we can answer calls.', yaw: -1.0, lit: ['workshop'] }];
+function step(i) { tour = i; tourT = 0; if (i >= TOUR.length) { tour = -1; view = 'base'; say(''); draw(); return; } view = 'tour'; yawTo = TOUR[i].yaw; draw(); say(TOUR[i].t, 99); }
+function card() {
+  const q = F.S.sum; view = 'card'; room = null; say('');
+  $('card').hidden = false;
+  $('card').innerHTML = `<div class="crt"><h2>${q.title}</h2><p>${q.line}</p><ul>${q.rows.map((x) => `<li style="--c:${RES[x.k].color}"><b>+${x.got}</b><strong>${RES[x.k].name}</strong>${x.isNew ? '<mark>New</mark>' : '<span></span>'}<small>${RES[x.k].use}</small>${x.lost ? `<small class="no">${x.lost} didn’t fit and drifted away</small>` : ''}</li>`).join('')}</ul>${F.S.joined ? '<p>One volunteer came back with you.</p>' : ''}<p class="hint">${q.hint}</p><button class="go" data-a="home">Continue</button></div>`;
+  $('card').querySelector('button').focus({ preventScroll: true }); draw();
+}
+function marks() { document.querySelectorAll('#mock button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === F.S.n)); }
+$('mock').insertAdjacentHTML('beforeend', [1, 2, 3, 4, 5, 6].map((n) => `<button data-v="${n}">${n < 6 ? n : 'Later'}</button>`).join(''));
+function visit(n) { tour = -1; F.goTo(n); target = bay = 0; lab = 'fighter'; stat = 'shield'; order = null; yawTo = -0.5; $('jump').hidden = true; marks(); card(); }
+
+const TURN = { deck: -0.35, quarters: -0.35, hangar: 0.45, workshop: -1.0, labs: 1.0, stores: Math.PI + 0.45 };
+const pickStat = () => { const q = F.labRows(lab); stat = (q.find((x) => x.id === stat && x.cost && F.canPay(x.cost)) || q.find((x) => x.cost && F.canPay(x.cost)) || q[0]).id; };
+function enter(id) { if (!F.isOpen(id)) return; if (room !== id) more = false; if (id === 'labs') pickStat(); room = id; F.S.looked[id + F.S.n] = 1; let y = TURN[id] ?? 0; while (y - yaw > Math.PI) y -= Math.PI * 2; while (y - yaw < -Math.PI) y += Math.PI * 2; yawTo = y; say(''); draw(); }
+const ACT = {
+  room: enter, call: (i) => { target = +i; }, bay: (d) => { bay += +d; }, more: () => { more = !more; }, order: (i) => { order = i; }, lab: (k) => { lab = k; pickStat(); }, stat: (k) => { stat = k; },
+  build: (i) => F.build(i), improve: () => F.improve(lab, stat), grow: (i) => F.expand(i), rush: (i) => F.rush(i), skip: () => step(99), radio: () => say('Every story scene and radio line you have heard can be played again here.'),
+  home() { $('card').hidden = true; $('card').innerHTML = ''; if (F.S.n === 1) step(0); else { view = 'base'; yawTo = TURN[F.visit().room] ?? -0.5; if (yawTo > 3) yawTo -= Math.PI * 2; draw(); say(F.visit().say, 9); } },
+  jump() { const c = F.S.calls[target], name = F.callInfo(c).name; view = 'jump'; room = null; draw(); say(''); $('jump').hidden = false; $('jump').innerHTML = `<strong>Jumping to ${name}</strong><span>The battle is not part of this mockup: you win, with average salvage. Building and repairs run 10 times faster here.</span>`;
+    setTimeout(() => { if (view !== 'jump') return; $('jump').hidden = true; F.arrive(Math.min(6, F.S.n + 1), c); target = 0; marks(); yawTo = -0.5; card(); }, 2200); },
+};
+addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.v) return visit(+b.dataset.v); if (b.dataset.r) { resOpen = resOpen === b.dataset.r ? null : b.dataset.r; return draw(true); }
+  if (b.id === 'shut') { room = null; return draw(); }
+  if (!b.dataset.a) return; const [a, v] = b.dataset.a.split(':'); ACT[a](v); if (view === 'base' && a !== 'home') draw(!/^(room|lab)$/.test(a));
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && room) { room = null; draw(); } });
+
+// ---------- pointing at rooms, and turning the station ----------
+let yaw = -0.5, yawTo = -0.5, pitch = 0.42, zoom = 1, drag = null, moved = 0, W = 0, H = 0; const ray = new THREE.Raycaster(), pt = new Map(); let gap = 0;
+function under(e) { ray.setFromCamera(new THREE.Vector2(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2), cam); const h = ray.intersectObjects(Object.values(B.rooms).map((m) => m.hit))[0], id = h?.object.userData.room; return view === 'base' && id && F.isOpen(id) ? id : null; }
+const el = $('c');
+el.onpointerdown = (e) => { pt.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); moved = pt.size > 1 ? 99 : 0; gap = 0; };
+el.onpointermove = (e) => {
+  const p = pt.get(e.pointerId); if (!p) { const id = under(e); if (id !== hover) { hover = id; el.style.cursor = id ? 'pointer' : 'grab'; lights(); } return; }
+  const dx = e.clientX - p[0], dy = e.clientY - p[1]; pt.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+  if (pt.size > 1) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom = Math.min(1.5, Math.max(0.45, zoom * gap / d)); gap = d; return; }
+  if (moved > 8) { yaw += dx * 0.008; yawTo = yaw; pitch = Math.min(1.2, Math.max(-0.3, pitch + dy * 0.005)); }
+};
+el.onpointerup = (e) => { if (moved <= 8) { const id = under(e); if (id) enter(id); else if (room && view === 'base') { room = null; draw(); } } pt.delete(e.pointerId); gap = 0; }; el.onpointercancel = (e) => pt.delete(e.pointerId);
+el.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.min(1.5, Math.max(0.45, zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+
+const tags = {}; for (const id in ROOMS) { const d = document.createElement('div'); d.className = 'tag'; d.hidden = true; $('tags').append(d); tags[id] = d; }
+const v = new THREE.Vector3(), free = { l: 0, r: 0, t: 46, b: 70 };
+function place(dt) {
+  W = innerWidth; H = innerHeight; const small = W <= 820, open = !!room && view === 'base', want = small ? { l: 0, r: 0, t: open ? 58 + $('res').offsetHeight : view === 'base' && F.S.seen.length < 5 ? 150 : 60, b: $('nav').offsetHeight + (open ? $('panel').offsetHeight : 40) } : { l: open ? 404 : 0, r: view === 'card' ? 0 : 264, t: 60, b: 80 };
+  if (small && !open && view === 'base' && F.S.seen.length >= 5) want.t = 54 + $('res').offsetHeight * 0.75;
+  const k = calm ? 1 : 1 - Math.exp(-dt * 6); for (const a in free) free[a] += (want[a] - free[a]) * k;
+  yaw += (yawTo - yaw) * (calm ? 1 : 1 - Math.exp(-dt * 3.2)); world.rotation.y = yaw;
+  const w = Math.max(120, W - free.l - free.r), h = Math.max(120, H - free.t - free.b), t = Math.tan(cam.fov * Math.PI / 360), d = Math.max((small ? 5.4 : 6.4) / (t * w / H), 4.6 / (t * h / H)) * zoom;
+  r.setSize(W, H, false); cam.aspect = W / H; cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); cam.lookAt(0, 0.1, 0);
+  cam.setViewOffset(W, H, -(free.l - free.r) / 2, -(free.t - free.b) / 2, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sun.position.set(-6, 9, 8);
+}
+function names() {
+  world.updateMatrixWorld(true); const used = [];
+  for (const [id, d] of Object.entries(tags)) {
+    const j = F.S.jobs[id], mark = F.marker(id), show = view === 'tour' ? tour > 0 && tour < 3 ? TOUR[tour].lit.includes(id) : tour === 3 && id === 'workshop' : view === 'base' && F.isOpen(id) && (hover === id || room === id || j || (mark && !room));
+    d.hidden = !show; if (!show) continue;
+    const text = ROOMS[id][0] + (j ? ' ' + F.clock(j.left) : ''); if (d.textContent !== text) d.textContent = text; d.classList.toggle('new', view === 'base' && mark && room !== id);
+    B.rooms[id].spot.getWorldPosition(v).project(cam); let y = (1 - v.y) / 2 * H; const hw = d.offsetWidth / 2 + 4, x = Math.min(W - hw, Math.max(hw, (v.x + 1) / 2 * W));
+    for (const u of used) if (Math.abs(u[0] - x) < u[2] + hw && Math.abs(u[1] - y) < 32) y = u[1] - 34;
+    used.push([x, y, hw]); d.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
+  }
+}
+// Counting numbers change in place, so a redraw never swallows a tap
+let sec = 0;
+function clocks() {
+  const S = F.S, q = (a) => document.querySelectorAll(`#panel [data-${a}]`);
+  q('clock').forEach((e) => { const j = Object.values(S.jobs).find((x) => x.name === e.dataset.clock); if (j) { e.textContent = F.clock(j.left); e.nextElementSibling.firstChild.style.width = (1 - j.left / j.time) * 100 + '%'; } });
+  q('sos').forEach((e) => { const c = S.calls[e.dataset.sos]; if (c) e.textContent = F.clock(c.left); });
+  q('hull').forEach((e) => { const s = F.by(e.dataset.hull), b = e.nextElementSibling; if (!s || !b?.classList.contains('bar')) return; e.textContent = pct(s.hull); b.firstChild.style.cssText = `width:${pct(s.hull)};background:${hullCol(s.hull)}`; });
+  q('mend').forEach((e) => { const s = F.by(e.dataset.mend); if (s.hull < s.cap) e.textContent = `${s.wreck ? 'Patched' : 'Mended'} in ${F.clock(F.mending(s))}`; });
+  q('rush').forEach((e) => { e.innerHTML = cost(F.rushCost(F.by(e.dataset.rush))); });
+  q('out').forEach((e) => { const m = S.crew.find((x) => x.name === e.dataset.out); if (m) e.textContent = F.clock(m.out); });
+}
+const sig = () => { const S = F.S; return [S.ships.map((s) => s.hull < s.cap), S.crew.map((m) => m.out > 0), F.openRooms().map(F.marker), Math.floor(S.res.energy), S.calls.map((c) => c.colony)].join(); };
+let last = 0, seen = '';
+function tick(t) {
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (view === 'base') {
+    const said = F.tick(dt); if (said.length) { say(said.join(' '), 8); draw(true); }
+    if ((sec += dt) > 0.25) { sec = 0; clocks(); const s = sig(); if (s !== seen) { seen = s; if (!pressing) draw(true); } }
+  }
+  if (view === 'tour' && (tourT += dt) > 5) step(tour + 1);
+  if (view === 'base' && !$('say').hidden && (sayT -= dt) < 0) say('');
+  place(dt); for (const m of Object.values(B.rooms)) m.tick(dt, calm ? 0 : t / 1000);
+  names(); r.render(scene, cam);
+}
+let pressing = false; addEventListener('pointerdown', () => { pressing = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => setTimeout(() => { pressing = false; }, 60), true);
+$('say').hidden = true; visit(1);
+self.T = { F, r, visit, enter, ACT, settle() { r.setAnimationLoop(null); for (let i = 0; i < 60; i++) { last = 0; tick(100); } return [r.info.render.calls, r.info.render.triangles]; } };
+r.setAnimationLoop(tick);
+} catch (e) { $('say').hidden = false; $('say').textContent = 'The mockup could not load: ' + e.message; throw e; }
+</script></body></html>

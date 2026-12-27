@@ -265,7 +265,13 @@ His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: t
 
 ## Base, resources and a gentler start (27 Dec 2026, scope decided, nothing built)
 Scope: https://claude.ai/artifact/TqZVccjyP51wKghBaLALaz (a Claude Doc: read it first, it has the rooms, unlock steps, limits, prices, times and crew numbers).
-**Next: a mockup** of the base with its six rooms, the summary card and the resource card. No game code until he approves it.
+**Mockup built, waiting for his verdict** (28 Dec 2026): `mockups/base/` (`station.js` the six-room model, `flow.js` the visits, prices and rules, `index.html` the page, `shot.mjs` pictures).
+Play it at https://daren-stanley.github.io/Oblivion/mockups/base/ or as an artifact (https://claude.ai/artifact/V6haPmeKXzeHjDXXCT9CAi). No game code until he approves it.
+- It plays through the first five visits home plus "Later"; battles are skipped with average salvage, and jobs run 10x faster (`SPEED`). `T.F` in the console is the logic.
+- Uses the game's own ships, prices and stats. `station.js` can move to `lib/` when the base is built: rooms are separate models with their own light, glow, hit box and name spot, 5 draws each at most.
+- Differs from the doc, to be approved: (a) the Stores and Living Quarters are expanded in their own rooms, not in the Workshop; (b) battle 4 is against pirates, otherwise the first expansion (60 Stubbornium) can't be paid at home 4;
+  (c) the Kestrel rebuild is offered from home 2, not home 1; (d) finishing a full repair at once costs 15 Energy for a Kestrel, 30 for a Corvette, 60 for the Mothership; (e) the base opens turned to its newest room.
+- Seen in the mockup: with the 30 minute first expansion, one more win after home 5 fills Crabonite, Kaboomite, Zoomium, Iridium and Gold, and the rest drifts away. Suggested to him: 5 minutes for size 2.
 His decisions: (1) upgrades are one step, and every ship of that type then has it; (2) anything over a storage limit is lost for good; (3) timers, about 1 minute at first,
 growing to many hours or even days; (4) Living Quarters house crew: ships without an available pilot stay docked and can't fight; (5) rooms are picked from outside the station for now;
 (6) one new thing per step, then see how it feels. All numbers in the doc are Claude's proposals.
@@ -273,16 +279,15 @@ growing to many hours or even days; (4) Living Quarters house crew: ships withou
 (10) **the biggest penalty for a bad battle is hardware repair and rebuild time**: wait for full hulls before answering an SOS, or go in with half hulls and risk it; (11) missiles in space with fading contrails.
 Claude's additions for (10), in the doc: hull damage lasts between battles, calls get a deadline (8 minutes of play; without one, waiting is free), Energy finishes a repair at once, free wrecks fly at half hull
 (`PATCHED` is 0.7 today), and docking in battle mends hull only up to half (today it mends fully, which would dodge the penalty). Magpie One stays at 5 minutes. Check all of it with `tools/sim.py` and `tools/campaign.py`.
-Still to ask him: is 8 minutes right for an SOS; missiles right after the calm start (recommended) or after the base; which recenter he used (Meta button or the game's).
-His headset feedback: Recenter put everything 90 degrees to his left; the screens after the first battle were overwhelming, so he has not jumped yet.
+His answers, 28 Dec 2026: **8 minutes for an SOS is right; missiles come right after the calm start; Recenter works after a full refresh** ("must have been me"), so there is no recenter bug to fix.
+His headset feedback: the screens after the first battle were overwhelming, so he has not jumped yet.
 His brief: feed the player things gradually; first a summary of what was gained and what it is for; a resource card where the enemy list sits, outside battle;
 storage limits raised by expanding the base; an intro to the base; rooms (hangar, labs, living quarters, workshop...) that are picked one by one and open their own options.
 - Found in the code: in VR `tickPage` calls `goOn()` at once, so the result card is skipped and the full Base panel opens.
-- Recenter: likely cause, NOT confirmed: `reset` waits only 3 frames (`placeIn`), so `placeView` may still read the old head direction. Unknown whether he used the headset's recenter or the game's button.
-- Order: mockup, calm start (with the Recenter fix), missiles and contrails (the Spaghetti Salvo), the base, limits with timers and repairs, crew with escape pods and bigger fleets. This comes first, and replaces step 4 below.
+- Order: mockup, calm start, missiles and contrails (the Spaghetti Salvo), the base, limits with timers and repairs, crew with escape pods and bigger fleets. This comes first, and replaces step 4 below.
 
 ## Next steps
-0. The base mockup, see the section above.
+0. His verdict on the base mockup, see the section above. Then build the calm start: summary card, resource card, short battle bar, "Start a new game" in VR.
 1. His headset verdict on the story, the jump, calls for help and the raid alarm; then groups, formations, stances, heights, the Fleet tab, and the earlier Mk I restyle, heroes and tech tree. His friend's on browser play.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
