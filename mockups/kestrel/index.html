@@ -23,38 +23,37 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{o
 <canvas id="c"></canvas>
 <header><h1>Kestrel Mk I</h1><p id="say">Building the model…</p></header>
 <nav><div class="a"><button id="m0">Jet</button><button id="m1">WADDLE</button><button id="m2">Brawler</button></div>
-<div class="b"><button id="seat">Pilot’s seat</button><button id="aim">Aim rifle</button><button id="spin">Spin</button></div></nav>
+<div class="b"><button id="near">Cutaway</button><button id="seat">Pilot’s seat</button><button id="aim">Aim rifle</button></div></nav>
 <script type="module">
 import * as THREE from 'three';
 const $ = (i) => document.getElementById(i), base = self.KBASE || './';
 try {
-const [{ buildKestrel }, { bake }, K] = await Promise.all([import(new URL(base + 'kestrel/kestrel.js', location.href)), import(new URL(base + 'kestrel/bake.js', location.href)), import(new URL('./cockpit.js', location.href))]);
+const [{ buildKestrel }, { buildSeat }, K] = await Promise.all([import(new URL(base + 'kestrel/kestrel.js', location.href)), import(new URL(base + 'mockups/kestrel/seat.js', location.href)), import(new URL(base + 'mockups/kestrel/cockpit.js', location.href))]);
 const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.05, 400), SUN = new THREE.Color(0xf3b53a), SKY = new THREE.Color(0x79b9e2); scene.background = SUN.clone();
 scene.add(new THREE.HemisphereLight(0xffffff, 0xcaa877, 1.5)); const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(-7, 12, -9); scene.add(sun);
-// Gold's cockpit, in the machine it was made for
-const cockSrc = K.cockpit({ mid: K.gunScreen({ n: 30, max: 30, burst: true, load: 0 }), left: K.gunScreen({ n: 30, max: 30, burst: true, load: 0 }), right: K.bodyScreen({ kmh: 0, mode: 'HOLD', bar: 0.9 }), ped: K.pedScreen('HUNT', '3', '#6fd3ff'), btnL: [0x6fd3ff, 0x6fd3ff], btnR: [0xffc14a, 0xffc14a] });
-const cock = bake(cockSrc).out, ship = buildKestrel({ cockpit: cock }); scene.add(ship.root);
+const seatM = buildSeat(K), ship = buildKestrel({ cockpit: seatM }); scene.add(ship.root);
 const floor = new THREE.Group(); scene.add(floor); { const d = new THREE.Mesh(new THREE.CircleGeometry(9, 72), new THREE.MeshBasicMaterial({ color: 0xdd9a26 })), e = new THREE.Mesh(new THREE.RingGeometry(9.25, 9.5, 72), new THREE.MeshBasicMaterial({ color: 0xf6f1e2 })); d.rotation.x = e.rotation.x = -Math.PI / 2; floor.add(d, e); }
-const man = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.8), new THREE.MeshBasicMaterial({ map: K.workerTex(), alphaTest: 0.5, side: THREE.DoubleSide })); man.position.set(4.4, 0.92, -2.6); floor.add(man);
-let m = 2, to = 2, aim = 0, aimTo = 0, seat = false, spin = true, yaw = 0.62, pitch = 0.1, zoom = 1, look = [0, 0], still = matchMedia('(prefers-reduced-motion:reduce)').matches; if (still) spin = false;
-const SAY = ['Jet: wings out, legs trail as engines, rifle under the belly. 15 m long.', 'WADDLE: falcon legs down, wings swept, rifle in one hand.', 'Brawler: 12 m tall. The beak folds over the belly, the wings over the back.'];
-const FLOOR = [-9, -6.6, -9], C = [[0, -0.9, 1.4], [0, -2.3, 0.4], [0, -2.9, 0]], R = [[7.6, 5], [7.2, 6], [5.6, 7.3]], at3 = (A, m) => { const i = Math.min(1, m | 0), f = m - i; return A[i] + (A[i + 1] - A[i]) * f; };
-function ui() { for (const i of [0, 1, 2]) $('m' + i).setAttribute('aria-pressed', to === i); $('seat').setAttribute('aria-pressed', seat); $('aim').setAttribute('aria-pressed', !!aimTo); $('spin').setAttribute('aria-pressed', spin); $('aim').disabled = to !== 2; $('spin').disabled = seat; document.body.classList.toggle('seat', seat); $('say').textContent = seat ? 'Drag to look around, and try changing mode.' : SAY[to]; }
+const man = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.8), new THREE.MeshBasicMaterial({ map: K.workerTex(), alphaTest: 0.5, side: THREE.DoubleSide })); man.position.set(3.4, 0.92, -2.2); floor.add(man);
+ship.set(1); const footW = ship.footY(); let m = 2, to = 2, aim = 0, aimTo = 0, seat = false, near = false, spin = true, yaw = 0.62, pitch = 0.1, zoom = 1, look = [0, 0], still = matchMedia('(prefers-reduced-motion:reduce)').matches; if (still) spin = false;
+const SAY = ['Jet: one seat, wings out, legs trail as engines.', 'WADDLE: nose tips down so you can see the ground.', 'Brawler: the nose hangs down in the chest and the glass faces forward.'];
+const NEAR = ['Jet: you sit facing the nose, screens in a row ahead.', 'WADDLE: the cockpit tips 25°. You stay level.', 'Brawler: the cockpit hangs down, your seat swings level, the screens move aside.'];
+const C = [[0, -0.7, 2.0], [0, -1.9, 0.9], [0, -2.6, 0.4]], N = [[0, -0.4, -0.5], [0, -0.45, -0.3], [0, 0.1, 0.3]], R = [[7.0, 4.6], [6.6, 5.2], [4.9, 6.6]], at3 = (A, m) => { const i = Math.min(1, m | 0), f = m - i; return A[i] + (A[i + 1] - A[i]) * f; };
+function ui() { for (const i of [0, 1, 2]) $('m' + i).setAttribute('aria-pressed', to === i); $('seat').setAttribute('aria-pressed', seat); $('aim').setAttribute('aria-pressed', !!aimTo); $('near').setAttribute('aria-pressed', near); $('aim').disabled = to !== 2; document.body.classList.toggle('seat', seat); $('say').textContent = seat ? 'Drag to look around, and try changing mode.' : (near ? NEAR : SAY)[to]; }
 for (const i of [0, 1, 2]) $('m' + i).onclick = () => { to = i; if (i !== 2) aimTo = 0; ui(); };
-$('seat').onclick = () => { seat = !seat; look = [0, 0]; ui(); }; $('aim').onclick = () => { aimTo = aimTo ? 0 : 1; ui(); }; $('spin').onclick = () => { spin = !spin; ui(); };
+$('seat').onclick = () => { seat = !seat; near = false; look = [0, 0]; ui(); }; $('near').onclick = () => { near = !near; seat = false; zoom = 1; if (near) { yaw = 1.35; pitch = 0.06; spin = false; } ui(); }; $('aim').onclick = () => { aimTo = aimTo ? 0 : 1; ui(); }; 
 const pt = new Map(); let gap = 0; const el = $('c');
 el.onpointerdown = (e) => { pt.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); gap = 0; if (!seat && spin) { spin = false; ui(); } }; el.onpointerup = el.onpointercancel = (e) => { pt.delete(e.pointerId); gap = 0; };
 el.onpointermove = (e) => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pt.set(e.pointerId, [e.clientX, e.clientY]); if (pt.size === 2) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom = Math.min(2.2, Math.max(0.35, zoom * gap / d)); gap = d; return; } if (seat) { look[0] += dx * 0.004; look[1] = Math.min(1.45, Math.max(-1.2, look[1] + dy * 0.004)); } else { yaw -= dx * 0.008; pitch = Math.min(1.45, Math.max(-0.5, pitch + dy * 0.006)); } };
 el.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.min(2.2, Math.max(0.35, zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
 function draw() {
-  ship.set(m, aim); ship.inside(seat); { const y = ship.footY(), t = Math.min(1, m); floor.position.y = m >= 1 ? y : -9 + (at3(FLOOR, 1) + 9) * t; } const w = innerWidth, h = innerHeight; r.setSize(w, h, false); cam.aspect = w / h;
-  if (seat) { cam.fov = w < h ? 92 : 74; cam.position.set(0, 0, 0); cam.rotation.set(look[1], look[0], 0, 'YXZ'); scene.background.copy(SKY); cam.clearViewOffset(); }
-  else { cam.fov = 30; const c = [0, 1, 2].map((k) => at3(C.map((x) => x[k]), m)), t = Math.tan(cam.fov * Math.PI / 360), top = Math.min(150, h * 0.17), bot = 138, room = Math.max(0.3, (h - top - bot) / h), d = Math.max(at3(R.map((x) => x[0]), m) / (t * cam.aspect), at3(R.map((x) => x[1]), m) / (t * room)) * zoom, cp = Math.cos(pitch); cam.position.set(c[0] + Math.sin(yaw) * cp * d, c[1] + Math.sin(pitch) * d, c[2] - Math.cos(yaw) * cp * d); cam.lookAt(...c); scene.background.copy(SUN); cam.setViewOffset(w, h, 0, (bot - top) / 2, w, h); }
+  ship.set(m, aim); ship.inside(seat); { const y = ship.footY(), t = Math.min(1, m); floor.position.y = m >= 1 ? y : -8.5 + (footW + 8.5) * t; } seatM.near.visible = ship.nodes.wall1.visible = ship.nodes.sh1.visible = !near; for (const n of ['wing1', 'rifle']) ship.nodes[n].visible = !near; ship.arm1(!near); const w = innerWidth, h = innerHeight; r.setSize(w, h, false); cam.aspect = w / h;
+  if (seat) { cam.fov = w < h ? 92 : 78; cam.position.set(0, 0, 0); cam.rotation.set(look[1], look[0], 0, 'YXZ'); scene.background.copy(SKY); cam.clearViewOffset(); }
+  else { cam.fov = 30; const A = near ? N : C, c = [0, 1, 2].map((k) => at3(A.map((x) => x[k]), m)), t = Math.tan(cam.fov * Math.PI / 360), top = Math.min(150, h * 0.17), bot = 138, room = Math.max(0.3, (h - top - bot) / h), d = near ? at3([1.9, 2.1, 2.7], m) / (t * Math.min(room, cam.aspect)) * zoom : Math.max(at3(R.map((x) => x[0]), m) / (t * cam.aspect), at3(R.map((x) => x[1]), m) / (t * room)) * zoom, cp = Math.cos(pitch); cam.position.set(c[0] + Math.sin(yaw) * cp * d, c[1] + Math.sin(pitch) * d, c[2] - Math.cos(yaw) * cp * d); cam.lookAt(...c); scene.background.copy(SUN); cam.setViewOffset(w, h, 0, (bot - top) / 2, w, h); }
   cam.updateProjectionMatrix(); r.render(scene, cam);
 }
 let last = 0; function tick(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; const s = still ? 9 : dt / 1.3; m += Math.max(-s, Math.min(s, to - m)); aim += Math.max(-dt * 2.5, Math.min(dt * 2.5, aimTo - aim)); if (spin && !seat) yaw += dt * 0.25; draw(); }
-self.T = { r, scene, ship, shot(o) { r.setAnimationLoop(null); m = o.m; aim = o.aim || 0; yaw = o.yaw || 0; pitch = o.pitch || 0; zoom = o.zoom || 1; seat = !!o.seat; look = o.look || [0, 0]; to = Math.round(m); ui(); draw(); return [r.info.render.calls, r.info.render.triangles]; } };
+self.T = { r, scene, ship, shot(o) { r.setAnimationLoop(null); m = o.m; aim = o.aim || 0; yaw = o.yaw || 0; pitch = o.pitch || 0; zoom = o.zoom || 1; seat = !!o.seat; near = !!o.near; look = o.look || [0, 0]; to = Math.round(m); ui(); draw(); return [r.info.render.calls, r.info.render.triangles]; } };
 ui(); r.setAnimationLoop(tick);
 } catch (e) { $('say').textContent = 'The model could not load: ' + e.message; throw e; }
 </script></body></html>

@@ -32,14 +32,19 @@ Two repos, not one. Each part has one owner and is only edited there; the other 
   Oblivion copies it in for the "in your own mecha" view.
 - Order: (1) mockup approved, (2) build into Oblivion with a light fleet version, (3) Gold swaps its own mecha parts for `kestrel/`, (4) cockpit comes here.
 
-**Mockup built, waiting for his verdict** (27 Dec 2026). `mockups/kestrel/index.html` (needs a server; set `self.KBASE = '../../'`, or put
-`kestrel/` beside it, as the published page does). Not used by the game yet.
+**Mockup, version 2, waiting for his verdict** (27 Dec 2026). `mockups/kestrel/index.html` (needs a server; set `self.KBASE = '../../'`, or serve it
+from the repo root as the published page does). Not used by the game yet. Page: https://claude.ai/artifact/HFV2Q8QNvVCqP3AV9sh5CH
+- His verdict on version 1: colours spot on; cockpit far too big (room for three), which stretched arms and neck. His concept picture sets mood and
+  proportions (slim, canopy in the chest, feathered shoulders, talons). It is close to a famous Macross craft and carries real-world and Macross markings,
+  so take proportions and mood only: no roundels, no "GU-11", no twin tail fins, keep our beak, fan tail, cape wings and cheek stripes.
+- **His cockpit idea:** the tub swings nose-down with the machine (jet 0, WADDLE 25, Brawler 90 degrees) and the seat swings the other way, so the pilot
+  stays upright and level. In Brawler the canopy is a tall window down to the feet: he can look down without leaning. Screens move aside to clear it.
 - `kestrel/kestrel.js`: `buildKestrel({ cockpit })` returns `set(m, aim)`, m 0 jet, 1 WADDLE, 2 Brawler, in between while changing. All poses are in `POSE`.
-  Origin is the pilot's eye, forward -z, metres. The seat never moves or tips; the machine folds round it. `inside(true)` for the view from the seat.
-- `kestrel/parts.js`: head, arms, rifle straight from Gold. `kestrel/kit.js`: toon, ink, box, loft. `kestrel/bake.js`: Gold's merger.
-- Falcon theme to keep it our own: beak nose folds over the belly, wings fold into a cape, banded fan tail, yellow talons close round the engine nozzles.
-- Measured: jet 15 m long, 15 m span; WADDLE about 9 m tall; Brawler 12 m with antennas. About 35k triangles, 75 draws including the test floor: one hero machine, too heavy for a whole fleet.
-- Gold's head sits 0.6 m lower and 0.3 m further back here, or the neck looked too long from outside.
+  Origin is the pilot's eye, forward -z, metres. Built round one real pilot: tub 1.24 m outside, 0.95 m inside. `inside(true)` for the view from the seat.
+- `mockups/kestrel/seat.js`: sketch of the swinging cockpit (tub, seat rig, three moving screens). `mockups/kestrel/cockpit.js`: copy of Gold's, for its screens.
+- `kestrel/parts.js`: only rifle (scaled 0.68) and fists (0.74) are still Gold's. `kestrel/kit.js`: toon, ink, box, loft. `kestrel/bake.js`: Gold's merger.
+- Natural arms can't reach the foregrip across the chest, so the rifle is aimed one-handed.
+- About 43k triangles, 100 draws including the test floor: a hero machine. Merge more before the headset; the fleet needs a light version.
 
 ## Files
 - `kestrel/`: the shared mecha, see above
