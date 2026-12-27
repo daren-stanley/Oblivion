@@ -118,6 +118,8 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 | `lib/scenery.js` | War-ravaged Earth (procedural canvas texture), ash halo, debris ring, Moon, Sun glare | **Active (Phase 1)** |
 | `lib/hud.js` | VR HUD panels: fleet, target, command bar, Options | **Active (Phase 1.7)** |
 | `lib/page.js` | Page UI for players without a headset | **Active (Phase 1.7)** |
+| `kestrel/` | The Kestrel: model, poses, and `pack.js`, which makes it cheap to draw | **Active (Phase 1.6)** |
+| `lib/hangar.js` | Life-size Kestrel to look at from close by | **Active (Phase 1.6)** |
 | `lib/style.js` | Era palettes, toon materials, outlines, name tables (one place to restyle or rename everything) | Planned (Phase 1.6) |
 | `lib/transform.js` | Mode poses, transformation animation, mode stats | Planned (Phase 1.6) |
 | `lib/state.js` | Single source of truth for resources, station modules, fleet roster, XP/levels, `localStorage` save/load | Planned (Phase 2) |
@@ -139,8 +141,8 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 * Planet, Moon, Sun and stars are a far-away sky that can never be reached. The Mothership takes orders.
 
 ### Phase 1.6 — 80s Anime Restyle & Transformation
-1. Create **`lib/style.js`** and restyle one **Kestrel** (Mk I) with cel shading and ink outlines. Daren approves the look on the headset before anything else is restyled.
-2. Make that Kestrel transform: **Jet → WADDLE → Brawler**, with sound.
+1. Create **`lib/style.js`** and restyle one **Kestrel** (Mk I) with cel shading and ink outlines. Daren approves the look on the headset before anything else is restyled. **Built (27 Dec 2026), awaiting headset test.** The styling lives in `kestrel/`; `lib/style.js` comes with step 3.
+2. Make that Kestrel transform: **Jet → WADDLE → Brawler**, with sound. **Built.**
 3. Restyle *Reluctant*, *Last Orders*, the Brakk ships, explosions and the CRT wrist panel to match Mk I.
 4. Give the modes their different stats, add the **MODE** button and default mode choice, then re-run `tools/sim.py`.
 5. Add the **Spaghetti Salvo** and check the frame rate on the headset.
@@ -171,4 +173,4 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 ---
 
 ## 6. Immediate Next Action
-Daren's headset test of **Phase 1.5**, then the HUD or the first Mk I Kestrel (his choice of order).
+Daren's headset test of the Kestrel (Phase 1.6 steps 1 and 2), then restyle the other ships to match.

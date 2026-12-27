@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Oblivion — Phase 1.7</title>
+<title>Oblivion — Phase 1.6 Kestrel</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600;700&display=swap">
 <style>
   html, body { margin: 0; height: 100%; background: #050811; color: #e8eef7; font-family: system-ui, sans-serif; overflow: hidden; }
@@ -120,7 +120,7 @@
   <h3>Who beats whom</h3>
   <p>Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
   <h3>Camera</h3>
-  <p>Drag to turn, scroll or pinch to zoom. <b>View</b> changes where you watch from, including standing on your own ships.</p>
+  <p>Drag to turn, scroll or pinch to zoom. <b>View</b> changes where you watch from, including standing on your own ships, and the Hangar with a life-size Kestrel.</p>
   <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
   <button id="bGo" class="go">Start battle</button>
 </div></div>
@@ -140,12 +140,13 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar;
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
   ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js?v=' + Date.now()));
+  ({ createHangar } = await import('./lib/hangar.js?v=' + Date.now()));
   ({ createHud } = await import('./lib/hud.js?v=' + Date.now()));
   ({ createPage } = await import('./lib/page.js?v=' + Date.now()));
 } catch (e) {
@@ -316,6 +317,27 @@ function sfxOrder() {
   g.gain.setValueAtTime(0.11, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.15);
   o.connect(g).connect(AU.out); o.start(t0); o.stop(t0 + 0.16);
 }
+// Clunk, whirr, clunk. p is battle-local; null plays it without a position (the hangar)
+function sfxChange(p, loud = 1) {
+  if (!AU.ctx) return;
+  const x = AU.ctx, t0 = x.currentTime, end = p ? panAt(p) : AU.out, noise = x.createBuffer(1, x.sampleRate * 0.12, x.sampleRate), d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  for (const [at, hz, v] of [[0, 150, 0.3], [0.92, 95, 0.5]]) {
+    const o = x.createOscillator(), g = x.createGain(), n = x.createBufferSource(), f = x.createBiquadFilter(), ng = x.createGain(), t = t0 + at;
+    o.type = 'square'; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(hz * 0.4, t + 0.12);
+    g.gain.setValueAtTime(v * 0.5 * loud, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    n.buffer = noise; f.type = 'bandpass'; f.frequency.value = hz * 14; f.Q.value = 1.2; ng.gain.value = v * loud;
+    o.connect(g).connect(end); n.connect(f).connect(ng).connect(end);
+    o.start(t); o.stop(t + 0.17); n.start(t);
+  }
+  for (const k of [1, 1.51]) { // servo
+    const o = x.createOscillator(), f = x.createBiquadFilter(), g = x.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(170 * k, t0 + 0.08); o.frequency.linearRampToValueAtTime(520 * k, t0 + 0.5); o.frequency.linearRampToValueAtTime(230 * k, t0 + 0.92);
+    f.type = 'lowpass'; f.frequency.value = 1500;
+    g.gain.setValueAtTime(0.001, t0 + 0.06); g.gain.linearRampToValueAtTime(0.07 * loud, t0 + 0.2); g.gain.setValueAtTime(0.07 * loud, t0 + 0.8); g.gain.linearRampToValueAtTime(0.001, t0 + 0.94);
+    o.connect(f).connect(g).connect(end); o.start(t0 + 0.06); o.stop(t0 + 0.96);
+  }
+}
 function sfxLaunch(p) {
   if (!AU.ctx) return;
   const x = AU.ctx, t0 = x.currentTime, o = x.createOscillator(), g = x.createGain();
@@ -463,6 +485,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0) {
     evadeTimer: rnd(1.5, 4.0),
     evadeDir: new V3(),
     rollAngle: 0,
+    mode: 0, modeNow: 0, modeHold: rnd(0, 1), aim: 0, turn: 0, // Kestrel: shape wanted, shape shown
     launchBoost: 0,
     target: null,
     moveTo: null,
@@ -488,7 +511,9 @@ function clearBattle() {
     battleRoot.remove(s.root, s.orderLine);
     s.orderLine.geometry.dispose();
     s.orderLine.material.dispose();
+    if (s.craft) s.craft.dispose();
     s.root.traverse((o) => {
+      if (o.userData.shared) return;             // every Kestrel uses the same mesh and paint
       if (o.isMesh) o.geometry.dispose();        // sprite geometry is shared by three.js
       if (o.material) o.material.dispose();      // the glow texture is shared, so it stays
     });
@@ -538,7 +563,9 @@ const VIEWS = {
   station: { ride: 'station', eye: 2.3, scale: 3, ray: 210, shipScale: { station: 1, mothership: 1, corvette: 1, fighter: 1 } },
   mothership: { ride: 'mothership', eye: 1.75, scale: 3, ray: 210, shipScale: { station: 1, mothership: 1, corvette: 1, fighter: 1 } },
 };
-const VIEW_NAMES = { bridge: 'Command', table: 'Tabletop', station: 'Station', mothership: 'Mothership' };
+// A life-size Kestrel to walk round. The battle waits meanwhile
+VIEWS.hangar = { ...VIEWS.bridge, ray: 30 };
+const VIEW_NAMES = { bridge: 'Command', table: 'Tabletop', station: 'Station', mothership: 'Mothership', hangar: 'Hangar' };
 let view = 'bridge';
 try { const v = localStorage.getItem('oblivion.view'); if (Object.hasOwn(VIEWS, v)) view = v; } catch (e) { /* storage blocked */ }
 
@@ -589,6 +616,8 @@ function placeView(close) {
     camera.position.copy(c).addScaledVector(d, back);
     orbit.update();
   }
+  battleRoot.visible = view !== 'hangar';
+  if (view === 'hangar') enterHangar(); else if (hangar) hangar.group.visible = false;
   battleRoot.updateMatrixWorld(true);
   holoTable.visible = view === 'table';
   SPK.pts.material.size = 0.6 * v.scale * (view === 'table' ? 1.6 : 1);
@@ -597,6 +626,27 @@ function placeView(close) {
   hud.snap();
   scene.fog.density = 0.0055 / Math.max(1, v.scale);
   $('bView').textContent = 'View: ' + VIEW_NAMES[view];
+}
+
+let hangar = null; // built on the first visit: it is a detailed model
+function enterHangar() {
+  hangar = hangar || createHangar(scene);
+  hangar.group.visible = true;
+  if (renderer.xr.isPresenting) {
+    vF.set(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize();
+    hangar.group.position.copy(camera.position).addScaledVector(vF, 13).setY(0);
+  } else {
+    hangar.group.position.set(0, 0, 0);
+    const back = Math.max(1, 0.95 / camera.aspect);
+    orbit.target.set(0, 4.6, 0);
+    orbit.minDistance = 4; orbit.maxDistance = 60;
+    camera.position.set(-0.5, 0.2, 0.85).normalize().multiplyScalar(19 * back).add(orbit.target);
+    orbit.update();
+  }
+}
+function hangarNext() {
+  setMsg(hangar.next());
+  if (hangar.changing) sfxChange(null, 0.8); else sfxOrder();
 }
 
 // Standing on a ship. The battle moves around the player, who never moves or turns:
@@ -650,6 +700,7 @@ function tickRide(dt) {
   applyRide(v);
   battleRoot.updateMatrixWorld(true);
 }
+const HANGAR_TIP = 'Hangar: your Kestrel, life-size. Pick it to change shape. The battle is paused.';
 function setView(name) {
   if (name === view) return;
   if (VIEWS[name].ride && !ships.some((s) => s.alive && s.team === 'ally' && s.kind === VIEWS[name].ride)) {
@@ -657,9 +708,10 @@ function setView(name) {
     return;
   }
   view = name;
-  try { localStorage.setItem('oblivion.view', view); } catch (e) { /* storage blocked */ }
+  if (view !== 'hangar') try { localStorage.setItem('oblivion.view', view); } catch (e) { /* storage blocked */ }
   placeView(false);
   sfxOrder();
+  if (view === 'hangar') return setMsg(HANGAR_TIP);
   setMsg(ride ? `Standing on the ${VIEW_NAMES[view]}.` : view === 'table' ? 'Tabletop hologram view.' : 'Full-size command view.');
 }
 function nextView() {
@@ -798,6 +850,7 @@ function pickShip(ray) {
 }
 function issueCommand(ray) {
   audioInit();
+  if (view === 'hangar') return hangarNext();
   if (st.winner) return;
   const { hit, localRay } = pickShip(ray);
   commandOn(hit, localRay);
@@ -914,6 +967,36 @@ function drawOrder(s) {
   }
 }
 const tmpDir = new V3(), tmpSide = new V3();
+// Kestrels pick their own shape: jet to travel and dogfight, WADDLE against corvettes, Brawler against big ships.
+// Looks only, for now: speed and damage are the same in every shape.
+const CHANGE_TIME = 1.0;
+const turnTo = new V3(), upright = new V3(); // legs stay under it, however steeply it climbs
+function tickCraft(s, dt) {
+  const foe = !s.docking && !s.docked && !s.moveTo && !(s.launchBoost > 0) && s.target && s.target.alive ? s.target : null;
+  const d = foe ? s.pos.distanceTo(foe.pos) : Infinity, near = d < s.range + (s.mode ? 2 : -1);
+  const want = !near || foe.kind === 'fighter' ? 0 : foe.kind === 'corvette' ? 1 : 2;
+  s.modeHold -= dt;
+  if (want !== s.mode && s.modeNow === s.mode && (s.modeHold <= 0 || !foe)) {
+    s.mode = want; s.modeHold = 3;
+    sfxChange(s.pos, 0.55);
+  }
+  // Jet to Brawler passes through WADDLE, so it moves at double speed to take the same time
+  const rate = dt / CHANGE_TIME * (Math.abs(s.mode - s.modeNow) > 1 || s.twoStep ? 2 : 1);
+  s.twoStep = s.modeNow !== s.mode && rate > dt / CHANGE_TIME;
+  s.modeNow += clamp(s.mode - s.modeNow, -rate, rate);
+  s.aim += clamp((s.modeNow === 2 && foe ? 1 : 0) - s.aim, -dt * 3, dt * 3);
+  // On its feet it faces what it is shooting at, whichever way it drifts
+  let a = 0;
+  if (foe && s.modeNow > 0) {
+    turnTo.copy(foe.pos).sub(s.pos);
+    a = Math.atan2(turnTo.x, turnTo.z) - Math.atan2(s.forward.x, s.forward.z);
+    a = Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, s.modeNow);
+  }
+  a -= s.turn;
+  s.turn += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 5);
+  s.craft.turn(s.turn);
+  s.craft.set(s.modeNow, s.aim);
+}
 function tickBattle(dt) {
   if (!st.winner) st.time += dt;
   for (const s of ships) {
@@ -929,6 +1012,7 @@ function tickBattle(dt) {
       s.shieldHp = Math.min(s.maxShield, s.shieldHp + s.regen * dt);
     }
 
+    if (s.craft) tickCraft(s, dt);
     if (s.launchBoost > 0) s.launchBoost = Math.max(0, s.launchBoost - dt);
 
     if ((s.docking || s.docked) && !(s.dockAt && s.dockAt.alive)) {
@@ -1013,8 +1097,8 @@ function tickBattle(dt) {
         const spd = s.speed * (s.launchBoost > 0 ? 1.85 : 1.0);
         s.forward.lerp(desired, Math.min(1, dt * s.turnRate)).normalize();
         s.pos.addScaledVector(s.forward, spd * dt);
-        faceDir(s.root, s.forward);
-        if (s.kind === 'fighter') s.root.rotateZ(s.rollAngle);
+        faceDir(s.root, s.craft ? upright.copy(s.forward).setY(s.forward.y * (1 - 0.85 * Math.min(1, s.modeNow))) : s.forward);
+        if (s.kind === 'fighter') s.root.rotateZ(s.rollAngle * (s.craft ? 1 - s.modeNow * 0.45 : 1));
       }
     }
 
@@ -1130,6 +1214,7 @@ function hudState() {
     options: [
       views('View', 'bridge', 'table'),
       views('Stand on', 'station', 'mothership'),
+      views('Your Kestrel', 'hangar'),
       pair('HUD', 'follow', 'Follows me', 'Pinned', opt.follow),
       pair('HUD size', 'normal', 'Normal', 'Large', !opt.large),
       pair('Sound', 'sound', 'On', 'Off', opt.sound),
@@ -1272,7 +1357,8 @@ renderer.setAnimationLoop((now, frame) => {
     if (frame && placeIn > 0) {
       // Entering VR: wait for the head pose, then start a fresh battle in front of the player
       if (--placeIn === 0) { if (fresh) placeView(false); else { fresh = true; startBattle(); } }
-    } else if (frame || !(paused || page.shown === 'help')) { tickBattle(dt); tickRide(dt); tickSparks(dt); }
+    } else if (view === 'hangar') hangar.update(dt);
+    else if (frame || !(paused || page.shown === 'help')) { tickBattle(dt); tickRide(dt); tickSparks(dt); }
     else for (const s of ships) { // paused: the camera and new orders still work
       if (s.alive) { s.bars.group.lookAt(camera.position); drawOrder(s); if (s === ride) s.orderLine.visible = false; }
     }
@@ -1341,6 +1427,7 @@ el3d.addEventListener('pointerdown', (e) => {
 el3d.addEventListener('pointermove', (e) => {
   if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down = null;
   if (e.pointerType !== 'mouse' || e.buttons || st.winner) return;
+  if (view === 'hangar') { el3d.style.cursor = 'pointer'; return page.tip(null); }
   const { hit } = pickShip(rayAt(e));
   el3d.style.cursor = hit ? 'pointer' : '';
   page.tip(hit && hit.name, e.clientX, e.clientY);

@@ -12,13 +12,14 @@ function outlined(geo, mat, w = 0.0022) {
   for (let i = 0; i < p.count; i++) key.get(ks[i]).clone().normalize().toArray(a, i * 3);
   geo.setAttribute('sn', new THREE.BufferAttribute(a, 3)); const im = new THREE.Mesh(geo, INK); im.userData.ink = w; g.add(im); return g;
 }
+let lite = false; const simple = (v) => { lite = v; }; // true while the fleet version is built: plain boxes, fewer sides, no bevels
 const at = (o, x, y, z, rx = 0, ry = 0, rz = 0, par) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); par && par.add(o); return o; };
-const slab = (w, h, d, r) => Math.min(w, h, d) < 0.021 && Math.max(w, h, d) < 0.075 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
+const slab = (w, h, d, r) => lite || Math.min(w, h, d) < 0.021 && Math.max(w, h, d) < 0.075 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
 const box = (w, h, d, c, r = 0.008, k = 0.0022) => outlined(slab(w, h, d, r), toon(c), k);
-const cyl = (r0, r1, h, c, seg = 20, k = 0.0022) => outlined(new THREE.CylinderGeometry(r0, r1, h, Math.max(r0, r1) < 0.008 ? Math.min(seg, 7) : Math.min(seg, 14)), toon(c), k);
+const cyl = (r0, r1, h, c, seg = 20, k = 0.0022) => outlined(new THREE.CylinderGeometry(r0, r1, h, Math.max(r0, r1) < 0.008 ? Math.min(seg, 7) : Math.min(seg, lite ? 8 : 14)), toon(c), k);
 const caps = (r, l, c, k = 0.0018) => outlined(new THREE.CapsuleGeometry(r, l, 2, 8), toon(c), k);
 const between = (mk, a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), o = mk(A.distanceTo(B)); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); return o; };
-const plate = (pts, d, c, k = 0.0016, bev = 0.004) => { const s = new THREE.Shape(); pts.forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](...p)); s.closePath(); return outlined(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 1 }), toon(c), k); };
+const plate = (pts, d, c, k = 0.0016, bev = 0.004) => { const s = new THREE.Shape(); pts.forEach((p, i) => s[i ? 'lineTo' : 'moveTo'](...p)); s.closePath(); return outlined(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: !lite, bevelSize: bev, bevelThickness: bev, bevelSegments: 1 }), toon(c), k); };
 const basic = (c) => mats['b' + c] ||= new THREE.MeshBasicMaterial({ color: c });
 // A chamfered hull through cross-sections, front (low z) to back. Section: { z, w, h, x, y, c } = half width, half height, offsets, chamfer.
 function loftGeo(S) {
@@ -31,4 +32,4 @@ function loftGeo(S) {
 const loft = (S, c, k = 0.016) => { const g = loftGeo(S); g.computeVertexNormals(); return outlined(g, toon(c), k); };
 // Same, but running down a limb: z is the distance down, h is front to back, +y is towards the back.
 const limb = (S, c, k = 0.016) => { const g = loftGeo(S); g.rotateX(Math.PI / 2); g.computeVertexNormals(); return outlined(g, toon(c), k); };
-export { G3, toon, outlined, at, box, cyl, between, plate, basic, loft, limb };
+export { simple, G3, toon, outlined, at, box, cyl, between, plate, basic, loft, limb };

@@ -32,8 +32,9 @@ Two repos, not one. Each part has one owner and is only edited there; the other 
   Oblivion copies it in for the "in your own mecha" view.
 - Order: (1) mockup approved, (2) build into Oblivion with a light fleet version, (3) Gold swaps its own mecha parts for `kestrel/`, (4) cockpit comes here.
 
-**Mockup, version 4, waiting for his verdict** (27 Dec 2026). `mockups/kestrel/index.html` (needs a server; set `self.KBASE = '../../'`, or serve it
-from the repo root as the published page does). Not used by the game yet. Page: https://claude.ai/artifact/HFV2Q8QNvVCqP3AV9sh5CH
+**Version 4 approved by Daren** (27 Dec 2026), and step (2) is built, see "The Kestrel in the game" below. Next here: his headset verdict, then step (3) in Gold.
+Mockup. `mockups/kestrel/index.html` (needs a server; set `self.KBASE = '../../'`, or serve it
+from the repo root as the published page does). Page: https://claude.ai/artifact/HFV2Q8QNvVCqP3AV9sh5CH
 - His verdict on version 1: colours spot on; cockpit far too big (room for three), which stretched arms and neck. His concept picture sets mood and
   proportions (slim, canopy in the chest, feathered shoulders, talons). It is close to a famous Macross craft and carries real-world and Macross markings,
   so take proportions and mood only: no roundels, no "GU-11", no twin tail fins, keep our beak, fan tail, cape wings and cheek stripes.
@@ -49,13 +50,26 @@ from the repo root as the published page does). Not used by the game yet. Page: 
 - `mockups/kestrel/seat.js`: sketch of the swinging cockpit (tub, seat rig, three moving screens). `mockups/kestrel/cockpit.js`: copy of Gold's, for its screens.
 - `kestrel/parts.js`: only rifle (scaled 0.68) and fists (0.74) are still Gold's. `kestrel/kit.js`: toon, ink, box, loft. `kestrel/bake.js`: Gold's merger.
 - The longer forearms let the rifle be aimed two-handed: left hand on the front grip, elbow pushed down and forward to stay outside the glass. Carried one-handed when lowered.
-- About 44k triangles, 125 draws including the test floor: a hero machine. Merge more before the headset; the fleet needs a light version.
+- As built it is about 44k triangles and 125 draws; `kestrel/pack.js` cuts that, see next.
+
+## The Kestrel in the game (Phase 1.6 steps 1 and 2, merged 27 Dec 2026)
+- `kestrel/pack.js`: `packKestrel({ lite })` makes the whole machine one skinned mesh (paint + ink, 2 draws), one bone per moving part. A hidden master
+  is posed with `buildKestrel().set`, then its matrices are copied, so all Kestrels share geometry and only pay when the pose changes. Edit poses and parts in
+  `kestrel.js` only. `lite` (fleet) drops pieces under 0.42 m, lettering and glass. Ink width is set in the shader: steady on screen between two limits.
+- Your three fighters are lite Kestrels (`buildKestrelFighter`, `KESTREL_SCALE`). Enemies, other ships and the HUD keep the old look until he approves this one.
+- `tickCraft` picks the shape: jet to travel, launch, dock and dogfight; WADDLE against corvettes; Brawler against the Mothership or anything big. A change takes 1 s, at most every 3 s.
+  Looks only: no stat differences yet (Phase 1.6 step 4). On its legs it stays upright and faces its target. Sound: `sfxChange`.
+- Hangar (`lib/hangar.js`): the detailed Kestrel, life-size on a turntable. View button on the page, Options > Your Kestrel in VR. Picking anywhere steps
+  jet, WADDLE, Brawler, aiming. The battle waits. Never saved as the start view.
+- Tested headless on the page at desktop and phone size, and in an emulated Quest 3 (`iwer`, trigger included). NOT on the real headset.
+  Emulated Quest totals for both eyes: battle 366 draws and 88k triangles, hangar 40 draws and 87k.
 
 ## Files
 - `kestrel/`: the shared mecha, see above
 - `index.html`: session, input, HUD content/actions (`hudState`, `HUD_ACTIONS`), audio, combat simulation
 - `lib/hud.js`: draws and places the VR HUD, pointer hits; all positions are in `LAYOUT`
 - `lib/page.js`: the page UI for players without a headset (fleet lists, help, end card, tooltip)
+- `lib/hangar.js`: the life-size Kestrel view
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/scenery.js`: Earth, Moon, Sun, debris
 - `tools/sim.py`: headless battle balance simulator (setup in its header)
@@ -125,8 +139,8 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
 1. Feedback from Daren's friend on browser play, and Daren's headset feedback on Phase 1.5, the HUD and the Station/Mothership views (all on `main`).
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
-4. **Now:** Phase 1.6, the Kestrel. Take his verdict on the mockup, then build it into the game (hero + light version, sound). Get
-   his headset approval before restyling anything else.
+4. **Now:** Phase 1.6. Get Daren's headset verdict on the Kestrel (hangar, fleet, sound, frame rate). Once he approves: restyle *Reluctant*, *Last Orders*,
+   the Brakk ships, explosions and HUD to Mk I; then mode stats and the MODE button (re-run `tools/sim.py`); then the Spaghetti Salvo.
 5. Trimmed Phase 2.
 
 Later, not urgent: a richer star field (he finds this one too simple and boring).

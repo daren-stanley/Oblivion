@@ -12,6 +12,9 @@ Destroy the enemy fleet before it destroys your Station.
 2. Pick an enemy to attack it, empty space to move there, or your Station to repair.
 3. Focus Target sends every ship at the enemy you picked last.
 
+Your Fighters are Kestrels: they change from jet to hover to mecha to suit their target. Press View
+until it says Hangar to see one life-size.
+
 Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats Corvettes.
 
 | Control | Mouse / touch | Key |
