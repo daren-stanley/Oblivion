@@ -3,6 +3,8 @@
 // number of Kestrels share one geometry. lite: the fleet version, without small details, lettering or glass.
 //   const k = packKestrel({ lite: true });  k.set(m, aim)   m: 0 jet, 1 WADDLE, 2 Brawler, aim: 0 to 1
 // k.root is in metres, forward -z, centred on the machine. k.glow holds both foot nozzle positions.
+//   const k = packKestrel({ own: true });   a machine with a master of its own, for a game that moves the parts itself (gold-enigma):
+//   pose with k.K.set(), change anything in k.K.nodes or k.K.arm, then k.sync(). Its origin stays the pilot's eye. No glass or lettering.
 import * as THREE from 'three';
 import { buildKestrel } from './kestrel.js';
 import { simple, G3 } from './kit.js';
@@ -44,18 +46,18 @@ function bigPieces(P, I, least) {
   return I.filter((_, i) => { const b = B.get(top(at[I[i - i % 3]])); return b.max.distanceTo(b.min) >= least; });
 }
 
-function master(lite) {
-  if (masters[lite]) return masters[lite];
+function master(lite, own) {
+  if (!own && masters[lite]) return masters[lite];
   simple(lite);
   let K; try { K = buildKestrel(); } finally { simple(false); }
-  const parts = [], extras = [], p = [], n = [], c = [], w = [], index = [], own = new Set([K.nodes.glow0, K.nodes.glow1]);
+  const parts = [], extras = [], p = [], n = [], c = [], w = [], index = [], solo = new Set([K.nodes.glow0, K.nodes.glow1]);
   const boneOf = (o) => { let i = parts.indexOf(o); if (i < 0) i = parts.push(o) - 1; return i; };
   const boost = lite ? 1.5 : 1.35, v = new V();   // unlit parts (eyes, nozzles) are painted brighter than white paint instead
   K.root.updateMatrixWorld(true);
   K.root.traverse((o) => {
     if (!o.isMesh || o.material.side === THREE.BackSide) return;   // old ink: drawn again from the paint mesh below
     if (o.material.transparent) { if (!lite) extras.push(o); else if (!o.material.map) o.material = new THREE.MeshBasicMaterial({ color: 0xc98a2b }); if (!lite || o.material.map) return; }
-    const alone = own.has(o), bone = boneOf(alone ? o : o.parent), g = o.geometry.clone(); if (!alone) { o.updateMatrix(); g.applyMatrix4(o.matrix); }
+    const alone = solo.has(o), bone = boneOf(alone ? o : o.parent), g = o.geometry.clone(); if (!alone) { o.updateMatrix(); g.applyMatrix4(o.matrix); }
     const unlit = !o.material.isMeshToonMaterial, P = g.attributes.position; if (unlit || !g.attributes.normal) g.computeVertexNormals();
     const N = g.attributes.normal, C = o.material.vertexColors ? g.attributes.color : null, first = p.length / 3, k = unlit ? boost : 1, col = o.material.color;
     let I = g.index ? [...g.index.array] : [...Array(P.count).keys()]; if (lite) I = bigPieces(P, I, unlit ? 0.1 : DROP);
@@ -72,11 +74,13 @@ function master(lite) {
   g.setAttribute('position', f(p, 3)); g.setAttribute('normal', f(n, 3)); g.setAttribute('sn', f(sn, 3)); g.setAttribute('color', f(c, 3));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(one, 4)); g.setIndex(index);
   const hidden = (o) => { for (; o && o !== K.root; o = o.parent) if (!o.visible) return true; return false; };
-  return masters[lite] = { K, parts, extras, hidden, geometry: g, ink: lite ? inkMaterial(0.014, 0.09) : inkMaterial(0.008, 0.03) };
+  const M = { K, parts, extras: own ? [] : extras, hidden, geometry: g, ink: lite ? inkMaterial(0.014, 0.09) : inkMaterial(0.008, 0.03) };
+  if (!own) masters[lite] = M;
+  return M;
 }
 
-export function packKestrel({ lite = false } = {}) {
-  const M = master(lite), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+export function packKestrel({ lite = false, own = false } = {}) {
+  const M = master(lite, own), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const bones = M.parts.map(() => new THREE.Bone()), sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
   sk.computeBoneTexture(); sk.update = () => {};   // set() writes the part positions itself, only when the pose changes
   const ident = new THREE.Matrix4();
@@ -84,10 +88,14 @@ export function packKestrel({ lite = false } = {}) {
   const extras = M.extras.map((o) => { const e = new THREE.Mesh(o.geometry, o.material); e.matrixAutoUpdate = false; e.renderOrder = 3; e.frustumCulled = false; e.userData.shared = true; body.add(e); return e; });
   const glow = [new V(), new V()], zero = new THREE.Matrix4().multiplyScalar(0), a = new V(), b = new V();
   let was = '';
+  function sync() {
+    M.K.root.updateMatrixWorld(true);
+    M.parts.forEach((o, i) => (M.hidden(o) ? zero : o.matrixWorld).toArray(sk.boneMatrices, i * 16)); sk.boneTexture.needsUpdate = true;
+  }
+  if (own) { M.K.set(2); sync(); return { root, K: M.K, sync, dispose: () => { sk.dispose(); M.geometry.dispose(); }, info: { triangles: M.geometry.index.count / 3, parts: M.parts.length } }; }
   function set(m, aim = 0) {
     const now = m.toFixed(3) + aim.toFixed(3); if (now === was) return; was = now;
-    M.K.set(m, aim); M.K.root.updateMatrixWorld(true);
-    M.parts.forEach((o, i) => (M.hidden(o) ? zero : o.matrixWorld).toArray(sk.boneMatrices, i * 16)); sk.boneTexture.needsUpdate = true;
+    M.K.set(m, aim); sync();
     M.extras.forEach((o, i) => { extras[i].visible = !M.hidden(o); extras[i].matrix.copy(o.matrixWorld); extras[i].matrixWorldNeedsUpdate = true; });
     const i = Math.min(1, Math.floor(m)); body.position.lerpVectors(a.set(...CENTRE[i]), b.set(...CENTRE[i + 1]), m - i).negate();
     for (const j of [0, 1]) M.K.nodes['glow' + j].getWorldPosition(glow[j]).add(body.position);

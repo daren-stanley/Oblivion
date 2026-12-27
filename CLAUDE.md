@@ -32,7 +32,7 @@ Two repos, not one. Each part has one owner and is only edited there; the other 
   Oblivion copies it in for the "in your own mecha" view.
 - Order: (1) mockup approved, (2) build into Oblivion with a light fleet version, (3) Gold swaps its own mecha parts for `kestrel/`, (4) cockpit comes here.
 
-**Version 4 approved by Daren** (27 Dec 2026), and step (2) is built, see "The Kestrel in the game" below. Next here: his headset verdict, then step (3) in Gold.
+**Version 4 approved by Daren** (27 Dec 2026), and step (2) is built, see "The Kestrel in the game" below. Step (3) is built in Gold too (27 Dec 2026), waiting for his headset verdict; then step (4).
 Mockup. `mockups/kestrel/index.html` (needs a server; set `self.KBASE = '../../'`, or serve it
 from the repo root as the published page does). Page: https://claude.ai/artifact/HFV2Q8QNvVCqP3AV9sh5CH
 - His verdict on version 1: colours spot on; cockpit far too big (room for three), which stretched arms and neck. His concept picture sets mood and
@@ -56,6 +56,8 @@ from the repo root as the published page does). Page: https://claude.ai/artifact
 - `kestrel/pack.js`: `packKestrel({ lite })` makes the whole machine one skinned mesh (paint + ink, 2 draws), one bone per moving part. A hidden master
   is posed with `buildKestrel().set`, then its matrices are copied, so all Kestrels share geometry and only pay when the pose changes. Edit poses and parts in
   `kestrel.js` only. `lite` (fleet) drops pieces under 0.42 m, lettering and glass. Ink width is set in the shader: steady on screen between two limits.
+- `packKestrel({ own: true })` is for Gold: a machine with its own master, whose arms and legs the game moves itself (`K`, then `sync()`). `size` in `kestrel.js` gives
+  the limb lengths. After changing `kestrel/`, run `sh tools/kestrel.sh PATH_TO_OBLIVION` in Gold to refresh its copy.
 - Your three fighters are lite Kestrels (`buildKestrelFighter`, `KESTREL_SCALE`). He approved the look, so the other ships now match.
 - `tickCraft` picks the shape: jet to travel, launch, dock and dogfight; WADDLE against corvettes; Brawler against the Mothership or anything big. A change takes 1 s, at most every 3 s.
   Looks only: no stat differences yet (Phase 1.6 step 4). On its legs it stays upright and faces its target. Sound: `sfxChange`.

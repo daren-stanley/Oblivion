@@ -135,5 +135,5 @@ export function buildKestrel({ cockpit = null } = {}) {
   const footY = () => { outer.updateMatrixWorld(true); return Math.min(...[0, 1].map((j) => N['foot' + j].getWorldPosition(p0).y)) - 0.62 * outer.scale.y; }; // height of the soles, waddle and brawler
   const inside = (on) => { N.canopy.visible = N.torso.visible = N.spine.visible = !on; if (cockpit) cockpit.pilot.visible = !on; };
   set(2); const arm1 = (on) => { arm[1].up.visible = arm[1].fo.visible = on; if (!on) arm[1].fist.visible = false; }; // hide the right arm for a cutaway
-  return { root: outer, set, arm, footY, inside, arm1, nodes: N };
+  return { root: outer, set, arm, footY, inside, arm1, nodes: N, size: { upper: L, fore: L2, thigh: THIGH, shank: SHANK, rifle: GUNK, gripR: HR, gripL: HL } }; // size: for a game that moves arms and legs itself
 }
