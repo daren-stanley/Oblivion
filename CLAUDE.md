@@ -138,22 +138,34 @@ What changed in Phase 1.5:
 ## Heroes, stats and resources (27 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
 His brief (hero idea is his friend's): hero units with better stats and a recovery time when beaten; eight stats per unit that the tech tree will upgrade;
 Energy from solar panels, invented elements for building, precious metals for chips; elements and metals come from battle debris, with Brakk and human pirates
-dropping different things. Between battles the game becomes building the station, the fleet and the tech tree (not built yet).
+dropping different things. Between battles the game becomes building the station, the fleet and the tech tree (the tree is built, see below).
 All names, numbers, the 5 minutes and the 25% below are Claude's proposals.
 - `lib/units.js`: `BASE` stats per faction, `HEROES`, `unitStats(faction, kind, hero, upgrades)`. Upgrades are a share of the base value, e.g. `{ firepower: 0.1 }`,
-  read from the save as `upgrades[kind]`; a hero gets its kind's upgrades. Nothing writes them yet: that is the tech tree's job. `GEAR` (range, fire rate, regen) is not upgradable.
+  made from the save by `techShares`; a hero gets its kind's upgrades. `GEAR` (range, fire rate, regen) is not upgradable.
 - Crit damage is the extra: 50% means a critical does 1.5x. Accuracy is the share of shots that hit a target that isn't dodging; the target's Maneuver
   dodges up to 40% of those (`hitChance`). `shootAt` decides hit and crit as it fires: hits curve after the target, misses are aimed past it.
   Before this every ship hit about 96% of its shots; now 52 to 66%, matching the formula.
 - Old numbers were multiplied by 10 for finer upgrade steps. `DMG` and `ENEMY_DMG` are gone: enemy strength is in `BASE.brakk` and `BASE.pirate`.
 - Magpie One replaces Fighter 1. Shot down: 5 minutes of real time, also while the game is closed, and a standard Fighter fills in from the next battle.
   Black and gold (`livery` in `kestrel/pack.js`), with a star over its bars. Gold doesn't need this change to `kestrel/`.
-- `lib/state.js`: the save, `localStorage` `oblivion.save`: resources, solar clock, hero recovery, battles, upgrades. 4 energy a minute, full at 500, also while away.
+- `lib/state.js`: the save, `localStorage` `oblivion.save`: resources, solar clock, hero recovery, battles, tech levels. 4 energy a minute, full at 500, also while away.
   Brakk drop Crabonite, Kaboomite, Iridium; pirates Stubbornium, Zoomium, Gold; both rarely Platinum. Banked when the battle ends; a defeat keeps 25%, Restart keeps nothing.
 - Pirates are a new enemy with their own ships (`lib/ships.js`, `PAL.pirate`): quicker, more crits, weaker hulls and shields. Fleets alternate per finished battle (`nextFoe`).
 - Base screen: `baseState()` feeds the page card (B key) and the VR panel (Base on the command bar). It holds the battle, and opens by itself in VR after a battle.
 - On phones Restart is only on the Base card ("New battle"), to keep two rows of buttons.
 - Tested on the page (desktop, phone) and in an emulated Quest 3, buttons by trigger: 304 draws and 120k triangles for both eyes in a pirate battle.
+
+## The tech tree (27 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
+His choices: one branch per ship type; about 2 upgrades per battle at first, then slower; the enemy gets a little stronger with each win. Prices, steps and the enemy curve are Claude's.
+- `lib/units.js`: `TECH` (step and price per stat), `BRANCHES`, `techCost`, `techShares`, `THREAT`. Five levels per stat, 150 in all; the Station has no Maneuver or Speed.
+  Every level must change the shown number (rounding can hide small steps): check after changing a step.
+- The save holds levels, `tech[kind][stat]`, not shares, so prices and steps can be retuned without touching saves. `state.buy` is the only thing that writes them.
+- Upgrades fly from the next battle (`st.tech`, `st.wins` are fixed in `startBattle`). Magpie One gets the Fighter branch.
+- The enemy gains Firepower, Integrity and Shield: 5 wins +8%, 15 +21%, 40 +44%, 100 +71%. Defeats don't raise it, so a stuck player can catch up on salvage.
+- Winning non-stop and buying the cheapest level first: 4 upgrades after 2 battles, 26 after 10, 48 after 20, 78 after 40, 129 after 100. Iridium and Gold are the limit, not Energy.
+- UI: VR Base panel has tabs (Units, then the branches) and element symbols; the page shows full names and the branch above the unit table. ▲ marks a branch where one is affordable.
+  Ids `tech:KIND` and `buy:KIND:STAT` go through `pressHud`. The page card is drawn in three parts so the recovery clock can't swallow a tap.
+- Tested on the page (desktop, phone) and by trigger in an emulated Quest 3: 332 draws and 129k triangles for both eyes with the Base panel open.
 
 ## Balance
 120 battles per approach, `python3 tools/sim.py 120 brakk|pirate hero|nohero`. Wins, 27 Dec 2026. Numbers to tune: `BASE` in `lib/units.js`.
@@ -165,6 +177,15 @@ All names, numbers, the 5 minutes and the 25% below are Claude's proposals.
 | Focus fighters one by one | 28% | 52% | 14% | 47% | 16% |
 | Use counters and dock hurt ships | 100% | 100% | 99% | 100% | 97% |
 
+With the tech tree, hero flying, 60 battles each, Brakk and pirates averaged (`sim.py 60 brakk hero WINS TECH`; upgrades as in the buying order above):
+
+| Approach | 5 wins | 15 wins | 15 wins, no upgrades | 40 wins | 100 wins |
+|---|---|---|---|---|---|
+| Do nothing | 34% | 41% | 0% | 44% | 65% |
+| Focus mothership once | 4% | 9% | 0% | 5% | 12% |
+| Focus fighters one by one | 40% | 48% | 1% | 63% | 71% |
+| Use counters and dock hurt ships | 100% | 100% | 60% | 100% | 100% |
+
 Battles last about 2 to 2.5 minutes. The last row is a bot that re-orders every 2 seconds, so a person will win less often.
 
 ## Decisions (25 Dec 2026)
@@ -175,11 +196,11 @@ Battles last about 2 to 2.5 minutes. The last row is a bot that re-orders every 
   Mechas came back in later that day as a fighter mode, Phase 1.6.
 
 ## Next steps
-1. Feedback from Daren's friend on browser play, and Daren's headset verdict on the head-fixed HUD and the Mk I restyle.
+1. Feedback from Daren's friend on browser play, and Daren's headset verdict on the head-fixed HUD, the Mk I restyle, heroes and the tech tree.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
-4. **Now:** the first tech tree and something to spend on: buy stat upgrades per unit type on the Base screen (writes `upgrades`), then station modules on the four docks.
-   Decide with Daren: what a branch looks like, and costs (one battle brings about 80 + 50 elements and 14 metal).
+4. **Now:** station modules on the four docks, bought on the Base screen. Decide with Daren first: which modules, what each does, and prices
+   (ideas in `docs/SCOPE.md` 3A: Hangar Bay, Refinery, Turret Ring, Warp Gate). Also ask how the tech tree's pace and the enemy's growth feel.
 5. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button (VR and page); re-run `tools/sim.py`. Then step 5, the Spaghetti Salvo.
    The Brakk fighters' claw-out assault form is still to do.
 6. Trimmed Phase 2 (raid sector, retreat alert).

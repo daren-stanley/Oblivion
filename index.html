@@ -64,6 +64,16 @@
   .stats th:first-child { text-align: left; font-weight: 600; } .stats tr:first-child th { border: 0; vertical-align: bottom; font-size: 12px; color: #a9bdd4; }
   .stats .h { color: #ffd24a; } .stats small { display: block; font-weight: 400; color: #a9bdd4; font-size: 11.5px; }
   .hero .nm { color: #ffd24a; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; }
+  .tabs button { padding: 0 2px; min-height: 44px; border-radius: 7px; background: #12243a; }
+  .tabs [aria-pressed=true] { background: #2f7fa6; }
+  .tabs b { color: #6ff0a4; } .tabs [aria-pressed=true] b { color: #fff; }
+  .tech { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; padding: 7px 0; border-top: 1px solid #1e3650; font-size: 13px; }
+  .tech > span { line-height: 1.35; } .tech strong { font-size: 14px; }
+  .tech .pips { color: #6ff0a4; letter-spacing: 1px; margin: 0 6px; white-space: nowrap; }
+  .tech small { display: block; color: #a9bdd4; font-size: 12px; } .tech .no { color: #ff9a80; }
+  .tech button { min-width: 84px; min-height: 44px; border-radius: 7px; background: #1f7a4c; }
+  .tech button:disabled { background: #12243a; color: #a9bdd4; cursor: default; }
   .win { color: #6ff0a4; } .lose { color: #ff8a70; }
   @media (hover: none) { .keys { display: none; } }
   /* Narrow or short screens: fleets become compact grids and leave the middle for the battle */
@@ -138,7 +148,7 @@
   <h3>Who beats whom</h3>
   <p>Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
   <h3>Heroes and salvage</h3>
-  <p><b>★ Magpie One</b> is a hero: better at everything, but if shot down it needs 5 minutes to recover, and a standard Fighter takes its place. Beaten enemies leave salvage, and Brakk and pirates carry different kinds. See it all under <b>Base</b>.</p>
+  <p><b>★ Magpie One</b> is a hero: better at everything, but if shot down it needs 5 minutes to recover, and a standard Fighter takes its place. Beaten enemies leave salvage, and Brakk and pirates carry different kinds. Spend it under <b>Base</b> on upgrades for each ship type. The enemy gets a little tougher with every battle you win.</p>
   <h3>Camera</h3>
   <p>Drag to turn, scroll or pinch to zoom. <b>View</b> changes where you watch from, including standing on your own ships, and the Hangar with a life-size Kestrel.</p>
   <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>B</kbd> base, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
@@ -151,7 +161,7 @@
 </div></div>
 <div id="base" class="modal" role="dialog" aria-modal="true" aria-label="Base" hidden><div class="card wide">
   <h2>Last Orders Station</h2>
-  <div id="baseBody"></div>
+  <div id="baseStores"></div><div id="baseTech"></div><div id="baseUnits"></div>
   <button id="bBaseClose" class="go">Back</button><button id="bBaseNew" class="go alt">New battle</button>
 </div></div>
 <script type="module">
@@ -483,7 +493,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0, hero = null) {
   else if (kind === 'corvette') built = buildCorvette(look);
   else built = buildFighter(look, hero);
 
-  const isStation = kind === 'station', S = U.GEAR[kind], N = U.unitStats(faction, kind, hero, team === 'ally' ? state.get().upgrades[kind] : {});
+  const isStation = kind === 'station', S = U.GEAR[kind], N = U.unitStats(faction, kind, hero, team === 'ally' ? U.techShares(st.tech[kind]) : U.threatShares(st.wins));
   const s = {
     id: `${team}_${kind}_${ships.length}`,
     name: hero ? hero.name : isStation ? 'Last Orders Station' : `${U.FACTIONS[faction]} ${S.label}${kind === 'fighter' ? ' ' + slotIndex : ''}`,
@@ -557,11 +567,11 @@ function clearBattle() {
   st.report = null;
 }
 
-// foe and hero are only given by tools/sim.py; normally the save decides
-function startBattle({ foe = state.nextFoe(), hero = null } = {}) {
+// All of these are only given by tools/sim.py; normally the save decides
+function startBattle({ foe = state.nextFoe(), hero = null, tech = state.get().tech, wins = state.get().wins } = {}) {
   clearBattle();
   hud.setBase(false);
-  st.foe = foe;
+  st.foe = foe; st.tech = tech; st.wins = wins; // upgrades bought from now on fly in the next battle
   const ace = U.HEROES.magpie1, wait = hero === null ? state.recovering(ace) : hero ? 0 : 1;
   const station = spawnEntity('ally', 'station', new V3(0, 0, 29));
   const allyMS = spawnEntity('ally', 'mothership', new V3(0, 0, 20));
@@ -1296,10 +1306,30 @@ function hudState() {
     ],
   };
 }
-// The Base screen: stores, heroes and every unit's stats. Same content on the page and in VR
+// One branch of the tech tree, ready to draw
+let techTab = 'overview';            // VR shows the unit stats or one branch; the page shows both
+function branchState(kind, sv) {
+  const lv = sv.tech[kind] || {}, now = U.unitStats('remnant', kind, null, U.techShares(lv));
+  return U.branchStats(kind).map((stat) => {
+    const [, name, what, unit = ''] = U.STAT_INFO.find((r) => r[0] === stat), level = Math.min(U.TECH_MAX, lv[stat] || 0), cost = U.techCost(kind, stat, level);
+    return {
+      id: `buy:${kind}:${stat}`, name, what, level, max: U.TECH_MAX, now: now[stat] + unit,
+      next: cost && U.unitStats('remnant', kind, null, U.techShares({ ...lv, [stat]: level + 1 }))[stat] + unit,
+      cost: Object.entries(cost || {}).map(([r, n]) => ({ n, name: R.RESOURCES[r].name, sym: R.RESOURCES[r].sym, color: R.RESOURCES[r].color, short: sv.res[r] < n })),
+      can: !!cost && state.canPay(cost, sv),
+    };
+  });
+}
+function buyTech(kind, stat) {
+  const cost = U.techCost(kind, stat, (state.get().tech[kind] || {})[stat] || 0);
+  if (state.buy(kind, stat, cost)) sfxShield(ships[0].pos);
+}
+// The Base screen: stores, heroes, tech tree and every unit's stats. Same content on the page and in VR
 function baseState() {
   const sv = state.get(), got = st.report ? st.report.loot : {}, ace = U.HEROES.magpie1, wait = state.recovering(ace);
-  const col = (name, kind, hero = null) => ({ name, hero: !!hero, stats: U.unitStats('remnant', kind, hero, sv.upgrades[kind]) });
+  const col = (name, kind, hero = null) => ({ name, hero: !!hero, stats: U.unitStats('remnant', kind, hero, U.techShares(sv.tech[kind])) });
+  const branches = Object.entries(U.BRANCHES).map(([kind, b]) => ({ id: 'tech:' + kind, kind, name: b.name, rows: branchState(kind, sv) }));
+  for (const b of branches) b.ready = b.rows.some((r) => r.can);
   return {
     title: !st.report ? 'Last Orders Station' : st.report.won ? 'Victory: salvage aboard' : 'Defeat: a little salvage saved',
     over: !!st.winner,
@@ -1309,6 +1339,8 @@ function baseState() {
     })),
     hero: `${ace.name}: ${wait ? 'recovering, back in ' + mmss(wait) : 'ready to fly'}`,
     battles: `Battles won: ${sv.wins} of ${sv.battles}`,
+    threat: `Enemy strength +${Math.round(U.threat(sv.wins) * 100)}%`,
+    tab: techTab, branches, ready: branches.some((b) => b.ready),
     units: [col(ace.name, 'fighter', ace), col('Fighter', 'fighter'), col('Corvette', 'corvette'), col('Mother-ship', 'mothership'), col('Station', 'station')],
     rows: U.STAT_INFO,
   };
@@ -1348,9 +1380,10 @@ function tickPage(dt) { // the end card waits for the last explosion
   if (renderer.xr.isPresenting) return hud.setBase(true);
   const t = Math.round(st.time), left = ships.filter((s) => s.alive && s.team === 'ally' && s.kind !== 'station').length;
   const time = mmss(t), foe = st.foe === 'pirate' ? 'pirate' : 'Brakk';
+  const ready = baseState().ready;
   page.result(st.winner === 'ally', st.winner === 'ally'
     ? `The ${foe} fleet is destroyed. Battle time ${time}, with ${left} of your 5 ships still flying. Salvage:`
-    : `The Station fell after ${time}. Try sending the Corvette at enemy Fighters, and dock ships when their hull bar turns yellow.${Object.keys(st.report.loot).length ? ' Magpie Squadron still got away with:' : ''}`);
+    : `The Station fell after ${time}. Try sending the Corvette at enemy Fighters, and dock ships when their hull bar turns yellow.${Object.keys(st.report.loot).length ? ' Magpie Squadron still got away with:' : ''}`, ready);
 }
 function nextEnemy() {
   const foes = ships.filter((s) => s.alive && s.team === 'enemy');
@@ -1380,7 +1413,9 @@ function pressHud(id) {
     const [, key, v] = id.split(':'), on = v === '1';
     if (key === 'normal') setOpt('large', !on);
     else setOpt(key, on);
-  } else HUD_ACTIONS[id]();
+  } else if (id.startsWith('tech:')) techTab = id.slice(5);
+  else if (id.startsWith('buy:')) buyTech(...id.split(':').slice(1));
+  else HUD_ACTIONS[id]();
   hud.refresh();
 }
 

@@ -3,13 +3,15 @@
 
 Setup (once):  npm install --prefix /tmp/oblivion-sim three@0.170.0
                pip install playwright   (plus a Chromium: playwright install chromium)
-Run:           python3 tools/sim.py [battles per approach, default 120] [brakk|pirate] [hero|nohero]
+Run:           python3 tools/sim.py [battles per approach, default 120] [brakk|pirate] [hero|nohero] [wins] [tech]
+               wins: battles won so far, which makes the enemy tougher (default 0)
+               tech: your levels: one number for every stat (default 0), or JSON like {"fighter":{"shield":2}}
 
 It injects a hook at the final startBattle() call in index.html and stops the
 draw loop. If those lines change, update HOOK / page_source below.
 Battles run in small batches on fresh pages because Restart leaks memory.
 """
-import collections, mimetypes, os, sys
+import collections, json, mimetypes, os, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,10 +19,10 @@ THREE = os.environ.get('THREE_DIR', '/tmp/oblivion-sim/node_modules/three')
 BATCH, CAP, DT = 10, 900, 1 / 36   # battles per page, seconds cap, timestep
 HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll,orderAttack,orderDock};\nstartBattle();'
 
-SIM = """async([mode,n,cap,dt,foeName,hero])=>{const {ships,st}=T,out=[];
+SIM = """async([mode,n,cap,dt,foeName,hero,wins,tech])=>{const {ships,st}=T,out=[];
 const foe=(k)=>ships.find(s=>s.alive&&s.team==='enemy'&&(!k||s.kind===k));
 const focus=(e)=>{if(e){st.selectedEnemy=e;T.focusTargetOnAll()}};
-for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle({foe:foeName,hero});
+for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle({foe:foeName,hero,wins,tech});
  if(mode==='focus mothership once')focus(foe('mothership'));
  let t=0,i=0;while(!st.winner&&t<cap){T.tickBattle(dt);t+=dt;
   if(mode==='focus fighters one by one'&&++i%72===0)focus(foe('fighter')||foe());
@@ -56,7 +58,12 @@ def main():
     total = int(sys.argv[1]) if len(sys.argv) > 1 else 120
     foe = sys.argv[2] if len(sys.argv) > 2 else 'brakk'
     hero = (sys.argv[3] if len(sys.argv) > 3 else 'hero') == 'hero'
-    print(f'{foe}, {"with" if hero else "without"} the hero, {total} battles each', flush=True)
+    wins = int(sys.argv[4]) if len(sys.argv) > 4 else 0
+    tech = json.loads(sys.argv[5]) if len(sys.argv) > 5 else 0
+    if isinstance(tech, int):
+        stats = ['firepower', 'integrity', 'shield', 'critRate', 'critDamage', 'accuracy', 'maneuver', 'speed']
+        tech = {k: dict.fromkeys(stats, tech) for k in ['fighter', 'corvette', 'mothership', 'station']}
+    print(f'{foe}, {"with" if hero else "without"} the hero, {total} battles each, after {wins} wins', flush=True)
     if not os.path.isdir(THREE):
         sys.exit('three not found: see Setup at the top of this file')
     with sync_playwright() as p:
@@ -68,7 +75,7 @@ def main():
                 pg.route('**/*', serve)
                 pg.goto('http://localhost/')
                 pg.wait_for_function('window.T')
-                res += pg.evaluate(SIM, [mode, min(BATCH, total - len(res)), CAP, DT, foe, hero])
+                res += pg.evaluate(SIM, [mode, min(BATCH, total - len(res)), CAP, DT, foe, hero, wins, tech])
                 pg.close()
             c = collections.Counter(r[0] for r in res)
             med = sorted(r[1] for r in res)[len(res) // 2]

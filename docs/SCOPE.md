@@ -89,7 +89,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
   * Fighters pick a sensible mode for their order by default (travel = Jet, guard = WADDLE, assault = Brawler). A **MODE** button overrides it for the selected fighter.
   * A transformation takes about 1 second with a clunk-whirr-clunk sound and a pose at the end. It can happen mid-flight.
   * Enemy fighters get their own unfolding, claw-out assault form rather than a copy of ours.
-* **Stats:** every unit has Firepower, Integrity, Shield, Crit rate, Crit damage, Accuracy, Maneuver and Speed. The tech tree raises them. **Built, tree still to come.**
+* **Stats:** every unit has Firepower, Integrity, Shield, Crit rate, Crit damage, Accuracy, Maneuver and Speed. The tech tree raises them, one branch per ship type. **Built.**
 * **Heroes:** a named unit with better stats that takes a standard unit's place, and needs recovery time after a defeat. First: **Magpie One**. **Built.**
 * **Leveling & Chassis Upgrades:** Surviving units gain **XP** from kills/raids to boost **Hull, Shields, Speed, and Firepower**. Resources unlock higher-tier visual models (**Mk I → Mk II → Mk III**), each in its own anime era.
 
@@ -127,7 +127,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 | `lib/effects.js` | Fireballs, star flashes and smoke | **Active (Phase 1.6)** |
 | `lib/transform.js` | Mode poses, transformation animation, mode stats | Planned (Phase 1.6) |
 | `lib/units.js` | Unit stats, factions, heroes | **Active** |
-| `lib/state.js` | Save: resources, solar energy, hero recovery, salvage tables. Station modules and tech tree will join it | **Active** |
+| `lib/state.js` | Save: resources, solar energy, hero recovery, salvage tables. Tech levels. Station modules will join it | **Active** |
 | `lib/sectors.js` | Sector map (Earth Orbit, Lunar Graveyard, Mars Foundry, Asteroid Belt), enemy scaling, loot tables | Planned (Phase 2) |
 
 ---
@@ -164,7 +164,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 > **Phase 2 is trimmed (Dec 2026):** one raid sector, one resource and the retreat alert first. Three currencies and Mk II/III wait until that loop is fun.
 
 ### Phase 2 — Warp Gate, Sectors & Loot
-1. **`lib/state.js`** tracks resources and saves them (**built**); add the tech tree, fleet roster and XP/levels.
+1. **`lib/state.js`** tracks resources and saves them (**built**), and the tech tree (**built**); add the fleet roster and XP/levels.
 2. Create **`lib/sectors.js`** with 3–4 solar system sectors (Earth Orbit, Lunar Graveyard, Mars Foundry, Asteroid Belt) and raid loot drops.
 3. Add **`buildWarpGate()`** to **`lib/ships.js`**. (Mechas now arrive in Phase 1.6 as a fighter mode.)
 4. Wire **Warp Jump** and **Retreat to Earth** onto the wrist panel and 2D bar.
@@ -178,4 +178,4 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 ---
 
 ## 6. Immediate Next Action
-The first tech tree on the Base screen. See Next steps in `CLAUDE.md`.
+Station modules on the four docks. See Next steps in `CLAUDE.md`.
