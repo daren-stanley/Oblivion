@@ -195,7 +195,13 @@ Battles last about 2 to 2.5 minutes. The last row is a bot that re-orders every 
   sector, one resource and the retreat alert (no three currencies or Mk II/III yet).
   Mechas came back in later that day as a fighter mode, Phase 1.6.
 
+## Homeworld benchmark and opening story (27 Dec 2026)
+His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: ten criteria, scored against Oblivion, with a suggested order.
+Biggest gaps: groups/formations/stances, height in move orders (`orderMove` keeps the ship's own height), direction of attack, a fleet that persists, capturing ships.
+`docs/STORY.md`: draft 1 of the opening and first-battle radio lines. **Neither is approved yet**: get his answers before building either.
+
 ## Next steps
+0. Ask Daren: story draft (four questions at the end of `docs/STORY.md`), and whether command depth goes ahead of station modules (Claude recommends yes).
 1. Feedback from Daren's friend on browser play, and Daren's headset verdict on the head-fixed HUD, the Mk I restyle, heroes and the tech tree.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
