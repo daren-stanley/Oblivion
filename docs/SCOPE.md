@@ -44,16 +44,17 @@ Fleets can be mixed: a veteran Mk I flying beside a Mk III should look like two 
 | Mecha mode | **Brawler** | |
 | Missile swarm | **Spaghetti Salvo** | Named after its smoke trails |
 | Enemy | **The Brakk** | Ships like armoured deep-sea crustaceans: dark shells, claws, ember-lit joints |
+| Second enemy | **Pirates**, led by the *Final Demand* | Human ships, stolen and welded together. Rust, teeth and unpaid bills |
 
 ---
 
 ## 2. Core Gameplay Loop
 1. **Defend & Command (Earth Orbit):** Start with a bare-bones Station Core, a Mothership, and a small fighter wing.
 2. **Warp & Raid:** Jump via the **Warp Gate** to outer solar system sectors to raid enemy ships and bases.
-3. **Harvest Resources:** Collect loot from destroyed ships and raided bases:
-   * **Scrap** — Hull repairs, basic station modules, fighters
-   * **Alloy** — Capital ships, turrets, fighter/mecha chassis upgrades
-   * **Energy Cores** — Warp gate jumps, shields, high-tier upgrades
+3. **Harvest Resources:** Haul in the debris of beaten ships. **Built (27 Dec 2026)**, see `lib/state.js`:
+   * **Energy** — from the station's solar panels, over time, up to what the batteries hold
+   * **Elements** — for building: Crabonite (shields) and Kaboomite (weapons) from the Brakk; Stubbornium (hulls, station) and Zoomium (engines) from pirates
+   * **Precious metals** — for chips and technology: Iridium from the Brakk, Gold from pirates, Platinum rarely from both
 4. **Build & Upgrade:** Return home to expand your station on snap-point hardpoints, repair/launch fleets, level up surviving units, and unlock better ship/mecha chassis.
 5. **Base Under Attack / Retreat:** Enemy raiders can threaten your home station even while you are mid-raid in another sector. An alert on your wrist HUD lets you **Retreat via Warp Gate** back to Earth orbit.
 
@@ -88,6 +89,8 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
   * Fighters pick a sensible mode for their order by default (travel = Jet, guard = WADDLE, assault = Brawler). A **MODE** button overrides it for the selected fighter.
   * A transformation takes about 1 second with a clunk-whirr-clunk sound and a pose at the end. It can happen mid-flight.
   * Enemy fighters get their own unfolding, claw-out assault form rather than a copy of ours.
+* **Stats:** every unit has Firepower, Integrity, Shield, Crit rate, Crit damage, Accuracy, Maneuver and Speed. The tech tree raises them. **Built, tree still to come.**
+* **Heroes:** a named unit with better stats that takes a standard unit's place, and needs recovery time after a defeat. First: **Magpie One**. **Built.**
 * **Leveling & Chassis Upgrades:** Surviving units gain **XP** from kills/raids to boost **Hull, Shields, Speed, and Firepower**. Resources unlock higher-tier visual models (**Mk I → Mk II → Mk III**), each in its own anime era.
 
 ### C. Combat & VR Command UX
@@ -123,7 +126,8 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 | `lib/style.js` | Era palettes, toon materials, outlines, name tables (one place to restyle or rename everything) | **Active (Phase 1.6)** |
 | `lib/effects.js` | Fireballs, star flashes and smoke | **Active (Phase 1.6)** |
 | `lib/transform.js` | Mode poses, transformation animation, mode stats | Planned (Phase 1.6) |
-| `lib/state.js` | Single source of truth for resources, station modules, fleet roster, XP/levels, `localStorage` save/load | Planned (Phase 2) |
+| `lib/units.js` | Unit stats, factions, heroes | **Active** |
+| `lib/state.js` | Save: resources, solar energy, hero recovery, salvage tables. Station modules and tech tree will join it | **Active** |
 | `lib/sectors.js` | Sector map (Earth Orbit, Lunar Graveyard, Mars Foundry, Asteroid Belt), enemy scaling, loot tables | Planned (Phase 2) |
 
 ---
@@ -160,7 +164,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 > **Phase 2 is trimmed (Dec 2026):** one raid sector, one resource and the retreat alert first. Three currencies and Mk II/III wait until that loop is fun.
 
 ### Phase 2 — Warp Gate, Sectors & Loot
-1. Create **`lib/state.js`** to track **Scrap / Alloy / Energy Cores**, fleet roster, XP/levels, and `localStorage` auto-save.
+1. **`lib/state.js`** tracks resources and saves them (**built**); add the tech tree, fleet roster and XP/levels.
 2. Create **`lib/sectors.js`** with 3–4 solar system sectors (Earth Orbit, Lunar Graveyard, Mars Foundry, Asteroid Belt) and raid loot drops.
 3. Add **`buildWarpGate()`** to **`lib/ships.js`**. (Mechas now arrive in Phase 1.6 as a fighter mode.)
 4. Wire **Warp Jump** and **Retreat to Earth** onto the wrist panel and 2D bar.
@@ -174,4 +178,4 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 ---
 
 ## 6. Immediate Next Action
-Phase 1.6 step 4: mode stats and the MODE button.
+The first tech tree on the Base screen. See Next steps in `CLAUDE.md`.

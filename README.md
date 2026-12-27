@@ -17,6 +17,10 @@ until it says Hangar to see one life-size.
 
 Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats Corvettes.
 
+One Fighter is a hero, Magpie One, with better stats. If it is shot down it needs 5 minutes to recover.
+Beaten enemies leave salvage: the Brakk and the pirates each carry their own elements and precious metals.
+**Base** shows your stores, your hero and every unit's stats. Progress is saved in your browser.
+
 | Control | Mouse / touch | Key |
 |---|---|---|
 | Pick a ship | Click or tap | 1 to 6 |
@@ -25,6 +29,7 @@ Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats 
 | All Attack / Focus Target | Buttons | A / F |
 | Dock / Launch All | Buttons | D / L |
 | Turn and zoom the camera | Drag, scroll or pinch | |
+| Base (stores and stats) | Base | B |
 | Recenter / change view | Buttons | C / V |
 | Sound / help | Buttons | M / H |
 | Clear selection | | Esc |

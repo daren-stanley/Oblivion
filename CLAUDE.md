@@ -60,7 +60,7 @@ from the repo root as the published page does). Page: https://claude.ai/artifact
   the limb lengths. After changing `kestrel/`, run `sh tools/kestrel.sh PATH_TO_OBLIVION` in Gold to refresh its copy.
 - Your three fighters are lite Kestrels (`buildKestrelFighter`, `KESTREL_SCALE`). He approved the look, so the other ships now match.
 - `tickCraft` picks the shape: jet to travel, launch, dock and dogfight; WADDLE against corvettes; Brawler against the Mothership or anything big. A change takes 1 s, at most every 3 s.
-  Looks only: no stat differences yet (Phase 1.6 step 4). On its legs it stays upright and faces its target. Sound: `sfxChange`.
+  Looks only: no stat differences yet (Next steps, 5). On its legs it stays upright and faces its target. Sound: `sfxChange`.
 - Hangar (`lib/hangar.js`): the detailed Kestrel, life-size on a turntable. View button on the page, Options > Your Kestrel in VR. Picking anywhere steps
   jet, WADDLE, Brawler, aiming. The battle waits. Never saved as the start view.
 - Tested headless on the page at desktop and phone size, and in an emulated Quest 3 (`iwer`, trigger included), then approved by Daren on the headset.
@@ -86,6 +86,7 @@ Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
 - `lib/hud.js`: draws and places the VR HUD, pointer hits; all positions are in `FIXED` and `PINNED`
 - `lib/page.js`: the page UI for players without a headset (fleet lists, help, end card, tooltip)
 - `lib/hangar.js`: the life-size Kestrel view
+- `lib/units.js`: every unit's stats and the heroes; `lib/state.js`: the save, resources and salvage tables
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions
 - `lib/scenery.js`: Earth, Moon, Sun, debris
@@ -134,20 +135,41 @@ What changed in Phase 1.5:
 `battleRoot` can be moved, turned and scaled. Simulation code is battle-local: use
 `faceDir` for headings, `battleRoot.localToWorld` before any `lookAt` or sound position.
 
+## Heroes, stats and resources (27 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
+His brief (hero idea is his friend's): hero units with better stats and a recovery time when beaten; eight stats per unit that the tech tree will upgrade;
+Energy from solar panels, invented elements for building, precious metals for chips; elements and metals come from battle debris, with Brakk and human pirates
+dropping different things. Between battles the game becomes building the station, the fleet and the tech tree (not built yet).
+All names, numbers, the 5 minutes and the 25% below are Claude's proposals.
+- `lib/units.js`: `BASE` stats per faction, `HEROES`, `unitStats(faction, kind, hero, upgrades)`. Upgrades are a share of the base value, e.g. `{ firepower: 0.1 }`,
+  read from the save as `upgrades[kind]`; a hero gets its kind's upgrades. Nothing writes them yet: that is the tech tree's job. `GEAR` (range, fire rate, regen) is not upgradable.
+- Crit damage is the extra: 50% means a critical does 1.5x. Accuracy is the share of shots that hit a target that isn't dodging; the target's Maneuver
+  dodges up to 40% of those (`hitChance`). `shootAt` decides hit and crit as it fires: hits curve after the target, misses are aimed past it.
+  Before this every ship hit about 96% of its shots; now 52 to 66%, matching the formula.
+- Old numbers were multiplied by 10 for finer upgrade steps. `DMG` and `ENEMY_DMG` are gone: enemy strength is in `BASE.brakk` and `BASE.pirate`.
+- Magpie One replaces Fighter 1. Shot down: 5 minutes of real time, also while the game is closed, and a standard Fighter fills in from the next battle.
+  Black and gold (`livery` in `kestrel/pack.js`), with a star over its bars. Gold doesn't need this change to `kestrel/`.
+- `lib/state.js`: the save, `localStorage` `oblivion.save`: resources, solar clock, hero recovery, battles, upgrades. 4 energy a minute, full at 500, also while away.
+  Brakk drop Crabonite, Kaboomite, Iridium; pirates Stubbornium, Zoomium, Gold; both rarely Platinum. Banked when the battle ends; a defeat keeps 25%, Restart keeps nothing.
+- Pirates are a new enemy with their own ships (`lib/ships.js`, `PAL.pirate`): quicker, more crits, weaker hulls and shields. Fleets alternate per finished battle (`nextFoe`).
+- Base screen: `baseState()` feeds the page card (B key) and the VR panel (Base on the command bar). It holds the battle, and opens by itself in VR after a battle.
+- On phones Restart is only on the Base card ("New battle"), to keep two rows of buttons.
+- Tested on the page (desktop, phone) and in an emulated Quest 3, buttons by trigger: 304 draws and 120k triangles for both eyes in a pirate battle.
+
 ## Balance
-120 battles per approach, 15 minute cap, `tools/sim.py`. Knobs: `DMG`, `ENEMY_DMG`.
+120 battles per approach, `python3 tools/sim.py 120 brakk|pirate hero|nohero`. Wins, 27 Dec 2026. Numbers to tune: `BASE` in `lib/units.js`.
 
-| Approach | Win | Loss | Unfinished | Median |
-|---|---|---|---|---|
-| Do nothing (Phase 1: 14% win, 86% unfinished) | 18% | 82% | 0% | 161s |
-| Focus mothership once (was 52% win) | 0% | 100% | 0% | 139s |
-| Focus fighters one by one (was 91% win, 7 min) | 28% | 72% | 0% | 170s |
-| Use counters and dock hurt ships (new) | 100% | 0% | 0% | 123s |
+| Approach | Before heroes | Brakk, hero | Brakk, no hero | Pirates, hero | Pirates, no hero |
+|---|---|---|---|---|---|
+| Do nothing | 18% | 38% | 11% | 38% | 9% |
+| Focus mothership once | 0% | 8% | 0% | 7% | 0% |
+| Focus fighters one by one | 28% | 52% | 14% | 47% | 16% |
+| Use counters and dock hurt ships | 100% | 100% | 99% | 100% | 97% |
 
-The last row is a bot that re-orders every 2 seconds, so a person will win less often.
+Battles last about 2 to 2.5 minutes. The last row is a bot that re-orders every 2 seconds, so a person will win less often.
 
 ## Decisions (25 Dec 2026)
 - Tabletop is an option, not fixed.
+- 27 Dec 2026: several resources after all (his brief above). This replaces "one resource" in the next line.
 - His only change to the suggestions was the tabletop one, read as a yes to: unit counters, and trimming Phase 2 to one raid
   sector, one resource and the retreat alert (no three currencies or Mk II/III yet).
   Mechas came back in later that day as a fighter mode, Phase 1.6.
@@ -156,8 +178,10 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
 1. Feedback from Daren's friend on browser play, and Daren's headset verdict on the head-fixed HUD and the Mk I restyle.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
-4. **Now:** Phase 1.6 step 4: different stats per Kestrel mode and the MODE button (VR and page), then re-run `tools/sim.py` and show him the numbers.
-   Then step 5, the Spaghetti Salvo. The Brakk fighters' claw-out assault form is still to do.
-5. Trimmed Phase 2.
+4. **Now:** the first tech tree and something to spend on: buy stat upgrades per unit type on the Base screen (writes `upgrades`), then station modules on the four docks.
+   Decide with Daren: what a branch looks like, and costs (one battle brings about 80 + 50 elements and 14 metal).
+5. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button (VR and page); re-run `tools/sim.py`. Then step 5, the Spaghetti Salvo.
+   The Brakk fighters' claw-out assault form is still to do.
+6. Trimmed Phase 2 (raid sector, retreat alert).
 
 Later, not urgent: a richer star field (he finds this one too simple and boring).

@@ -3,7 +3,7 @@
 
 Setup (once):  npm install --prefix /tmp/oblivion-sim three@0.170.0
                pip install playwright   (plus a Chromium: playwright install chromium)
-Run:           python3 tools/sim.py [battles per approach, default 120]
+Run:           python3 tools/sim.py [battles per approach, default 120] [brakk|pirate] [hero|nohero]
 
 It injects a hook at the final startBattle() call in index.html and stops the
 draw loop. If those lines change, update HOOK / page_source below.
@@ -17,10 +17,10 @@ THREE = os.environ.get('THREE_DIR', '/tmp/oblivion-sim/node_modules/three')
 BATCH, CAP, DT = 10, 900, 1 / 36   # battles per page, seconds cap, timestep
 HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll,orderAttack,orderDock};\nstartBattle();'
 
-SIM = """async([mode,n,cap,dt])=>{const {ships,st}=T,out=[];
+SIM = """async([mode,n,cap,dt,foeName,hero])=>{const {ships,st}=T,out=[];
 const foe=(k)=>ships.find(s=>s.alive&&s.team==='enemy'&&(!k||s.kind===k));
 const focus=(e)=>{if(e){st.selectedEnemy=e;T.focusTargetOnAll()}};
-for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle();
+for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle({foe:foeName,hero});
  if(mode==='focus mothership once')focus(foe('mothership'));
  let t=0,i=0;while(!st.winner&&t<cap){T.tickBattle(dt);t+=dt;
   if(mode==='focus fighters one by one'&&++i%72===0)focus(foe('fighter')||foe());
@@ -29,7 +29,8 @@ for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle();
    if(a.kind!=='mothership'&&a.hp<a.maxHp*.45){T.orderDock(a);continue}
    const want={fighter:['fighter','mothership','corvette'],corvette:['fighter','corvette','mothership'],mothership:['corvette','mothership','fighter']}[a.kind];
    T.orderAttack(a,want.map(foe).find(Boolean));}}
- out.push([st.winner||'unfinished',t]);}
+ out.push([st.winner||'unfinished',t]);
+ for(const s of ships)if(s.shots){const c=(window.C=window.C||{})[(s.hero?'hero':s.team+' '+s.kind)]||=[0,0];c[0]+=s.shots;c[1]+=s.hits||0;}}
 return out}"""
 
 def page_source():
@@ -53,6 +54,9 @@ def serve(route):
 
 def main():
     total = int(sys.argv[1]) if len(sys.argv) > 1 else 120
+    foe = sys.argv[2] if len(sys.argv) > 2 else 'brakk'
+    hero = (sys.argv[3] if len(sys.argv) > 3 else 'hero') == 'hero'
+    print(f'{foe}, {"with" if hero else "without"} the hero, {total} battles each', flush=True)
     if not os.path.isdir(THREE):
         sys.exit('three not found: see Setup at the top of this file')
     with sync_playwright() as p:
@@ -64,7 +68,7 @@ def main():
                 pg.route('**/*', serve)
                 pg.goto('http://localhost/')
                 pg.wait_for_function('window.T')
-                res += pg.evaluate(SIM, [mode, min(BATCH, total - len(res)), CAP, DT])
+                res += pg.evaluate(SIM, [mode, min(BATCH, total - len(res)), CAP, DT, foe, hero])
                 pg.close()
             c = collections.Counter(r[0] for r in res)
             med = sorted(r[1] for r in res)[len(res) // 2]

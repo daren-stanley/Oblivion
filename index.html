@@ -54,6 +54,16 @@
   .card kbd { font: 700 12px system-ui, sans-serif; padding: 1px 6px; border-radius: 4px; background: #22344e; }
   .go { margin-top: 12px; padding: 13px 20px; border-radius: 9px; background: #1e73b8; font-size: 15px; }
   .alt { background: #22344e; margin-left: 6px; }
+  .wide { max-width: 640px; }
+  .wide h3 { font-size: 14px; }
+  .stores { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 6px; }
+  .stores div { padding: 6px 9px; border-radius: 6px; background: #12243a; border-left: 4px solid var(--c); font-size: 13px; line-height: 1.3; }
+  .stores b { font-size: 15px; } .stores em { font-style: normal; font-weight: 700; color: #6ff0a4; } .stores small { display: block; color: #a9bdd4; font-size: 12px; }
+  .stats { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .stats th, .stats td { padding: 4px 3px; text-align: right; font-variant-numeric: tabular-nums; border-top: 1px solid #1e3650; }
+  .stats th:first-child { text-align: left; font-weight: 600; } .stats tr:first-child th { border: 0; vertical-align: bottom; font-size: 12px; color: #a9bdd4; }
+  .stats .h { color: #ffd24a; } .stats small { display: block; font-weight: 400; color: #a9bdd4; font-size: 11.5px; }
+  .hero .nm { color: #ffd24a; }
   .win { color: #6ff0a4; } .lose { color: #ff8a70; }
   @media (hover: none) { .keys { display: none; } }
   /* Narrow or short screens: fleets become compact grids and leave the middle for the battle */
@@ -65,13 +75,18 @@
     .side h2 { display: none; }
     .rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
     .row { padding: 7px 6px; font-size: 12px; min-height: 40px; }
-    #foes { grid-template-columns: repeat(5, 1fr); }
+    #foes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .row:disabled .bars { display: none; }
+    .row:disabled .tag { grid-column: 1 / -1; }
     #foes .row { font-size: 11px; padding: 7px 4px; }
     #hostiles { top: 68px; }
     #best { margin: 2px 4px; text-align: center; }
     #allies { top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); }
     body:has(#bVR:not([hidden])) #allies { bottom: calc(146px + env(safe-area-inset-bottom)); }
     #bVR { grid-column: 1 / -1; }
+    #bReset { display: none; } /* it is on the Base card */
+    .card { padding: 18px 14px; }
+    .stores { grid-template-columns: 1fr 1fr; }
     #bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
     #bar button { padding: 0 2px; height: 40px; font-size: 12px; }
     #paused { top: 172px; }
@@ -97,12 +112,13 @@
 <div id="paused" hidden>Paused: you can still give orders</div>
 <div id="tip" hidden></div>
 <div id="allies" class="side"><h2>Your fleet</h2><div id="fleet" class="rows"></div></div>
-<div id="hostiles" class="side"><h2>Enemy fleet</h2><div id="foes" class="rows"></div><p id="best"></p></div>
+<div id="hostiles" class="side"><h2 id="foeName">Enemy fleet</h2><div id="foes" class="rows"></div><p id="best"></p></div>
 <div id="bar">
   <button id="bAll" title="Shortcut: A">All Attack</button>
   <button id="bFocus" class="focus" title="Shortcut: F">Focus Target</button>
   <button id="bDock" class="dock" title="Shortcut: D">Dock</button>
   <button id="bLaunch" class="launch" title="Shortcut: L">Launch All</button>
+  <button id="bBase" title="Shortcut: B">Base</button>
   <button id="bPause" title="Shortcut: Space">Pause</button>
   <button id="bCenter" class="center" title="Shortcut: C">Recenter</button>
   <button id="bView" class="center" title="Shortcut: V">View</button>
@@ -121,14 +137,22 @@
   </ol>
   <h3>Who beats whom</h3>
   <p>Fighters beat the Mothership, Corvettes beat Fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
+  <h3>Heroes and salvage</h3>
+  <p><b>★ Magpie One</b> is a hero: better at everything, but if shot down it needs 5 minutes to recover, and a standard Fighter takes its place. Beaten enemies leave salvage, and Brakk and pirates carry different kinds. See it all under <b>Base</b>.</p>
   <h3>Camera</h3>
   <p>Drag to turn, scroll or pinch to zoom. <b>View</b> changes where you watch from, including standing on your own ships, and the Hangar with a life-size Kestrel.</p>
-  <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
+  <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>B</kbd> base, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
   <button id="bGo" class="go">Start battle</button>
 </div></div>
 <div id="end" class="modal" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden><div class="card">
   <h2 id="endTitle"></h2><p id="endText"></p>
-  <button id="bAgain" class="go">New battle</button><button id="bLook" class="go alt">Look around</button>
+  <div id="endLoot" class="stores"></div>
+  <button id="bAgain" class="go">New battle</button><button id="bEndBase" class="go alt">Base</button><button id="bLook" class="go alt">Look around</button>
+</div></div>
+<div id="base" class="modal" role="dialog" aria-modal="true" aria-label="Base" hidden><div class="card wide">
+  <h2>Last Orders Station</h2>
+  <div id="baseBody"></div>
+  <button id="bBaseClose" class="go">Back</button><button id="bBaseNew" class="go alt">New battle</button>
 </div></div>
 <script type="module">
 const $ = (id) => document.getElementById(id);
@@ -142,12 +166,14 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar, createEffects;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar, createEffects, U, R;
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
   ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js?v=' + Date.now()));
+  U = await import('./lib/units.js?v=' + Date.now());
+  R = await import('./lib/state.js?v=' + Date.now());
   ({ createHangar } = await import('./lib/hangar.js?v=' + Date.now()));
   ({ createEffects } = await import('./lib/effects.js?v=' + Date.now()));
   ({ createHud } = await import('./lib/hud.js?v=' + Date.now()));
@@ -157,6 +183,7 @@ try {
   throw e;
 }
 
+const { state } = R;                 // resources, hero recovery, battle count
 const V3 = THREE.Vector3;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -415,6 +442,7 @@ const laserMatAlly = new THREE.MeshBasicMaterial({ color: 0x5ae2ff });
 const laserMatEnemy = new THREE.MeshBasicMaterial({ color: 0xff6238 });
 const turretMatAlly = new THREE.MeshBasicMaterial({ color: 0x9ef0ff });
 const turretMatEnemy = new THREE.MeshBasicMaterial({ color: 0xff9a44 });
+const critMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0 }); // a critical hit on its way
 
 // Damage multiplier: attacker -> target. Fighters gut capital ships, corvettes
 // shred fighters, motherships crush corvettes.
@@ -424,20 +452,12 @@ const COUNTER = {
   mothership: { fighter: 0.5, corvette: 2, mothership: 1, station: 1.25 },
   station: { fighter: 0.75, corvette: 1, mothership: 1, station: 1 },
 };
-const STATS = {
-  station: { label: 'Station', hp: 600, shield: 300, regen: 4, speed: 0, turn: 0, range: 22, ideal: 0, dmg: 9, rate: 1.1 },
-  mothership: { label: 'Mothership', hp: 420, shield: 240, regen: 3, speed: 0.9, turn: 0.55, range: 19, ideal: 14.5, dmg: 11, rate: 1.15 },
-  corvette: { label: 'Corvette', hp: 170, shield: 110, regen: 3, speed: 2.4, turn: 1.6, range: 15, ideal: 9.5, dmg: 7, rate: 0.95 },
-  fighter: { label: 'Fighter', hp: 90, shield: 60, regen: 3, speed: 4.2, turn: 3.0, range: 13, ideal: 7.5, dmg: 7, rate: 0.78 },
-};
-// Balance knobs, tuned with tools/sim.py
-const DMG = 0.15;                 // all damage: lower = longer battles
-const ENEMY_DMG = 1.6;            // enemy damage only: higher = harder
+const STATS = U.GEAR;               // labels, ranges and fire rates; the eight upgradable stats are in s.stats (lib/units.js)
 const small = (s) => s.kind === 'fighter' || s.kind === 'corvette'; // can dock
 const commandable = (s) => s.team === 'ally' && s.kind !== 'station';
 
 const inputs = [];
-const st = { selectedAlly: null, selectedEnemy: null, status: '', winner: null, time: 0 };
+const st = { selectedAlly: null, selectedEnemy: null, status: '', winner: null, time: 0, foe: 'brakk', salvage: {}, report: null };
 function setMsg(t) { st.status = t; hud.refresh(); page.refresh(); }
 
 function makeOrderLine(color) {
@@ -455,33 +475,35 @@ function faceDir(obj, dir) {
   obj.quaternion.setFromRotationMatrix(fdM.lookAt(dir, fdO, fdUp));
 }
 
-function spawnEntity(team, kind, pos, slotIndex = 0) {
+function spawnEntity(team, kind, pos, slotIndex = 0, hero = null) {
+  const faction = team === 'ally' ? 'remnant' : st.foe, look = team === 'ally' ? 'ally' : st.foe;
   let built;
   if (kind === 'station') built = buildStationCore();
-  else if (kind === 'mothership') built = buildMothership(team);
-  else if (kind === 'corvette') built = buildCorvette(team);
-  else built = buildFighter(team);
+  else if (kind === 'mothership') built = buildMothership(look);
+  else if (kind === 'corvette') built = buildCorvette(look);
+  else built = buildFighter(look, hero);
 
-  const isStation = kind === 'station', S = STATS[kind];
+  const isStation = kind === 'station', S = U.GEAR[kind], N = U.unitStats(faction, kind, hero, team === 'ally' ? state.get().upgrades[kind] : {});
   const s = {
     id: `${team}_${kind}_${ships.length}`,
-    name: isStation ? 'Home Station Core' : `${team === 'ally' ? 'Allied' : 'Hostile'} ${S.label}${kind === 'fighter' ? ' #' + slotIndex : ''}`,
-    team, kind, slotIndex,
+    name: hero ? hero.name : isStation ? 'Last Orders Station' : `${U.FACTIONS[faction]} ${S.label}${kind === 'fighter' ? ' ' + slotIndex : ''}`,
+    team, kind, slotIndex, faction, hero,
+    stats: N,
     ...built,
     pos: built.root.position,
     forward: new V3(0, 0, team === 'ally' ? -1 : 1),
-    hp: S.hp,
-    maxHp: S.hp,
-    shieldHp: S.shield,
-    maxShield: S.shield,
+    hp: N.integrity,
+    maxHp: N.integrity,
+    shieldHp: N.shield,
+    maxShield: N.shield,
     shieldFlash: 0,
     regenDelay: 0,
     regen: S.regen,
-    speed: S.speed,
-    turnRate: S.turn,
+    speed: N.speed,
+    turnRate: U.turnRate(N.maneuver),
     range: S.range,
     ideal: S.ideal,
-    dmg: S.dmg * DMG * (team === 'enemy' ? ENEMY_DMG : 1),
+    dmg: N.firepower,
     fireRate: S.rate,
     vel: new V3(),
     prev: pos.clone(),
@@ -531,13 +553,19 @@ function clearBattle() {
   st.selectedEnemy = null;
   st.winner = null;
   st.time = 0;
+  st.salvage = {};
+  st.report = null;
 }
 
-function startBattle() {
+// foe and hero are only given by tools/sim.py; normally the save decides
+function startBattle({ foe = state.nextFoe(), hero = null } = {}) {
   clearBattle();
+  hud.setBase(false);
+  st.foe = foe;
+  const ace = U.HEROES.magpie1, wait = hero === null ? state.recovering(ace) : hero ? 0 : 1;
   const station = spawnEntity('ally', 'station', new V3(0, 0, 29));
   const allyMS = spawnEntity('ally', 'mothership', new V3(0, 0, 20));
-  const a1 = spawnEntity('ally', 'fighter', new V3(-8.5, 0.6, 17.0), 1);
+  const a1 = spawnEntity('ally', 'fighter', new V3(-8.5, 0.6, 17.0), 1, wait ? null : ace);
   const a2 = spawnEntity('ally', 'fighter', new V3(8.5, -0.4, 17.0), 2);
   const a3 = spawnEntity('ally', 'fighter', new V3(0, 2.2, 15.0), 3);
 
@@ -552,7 +580,9 @@ function startBattle() {
   e1.target = a1; e2.target = a2; e3.target = a3; enemyMS.target = station;
 
   placeView(false);
-  setMsg('Defend the Station. Select a ship, then an enemy to attack, or lock an enemy and Focus Target.');
+  setMsg((foe === 'pirate' ? 'Pirates!' : 'The Brakk are coming!')
+    + (wait ? ` ${ace.name} is recovering (${mmss(wait)}), so a standard Fighter fills in.` : ` ${ace.name} is flying with you.`)
+    + (wait ? '' : ' Select a ship, then an enemy.'));
 }
 
 /* ---------- views: full-size bridge or tabletop hologram ---------- */
@@ -924,23 +954,32 @@ function dockSelected() {
   selectAlly(null);
 }
 
-// Aim where the target will be, with a little scatter so evading still matters
-function leadDir(from, foe, boltSpeed) {
-  const t = from.distanceTo(foe.pos) / boltSpeed;
-  const p = foe.pos.clone().addScaledVector(foe.vel, t * rnd(0.6, 1.15));
-  return p.sub(from).normalize();
+// Every shot is decided as it is fired: Accuracy against the target's Maneuver says hit or miss, then Crit rate says
+// critical or not. A hit curves gently after its target, a miss is aimed past it, so what you see matches the numbers.
+const ldP = new V3(), ldS = new V3();
+function shootAt(s, from, foe, boltSpeed, dmg, heavy = false) {
+  const hits = Math.random() < U.hitChance(s.stats.accuracy, foe.stats.maneuver);
+  const crit = hits && Math.random() < s.stats.critRate / 100;
+  ldP.copy(foe.pos).addScaledVector(foe.vel, from.distanceTo(foe.pos) / boltSpeed).sub(from).normalize();
+  if (!hits) {
+    ldS.randomDirection().addScaledVector(ldP, -ldS.dot(ldP)).normalize(); // sideways
+    ldP.multiplyScalar(from.distanceTo(foe.pos)).addScaledVector(ldS, foe.radius * rnd(1.4, 2.4)).normalize();
+  }
+  s.shots = (s.shots || 0) + 1; if (hits) s.hits = (s.hits || 0) + 1;
+  fireLaser(from.clone().addScaledVector(ldP, heavy ? 0.5 : s.radius * 0.85), ldP, s, dmg * (crit ? 1 + s.stats.critDamage / 100 : 1), heavy,
+    { seek: hits ? foe : null, miss: hits ? null : foe, crit });
 }
 
-function fireLaser(origin, dir, shooter, dmg, heavy = false) {
+function fireLaser(origin, dir, shooter, dmg, heavy, fate) {
   const team = shooter.team;
   const mesh = new THREE.Mesh(
     heavy ? turretLaserGeo : laserGeo,
-    heavy ? (team === 'ally' ? turretMatAlly : turretMatEnemy) : (team === 'ally' ? laserMatAlly : laserMatEnemy)
+    fate.crit ? critMat : heavy ? (team === 'ally' ? turretMatAlly : turretMatEnemy) : (team === 'ally' ? laserMatAlly : laserMatEnemy)
   );
   mesh.position.copy(origin);
   faceDir(mesh, dir);
   battleRoot.add(mesh);
-  lasers.push({ mesh, pos: mesh.position, dir: dir.clone().normalize(), speed: heavy ? 32 : 28, life: 1.8, team, kind: shooter.kind, dmg, heavy });
+  lasers.push({ mesh, pos: mesh.position, dir: dir.clone().normalize(), speed: heavy ? 32 : 28, life: 1.8, team, kind: shooter.kind, dmg, heavy, ...fate });
   sfxLaser(origin, team === 'ally', heavy);
 }
 
@@ -1003,6 +1042,27 @@ function tickCraft(s, dt) {
   s.craft.turn(s.turn);
   s.craft.set(s.modeNow, s.aim);
 }
+// A ship is gone: enemies leave salvage, and a hero bails out and starts to recover
+const DEBRIS = { ally: [0xf1efe6, 0x2f4f96, 0x8b939f], brakk: [0x8c3d5b, 0xb3534c, 0xe2c79c, 0xff7a22], pirate: [0x9a5a34, 0x6d6a4e, 0xd9a21e, 0x7d8287] };
+function lost(s) {
+  fx.wreck(s.pos, s.radius * s.root.scale.x, small(s) ? 8 : 24, DEBRIS[s.team === 'ally' ? 'ally' : s.faction]);
+  if (s.team === 'enemy') R.addTo(st.salvage, R.rollLoot(s.faction, s.kind));
+  if (s.hero) {
+    state.heroDown(s.hero);
+    setMsg(`${s.hero.name} is down! The pilot is safe and needs ${mmss(s.hero.recovery)} to recover.`);
+  }
+}
+function finishBattle(winner) {
+  st.winner = winner;
+  const won = winner === 'ally', loot = {};
+  for (const [k, n] of Object.entries(st.salvage)) { const v = won ? n : Math.floor(n * R.LOSER_SHARE); if (v) loot[k] = v; }
+  state.battleOver(won, loot);
+  st.report = { won, loot };
+  if (won) fx.collect(ships.find((s) => s.kind === 'station').pos);
+  setMsg(won ? 'Victory! Magpie Squadron is hauling in the salvage.' : 'Defeat! The Station is lost. Restart to try again.');
+  endIn = won ? 2.6 : 1.8;
+}
+const mmss = (t) => { t = Math.ceil(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 function tickBattle(dt) {
   if (!st.winner) st.time += dt;
   for (const s of ships) {
@@ -1034,8 +1094,8 @@ function tickBattle(dt) {
       if (d < 2.4) s.docked = true;
       if (s.docked) {
         s.pos.lerp(bayPos, Math.min(1, dt * 2.5));
-        s.shieldHp = Math.min(s.maxShield, s.shieldHp + 18 * dt);
-        s.hp = Math.min(s.maxHp, s.hp + 12 * dt);
+        s.shieldHp = Math.min(s.maxShield, s.shieldHp + 180 * dt);
+        s.hp = Math.min(s.maxHp, s.hp + 120 * dt);
         if (s.shieldHp >= s.maxShield && s.hp >= s.maxHp) {
           orderLaunch(s);
           setMsg(`${s.name} repaired & auto-launched.`);
@@ -1078,7 +1138,7 @@ function tickBattle(dt) {
             s.evadeDir.copy(tmpSide).multiplyScalar(Math.random() < 0.5 ? -1 : 1);
             s.evadeDir.y = rnd(-0.35, 0.45);
           }
-          desired.addScaledVector(s.evadeDir, 0.72).normalize();
+          desired.addScaledVector(s.evadeDir, s.stats.maneuver / 100).normalize(); // weaving
           s.rollAngle = THREE.MathUtils.lerp(s.rollAngle, s.evadeDir.x * 0.65, dt * 4);
         }
         if (s.hold) { // turn to face the target without leaving the post
@@ -1116,8 +1176,7 @@ function tickBattle(dt) {
 
     s.cool -= dt;
     if (s.target && s.target.alive && !s.target.docked && s.cool <= 0 && s.pos.distanceTo(s.target.pos) <= s.range) {
-      const dir = leadDir(s.pos, s.target, 28);
-      fireLaser(s.pos.clone().addScaledVector(dir, s.radius * 0.85), dir, s, s.dmg, false);
+      shootAt(s, s.pos, s.target, 28, s.dmg);
       s.cool = s.fireRate * rnd(0.85, 1.15);
     }
 
@@ -1131,8 +1190,7 @@ function tickBattle(dt) {
           tur.lookAt(battleRoot.localToWorld(foe.pos.clone()));
           const from = battleRoot.worldToLocal(tur.getWorldPosition(new V3()));
           if (s.turretCool <= 0 && i === Math.floor(Math.random() * s.turrets.length)) {
-            const dir = leadDir(from, foe, 32);
-            fireLaser(from.addScaledVector(dir, 0.5), dir, s, s.dmg * 0.85, true);
+            shootAt(s, from, foe, 32, s.dmg * 0.85, true);
             s.turretCool = 0.65;
           }
         }
@@ -1146,10 +1204,14 @@ function tickBattle(dt) {
   for (let i = lasers.length - 1; i >= 0; i--) {
     const l = lasers[i];
     l.life -= dt;
+    if (l.seek && l.seek.alive && !l.seek.docked) {
+      l.dir.lerp(tmpDir.copy(l.seek.pos).sub(l.pos).normalize(), Math.min(1, dt * 12)).normalize();
+      faceDir(l.mesh, l.dir);
+    }
     l.pos.addScaledVector(l.dir, l.speed * dt);
     let hit = false;
     for (const s of ships) {
-      if (!s.alive || s.docked || s.team === l.team) continue;
+      if (!s.alive || s.docked || s.team === l.team || s === l.miss) continue;
       if (l.pos.distanceTo(s.pos) <= s.radius) {
         hit = true;
         s.regenDelay = 4.0;
@@ -1162,6 +1224,7 @@ function tickBattle(dt) {
           explode(l.pos, 7, 0x38d6ff, 2.4);
           sfxShield(l.pos);
         }
+        if (l.crit) fx.twinkle(l.pos, 1.5, 0.3);
         if (rem > 0) {
           s.hp -= rem;
           explode(l.pos, 8, 0xff8844, 3.0);
@@ -1177,6 +1240,7 @@ function tickBattle(dt) {
           explode(s.pos, small(s) ? 26 : 70, 0xffaa33, small(s) ? 5.5 : 9);
           fx.boom(s.pos, s.radius * s.root.scale.x, !small(s));
           sfxBoom(s.pos, !small(s));
+          lost(s);
         }
         break;
       }
@@ -1187,8 +1251,8 @@ function tickBattle(dt) {
   if (!st.winner) {
     const base = ships.some((s) => s.alive && s.kind === 'station');
     const enemies = ships.filter((s) => s.alive && s.team === 'enemy').length;
-    if (enemies === 0) { st.winner = 'ally'; setMsg('Victory! Enemy fleet destroyed.'); endIn = 1.6; }
-    else if (!base) { st.winner = 'enemy'; setMsg('Defeat! Home Station destroyed. Restart to try again.'); endIn = 1.6; }
+    if (enemies === 0 && base) finishBattle('ally');
+    else if (!base) finishBattle('enemy');
   }
 }
 
@@ -1205,20 +1269,22 @@ function hudState() {
   const list = (team, sel) => ships.filter((s) => s.team === team)
     .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
     .map((s) => ({
-      id: s.id, name: STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''),
+      id: s.id, name: s.hero ? '★ ' + s.hero.name : STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''), hero: !!s.hero,
+      gone: s.alive ? '' : s.hero ? (state.recovering(s.hero) ? 'Back ' + mmss(state.recovering(s.hero)) : 'Ready') : 'Lost',
       shield: pct(s.shieldHp, s.maxShield), hull: pct(s.hp, s.maxHp),
       alive: s.alive, docked: s.docked, selected: s === sel,
     }));
   return {
     fleet: list('ally', st.selectedAlly),
     foes: list('enemy', st.selectedEnemy),
+    foeName: st.foe === 'pirate' ? 'Pirate fleet' : 'Brakk fleet',
     target: t && { best: bestAgainst(t.kind) },
     message: st.status,
     commands: [
       st.winner ? { id: 'restart', text: 'New Battle', bg: '#a8412a', fg: '#ffffff' }
         : { id: 'focus', text: 'Focus Target', bg: '#a8412a', fg: '#ffffff' },
       { id: 'all', text: 'All Attack' }, { id: 'dock', text: 'Dock' },
-      { id: 'launch', text: 'Launch All' }, { id: 'recenter', text: 'Recenter' },
+      { id: 'launch', text: 'Launch All' }, { id: 'base', text: 'Base' }, { id: 'recenter', text: 'Recenter' },
     ],
     options: [
       views('View', 'bridge', 'table'),
@@ -1230,12 +1296,30 @@ function hudState() {
     ],
   };
 }
-const hud = createHud({ scene, getState: hudState });
+// The Base screen: stores, heroes and every unit's stats. Same content on the page and in VR
+function baseState() {
+  const sv = state.get(), got = st.report ? st.report.loot : {}, ace = U.HEROES.magpie1, wait = state.recovering(ace);
+  const col = (name, kind, hero = null) => ({ name, hero: !!hero, stats: U.unitStats('remnant', kind, hero, sv.upgrades[kind]) });
+  return {
+    title: !st.report ? 'Last Orders Station' : st.report.won ? 'Victory: salvage aboard' : 'Defeat: a little salvage saved',
+    over: !!st.winner,
+    stores: Object.entries(R.RESOURCES).map(([id, r]) => ({
+      id, ...r, amount: Math.floor(sv.res[id]), got: got[id] || 0,
+      from: id === 'energy' ? `+${R.SOLAR.panels * R.SOLAR.perPanel} a minute, holds ${R.SOLAR.store}` : r.drop === 'brakk' ? 'From the Brakk' : r.drop === 'pirate' ? 'From pirates' : 'From both, rare',
+    })),
+    hero: `${ace.name}: ${wait ? 'recovering, back in ' + mmss(wait) : 'ready to fly'}`,
+    battles: `Battles won: ${sv.wins} of ${sv.battles}`,
+    units: [col(ace.name, 'fighter', ace), col('Fighter', 'fighter'), col('Corvette', 'corvette'), col('Mother-ship', 'mothership'), col('Station', 'station')],
+    rows: U.STAT_INFO,
+  };
+}
+const hud = createHud({ scene, getState: hudState, getBase: baseState });
 
 /* ---------- page UI, for players without a headset (drawing is in lib/page.js) ---------- */
 let paused = false, endIn = 0;
 const page = createPage({
   press: pressHud,
+  getBase: baseState,
   getState: () => {
     const s = hudState();
     s.paused = paused;
@@ -1260,12 +1344,13 @@ function newBattle() {
 }
 function tickPage(dt) { // the end card waits for the last explosion
   if (endIn <= 0 || (endIn -= dt) > 0) return;
-  if (!st.winner || renderer.xr.isPresenting) return;
+  if (!st.winner) return;
+  if (renderer.xr.isPresenting) return hud.setBase(true);
   const t = Math.round(st.time), left = ships.filter((s) => s.alive && s.team === 'ally' && s.kind !== 'station').length;
-  const time = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  const time = mmss(t), foe = st.foe === 'pirate' ? 'pirate' : 'Brakk';
   page.result(st.winner === 'ally', st.winner === 'ally'
-    ? `The enemy fleet is destroyed. Battle time ${time}, with ${left} of your 5 ships still flying.`
-    : `The Station fell after ${time}. Try sending the Corvette at enemy Fighters, and dock ships when their hull bar turns yellow.`);
+    ? `The ${foe} fleet is destroyed. Battle time ${time}, with ${left} of your 5 ships still flying. Salvage:`
+    : `The Station fell after ${time}. Try sending the Corvette at enemy Fighters, and dock ships when their hull bar turns yellow.${Object.keys(st.report.loot).length ? ' Magpie Squadron still got away with:' : ''}`);
 }
 function nextEnemy() {
   const foes = ships.filter((s) => s.alive && s.team === 'enemy');
@@ -1280,6 +1365,7 @@ applyOpt();
 const HUD_ACTIONS = {
   focus: focusTargetOnAll, all: allAttack, dock: dockSelected, launch: launchAll, recenter: recenterBattle,
   options: () => hud.setOpen(!hud.open),
+  base: () => hud.setBase(!hud.base),
   restart: () => { hud.setOpen(false); startBattle(); },
   exit: () => { const s = renderer.xr.getSession(); if (s) s.end(); },
 };
@@ -1362,13 +1448,14 @@ renderer.setAnimationLoop((now, frame) => {
       // Entering VR: wait for the head pose, then start a fresh battle in front of the player
       if (--placeIn === 0) { if (fresh) placeView(false); else { fresh = true; startBattle(); } }
     } else if (view === 'hangar') hangar.update(dt);
-    else if (frame || !(paused || page.shown === 'help')) { tickBattle(dt); tickRide(dt); tickSparks(dt); }
+    else if (frame ? !hud.base || st.winner : !(paused || page.shown === 'help' || (page.shown === 'base' && !st.winner))) { tickBattle(dt); tickRide(dt); tickSparks(dt); }
     else for (const s of ships) { // paused: the camera and new orders still work
       if (s.alive) { s.bars.group.lookAt(camera.position); drawOrder(s); if (s === ride) s.orderLine.visible = false; }
     }
     updateListener();
 
     if (frame) {
+      tickPage(dt);
       hud.update(camera);
       let hv = null;
       for (const inp of inputs) {
@@ -1394,10 +1481,11 @@ const BUTTONS = {
   bVR: startVR, bAll: allAttack, bFocus: focusTargetOnAll, bDock: dockSelected, bLaunch: launchAll,
   bCenter: recenterBattle, bView: nextView, bSound: () => setOpt('sound', !opt.sound), bPause: () => setPaused(!paused),
   bReset: newBattle, bHelp: () => page.open('help'), bGo: closeHelp, bAgain: newBattle, bLook: () => page.open(null),
+  bBase: () => page.open('base'), bEndBase: () => page.open('base'), bBaseClose: () => page.open(null), bBaseNew: newBattle,
 };
 for (const [id, fn] of Object.entries(BUTTONS)) $(id).onclick = () => { audioInit(); fn(); page.refresh(); };
 
-const KEYS = { a: 'bAll', f: 'bFocus', d: 'bDock', l: 'bLaunch', c: 'bCenter', v: 'bView', m: 'bSound', h: 'bHelp', ' ': 'bPause' };
+const KEYS = { a: 'bAll', f: 'bFocus', d: 'bDock', l: 'bLaunch', c: 'bCenter', v: 'bView', m: 'bSound', h: 'bHelp', b: 'bBase', ' ': 'bPause' };
 addEventListener('keydown', (e) => {
   if (renderer.xr.isPresenting || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (page.shown) { // a card is open: Escape closes it, and Tab, Enter and Space work its buttons

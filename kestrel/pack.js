@@ -3,6 +3,7 @@
 // number of Kestrels share one geometry. lite: the fleet version, without small details, lettering or glass.
 //   const k = packKestrel({ lite: true });  k.set(m, aim)   m: 0 jet, 1 WADDLE, 2 Brawler, aim: 0 to 1
 // k.root is in metres, forward -z, centred on the machine. k.glow holds both foot nozzle positions.
+// livery: { blue, red } repaints the blue and red panels, for heroes. The shape is still shared.
 //   const k = packKestrel({ own: true });   a machine with a master of its own, for a game that moves the parts itself (gold-enigma):
 //   pose with k.K.set(), change anything in k.K.nodes or k.K.arm, then k.sync(). Its origin stays the pilot's eye. No glass or lettering.
 import * as THREE from 'three';
@@ -79,12 +80,26 @@ function master(lite, own) {
   return M;
 }
 
-export function packKestrel({ lite = false, own = false } = {}) {
-  const M = master(lite, own), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+// The same shape with other colours: only the colour buffer is new
+function repaint(M, { blue, red }) {
+  const id = blue + ',' + red, L = M.liveries ||= {};
+  if (L[id]) return L[id];
+  const g = new THREE.BufferGeometry(), c = M.geometry.attributes.color.clone(), B = new THREE.Color(blue), R = new THREE.Color(red);
+  for (const [k, a] of Object.entries(M.geometry.attributes)) g.setAttribute(k, k === 'color' ? c : a);
+  g.setIndex(M.geometry.index);
+  for (let i = 0; i < c.count; i++) {
+    const r = c.getX(i), n = c.getY(i), b = c.getZ(i);
+    if (b > 0.05 && b > 2 * n && b > 2 * r) c.setXYZ(i, B.r, B.g, B.b); else if (r > 0.2 && r > 4 * n) c.setXYZ(i, R.r, R.g, R.b);
+  }
+  return (L[id] = g);
+}
+
+export function packKestrel({ lite = false, own = false, livery = null } = {}) {
+  const M = master(lite, own), shape = livery ? repaint(M, livery) : M.geometry, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const bones = M.parts.map(() => new THREE.Bone()), sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
   sk.computeBoneTexture(); sk.update = () => {};   // set() writes the part positions itself, only when the pose changes
   const ident = new THREE.Matrix4();
-  for (const m of [M.ink, paint]) { const s = new THREE.SkinnedMesh(M.geometry, m); s.bindMode = 'detached'; s.bind(sk, ident); s.boundingSphere = new THREE.Sphere(new V(0, -1, 1), 11); s.userData.shared = true; body.add(s); }
+  for (const m of [M.ink, paint]) { const s = new THREE.SkinnedMesh(shape, m); s.bindMode = 'detached'; s.bind(sk, ident); s.boundingSphere = new THREE.Sphere(new V(0, -1, 1), 11); s.userData.shared = true; body.add(s); }
   const extras = M.extras.map((o) => { const e = new THREE.Mesh(o.geometry, o.material); e.matrixAutoUpdate = false; e.renderOrder = 3; e.frustumCulled = false; e.userData.shared = true; body.add(e); return e; });
   const glow = [new V(), new V()], zero = new THREE.Matrix4().multiplyScalar(0), a = new V(), b = new V();
   let was = '';
