@@ -1194,16 +1194,17 @@ function hudState() {
   const pair = (label, key, on, off, val) => ({ label, opts: [
     { id: `set:${key}:1`, text: on, on: val }, { id: `set:${key}:0`, text: off, on: !val }] });
   const views = (label, ...names) => ({ label, opts: names.map((n) => ({ id: 'view:' + n, text: VIEW_NAMES[n], on: view === n })) });
+  const list = (team, sel) => ships.filter((s) => s.team === team)
+    .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
+    .map((s) => ({
+      id: s.id, name: STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''),
+      shield: pct(s.shieldHp, s.maxShield), hull: pct(s.hp, s.maxHp),
+      alive: s.alive, docked: s.docked, selected: s === sel,
+    }));
   return {
-    fleet: ships.filter((s) => s.team === 'ally')
-      .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
-      .map((s) => ({
-        id: s.id, name: STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''),
-        shield: pct(s.shieldHp, s.maxShield), hull: pct(s.hp, s.maxHp),
-        alive: s.alive, docked: s.docked, selected: s === st.selectedAlly,
-      })),
-    target: t && { name: t.name, shield: pct(t.shieldHp, t.maxShield), hull: pct(t.hp, t.maxHp), best: bestAgainst(t.kind) },
-    enemies: ships.filter((s) => s.alive && s.team === 'enemy').length,
+    fleet: list('ally', st.selectedAlly),
+    foes: list('enemy', st.selectedEnemy),
+    target: t && { best: bestAgainst(t.kind) },
     message: st.status,
     commands: [
       st.winner ? { id: 'restart', text: 'New Battle', bg: '#a8412a', fg: '#ffffff' }
@@ -1215,7 +1216,7 @@ function hudState() {
       views('View', 'bridge', 'table'),
       views('Stand on', 'station', 'mothership'),
       views('Your Kestrel', 'hangar'),
-      pair('HUD', 'follow', 'Follows me', 'Pinned', opt.follow),
+      pair('HUD', 'follow', 'Fixed to head', 'Pinned', opt.follow),
       pair('HUD size', 'normal', 'Normal', 'Large', !opt.large),
       pair('Sound', 'sound', 'On', 'Off', opt.sound),
     ],
@@ -1230,12 +1231,6 @@ const page = createPage({
   getState: () => {
     const s = hudState();
     s.paused = paused;
-    s.foes = ships.filter((x) => x.team === 'enemy')
-      .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
-      .map((x) => ({
-        id: x.id, name: STATS[x.kind].label + (x.kind === 'fighter' ? ' ' + x.slotIndex : ''),
-        shield: pct(x.shieldHp, x.maxShield), hull: pct(x.hp, x.maxHp), alive: x.alive, selected: x === st.selectedEnemy,
-      }));
     return s;
   },
 });
@@ -1354,6 +1349,7 @@ renderer.setAnimationLoop((now, frame) => {
   try {
     const dt = Math.min(0.05, clock.getDelta());
     scenery.update(dt);
+    if (frame) renderer.xr.updateCamera(camera); // three.js would only do this at render, leaving the HUD a frame behind the head
     if (frame && placeIn > 0) {
       // Entering VR: wait for the head pose, then start a fresh battle in front of the player
       if (--placeIn === 0) { if (fresh) placeView(false); else { fresh = true; startBattle(); } }
@@ -1365,7 +1361,7 @@ renderer.setAnimationLoop((now, frame) => {
     updateListener();
 
     if (frame) {
-      hud.update(dt, camera);
+      hud.update(camera);
       let hv = null;
       for (const inp of inputs) {
         inp.line.visible = !!inp.src;
