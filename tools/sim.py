@@ -3,13 +3,14 @@
 
 Setup (once):  npm install --prefix /tmp/oblivion-sim three@0.170.0
                pip install playwright   (plus a Chromium: playwright install chromium)
-Run:           python3 tools/sim.py [battles per approach, default 120] [brakk|pirate] [hero|nohero] [wins] [tech] [tactics] [fleet]
+Run:           python3 tools/sim.py [battles per approach, default 120] [raid, or brakk|pirate and a tier: brakk:light, pirate:heavy ...] [hero|nohero] [wins] [tech] [tactics] [fleet]
                wins: battles won so far, which makes the enemy tougher (default 0)
                tech: your levels: one number for every stat (default 0), or JSON like {"fighter":{"shield":2}}
                tactics: formation,stance,height for your whole fleet (default loose,steady,level)
                fleet: Kestrels,Corvettes you own (default 3,1)
+               AWAY=1 in the environment: Last Orders alone, with the fleet out
 
-It injects a hook at the final startBattle() call in index.html and stops the
+It injects a hook at the final `if (storySeen)` line of index.html and stops the
 draw loop. If those lines change, update HOOK / page_source below.
 Battles run in small batches on fresh pages because Restart leaks memory.
 """
@@ -19,12 +20,12 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = os.environ.get('THREE_DIR', '/tmp/oblivion-sim/node_modules/three')
 BATCH, CAP, DT = 10, 900, 1 / 36   # battles per page, seconds cap, timestep
-HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll,orderAttack,orderDock};\nstartBattle();'
+HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll,orderAttack,orderDock,C};'
 
-SIM = """async([mode,n,cap,dt,foeName,hero,wins,tech,tac,fleet])=>{const {ships,st}=T,out=[];
+SIM = """async([mode,n,cap,dt,foeName,hero,wins,tech,tac,fleet])=>{const AWAY=%d;const {ships,st}=T,out=[];
 const foe=(k)=>ships.find(s=>s.alive&&s.team==='enemy'&&(!k||s.kind===k));
 const focus=(e)=>{if(e){st.selectedEnemy=e;T.focusTargetOnAll()}};
-for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle({foe:foeName,hero,wins,tech,fleet});for(const a of ships)if(a.team==='ally')[a.form,a.stance,a.height]=tac;
+for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));const [foeKind,tier]=foeName.split(':');T.startBattle({mission:foeKind==='raid'?T.C.raidMission():{kind:'assist',foe:foeKind,fleet:T.C.TIERS[tier||'heavy'].fleet,tier:tier||'heavy',colony:'halfway'},hero,wins,tech,fleet,hull:1});if(AWAY)for(const a of ships)if(a.team==='ally'&&a.kind!=='station'){a.alive=false;a.root.visible=false}for(const a of ships)if(a.team==='ally')[a.form,a.stance,a.height]=tac;
 
  if(mode==='focus mothership once')focus(foe('mothership'));
  let t=0,i=0;while(!st.winner&&t<cap){T.tickBattle(dt);t+=dt;
@@ -34,18 +35,18 @@ for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));T.startBattle({foe:f
    if(a.kind!=='mothership'&&a.hp<a.maxHp*.45){T.orderDock(a);continue}
    const want={fighter:['fighter','mothership','corvette'],corvette:['fighter','corvette','mothership'],mothership:['corvette','mothership','fighter']}[a.kind];
    T.orderAttack(a,want.map(foe).find(Boolean));}}
- out.push([st.winner||'unfinished',t,ships.filter(s=>!s.alive&&s.team==='ally'&&(s.kind==='fighter'||s.kind==='corvette')).length]);
+ out.push([(st.winner==='enemy'&&st.report.why)||st.winner||'unfinished',t,ships.filter(s=>!s.alive&&s.team==='ally'&&(s.kind==='fighter'||s.kind==='corvette')).length]);
  for(const s of ships)for(const k in s.hitOn||{}){const h=(window.H=window.H||{ally:{},enemy:{}})[s.team];h[k]=(h[k]||0)+s.hitOn[k]}
  for(const s of ships)if(s.shots){const c=(window.C=window.C||{})[(s.hero?'hero':s.team+' '+s.kind)]||=[0,0];c[0]+=s.shots;c[1]+=s.hits||0;}}
-return out}"""
+return out}""".replace('%d', os.environ.get('AWAY', '0'))
 
 def page_source():
     s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     loop = 'renderer.setAnimationLoop((now'
-    i = s.rfind('startBattle();')
+    i = s.rfind('if (storySeen) begin(); else playStory();')
     if i < 0 or loop not in s:
         sys.exit('index.html changed: update the hook in tools/sim.py')
-    s = s[:i] + HOOK + s[i + len('startBattle();'):]
+    s = s[:i] + HOOK + s[i + len('if (storySeen) begin(); else playStory();'):]
     return s.replace(loop, 'window.LOOP=((now').encode()
 
 def serve(route):
@@ -87,7 +88,7 @@ def main():
             lost = sum(r[2] for r in res) / len(res)
             med = sorted(r[1] for r in res)[len(res) // 2]
             pct = lambda k: f'{100 * c[k] / len(res):.0f}%'
-            print(f"{mode:27} win {pct('ally'):>4}  loss {pct('enemy'):>4}  unfinished {pct('unfinished'):>4}  median {med:.0f}s  ships lost {lost:.1f}", flush=True)
+            print(f"{mode:27} win {pct('ally'):>4}  forfeit {pct('forfeit'):>4}  station lost {pct('station'):>4}  unfinished {pct('unfinished'):>4}  median {med:.0f}s  ships lost {lost:.1f}", flush=True)
         b.close()
 
 if __name__ == '__main__':

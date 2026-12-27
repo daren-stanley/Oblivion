@@ -14,7 +14,7 @@ We borrow principles only. No Homeworld names, ship designs, music or story.
 | 5 | **Position beats numbers** | Does hitting the rear or side do more than hitting the front? | **Built 27 Dec 2026.** Weak sterns, strong noses |
 | 6 | **Your fleet carries over** | Do you wince when a ship dies, because it is gone next time? | **Built 27 Dec 2026.** Lost Kestrels and Corvettes must be rebuilt; the pilot recovers |
 | 7 | **You can steal ships** | Can a clever player turn the enemy's best ship into their own? | **Missing.** We salvage materials, not ships |
-| 8 | **Story happens in play** | Does the plot arrive by radio while you are busy? | **Missing.** See `STORY.md` |
+| 8 | **Story happens in play** | Does the plot arrive by radio while you are busy? | **Built 27 Dec 2026.** Opening story and radio lines, as text. No voices yet |
 | 9 | **Worth watching** | Would you zoom in on one ship just to watch? | **Good.** Kestrels change shape, station and Mothership views |
 | 10 | **Mood and restraint** | Quiet, music and calm voices, so the loud moments land? | **Weak.** Good effects, but no music and no voices |
 

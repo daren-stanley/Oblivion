@@ -9,7 +9,7 @@
 ## 1. High-Level Vision & Setting
 **Oblivion** is a real-time, deep-space tactical VR game built around a **raid → harvest → expand → jump → defend** loop.
 
-* **Home Sector:** Your bare-bones space station orbits a scarred, war-ravaged **Earth** with magma fractures, thick ash bands, an orbital debris belt, the **Moon**, and a distant **Sun**.
+* **Home Sector:** Your bare-bones space station, one of a handful that survive, orbits a scarred, war-ravaged **Earth** with magma fractures, thick ash bands, an orbital debris belt, the **Moon**, and a distant **Sun**.
 * **Visual Style:** Classic 1980s transforming-mecha anime, evolving into a modern-era look as your technology advances (see **Art Direction** below). Still low-poly, baked and built for Quest 3S draw-call budgets.
 
 ### Art Direction: 80s Mecha Anime, Our Own Universe
@@ -37,7 +37,7 @@ Fleets can be mixed: a veteran Mk I flying beside a Mk III should look like two 
 | :--- | :--- | :--- |
 | Player faction | **Earth Orbital Remnant** | Underfunded and overconfident |
 | Mothership | **EOS *Reluctant*** | A freighter hull with far too many guns bolted on |
-| Home station | **Last Orders Station** | Earth's last outpost, and its last bar |
+| Home station | **Last Orders Station** | One of the last bases in orbit, and the last bar |
 | Player wing | **Magpie Squadron** | Steals everything that isn't welded down; fits the raid-and-loot loop |
 | Fighter Mk I / II / III | **Kestrel / Shrike / Wraith** | One family, three eras |
 | Hover mode | **WADDLE** (Wing And Drop-Down Leg Evasion) | Official acronym; pilots hate it |
@@ -56,7 +56,8 @@ Fleets can be mixed: a veteran Mk I flying beside a Mk III should look like two 
    * **Elements** — for building: Crabonite (shields) and Kaboomite (weapons) from the Brakk; Stubbornium (hulls, station) and Zoomium (engines) from pirates
    * **Precious metals** — for chips and technology: Iridium from the Brakk, Gold from pirates, Platinum rarely from both
 4. **Build & Upgrade:** Return home to expand your station on snap-point hardpoints, repair/launch fleets, level up surviving units, and unlock better ship/mecha chassis.
-5. **Base Under Attack / Retreat:** Enemy raiders can threaten your home station even while you are mid-raid in another sector. An alert on your wrist HUD lets you **Retreat via Warp Gate** back to Earth orbit.
+5. **Calls for help. Built (27 Dec 2026):** other colonies in Earth orbit ask for aid. The Mothership takes the Kestrels aboard and jumps to them with her Hyperdrive.
+6. **Base Under Attack / Retreat (built for calls for help):** Enemy raiders can threaten your home station even while you are mid-raid in another sector. An alert on your wrist HUD lets you **Retreat via Warp Gate** back to Earth orbit.
 
 ---
 

@@ -89,6 +89,7 @@ Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
 - `lib/units.js`: every unit's stats and the heroes; `lib/state.js`: the save, resources and salvage tables
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions
+- `lib/colonies.js`: colonies, attack sizes, Hyperdrive, repairs, raids on your station; `lib/story.js`: every line of story and radio
 - `lib/scenery.js`: Earth, Moon, Sun, debris
 - `lib/tactics.js`: formations, heights and which side a shot hits
 - `tools/sim.py`: headless battle balance simulator (setup in its header); `tools/campaign.py`: whole campaigns, to check nobody gets stuck
@@ -230,13 +231,40 @@ Wins with the "counters and dock" bot after 15 wins and no upgrades, hero flying
 A fresh fleet with no tactics is close to before: do nothing 44% / 51%, fighters one by one 72% / 58%, counters and dock 100% (100 battles, Brakk / pirates).
 Campaign of 20 battles: a good player wins all 20 with about 44 upgrades (48 before rebuilding cost anything); a fair one about 11 of 20; from 15 wins with nothing left, a good one is back to full strength in about 3 battles.
 
+## Calls for help, easy home raids and the story (27 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
+His brief: attacks on Earth are always light, with **one attacker fewer than defenders**: easy with the fleet home, lost without it. **When the Mothership's hull reaches 1 the
+battle is forfeited**: salvage lost, survivors limp home, Mothership at minimum hull. The first upgrade, as a tutorial, is a **Hyperdrive**; then colonies in Earth orbit call for help, the
+Kestrels dock inside the Mothership and jump there, and a saved colony may give extra. Your own base can only be raided after 2 assists, and rarely. Claude chose everything else here.
+- **This replaces older notes above:** a defeat no longer keeps 25% or gives hull metal from wrecks, fleets no longer alternate, and `nextFoe` and `LOSER_SHARE` are gone.
+- Flow: story (first visit) > first raid > `goHome()` (peace: `st.peace`, Base screen open) > Fit > `sendAid` > `jump` > `startBattle({ mission, arrive })` > end card > `goOn`. `begin()` decides where a visit starts.
+  Missions come from `raidMission` and `aidMission`; Restart replays `st.mission`. Until the Hyperdrive is fitted, "Stand watch" gives another raid and the tech tree is locked.
+- Home raid: 3 fighters and a Corvette, no Mothership. Calls: three at a time, `TIERS` light, fair, heavy, severe, opening after 0, 1, 3 and 10 saved colonies.
+- **Safety net:** each defeat (`rough`, 0 to 2) makes the lightest call smaller. Without it, `tools/campaign.py` found players who could never recover.
+- Mothership hull after a forfeit mends free in 4 minutes, or at once for up to 60 Energy; she can't jump under 25%. After any other battle she is whole again.
+- Raid while out (`HOME_RAID`): 15% per assist, alarm 20 to 45 s in, 75 s to react. Jump home (colony abandoned; damage and salvage come along), or win first and jump after. Too late: a quarter of all stores gone.
+- The Corvette comes along on a jump. The same battle can be restarted for free, as before.
+- Three colony shapes in `lib/ships.js` (farm, yard, ring). Radio: `say(key)`, text only; lines marked `once` are saved as heard. The story can be replayed from Help or VR Options.
+- "Start a new game" is on the page's Base card only (asks twice).
+- Tested on the page (desktop, phone), with an old save, and by trigger in an emulated Quest 3 from story to repair: 268 draws and 118k triangles for both eyes in the first battle.
+
+Wins, hero flying, 40 battles each (home raid at 0 wins: 20), Brakk / pirates, `python3 tools/sim.py 40 brakk:fair`:
+
+| Approach | First battle before | Home raid now | Light | Fair (2 wins) | Heavy | Severe (12 wins, some upgrades) |
+|---|---|---|---|---|---|---|
+| Do nothing | 44% | 95% | 98 / 98% | 52 / 50% | 38 / 48% | 0 / 0% |
+| Focus mothership once | - | 95% | 100 / 95% | 40 / 42% | 2 / 0% | 0 / 0% |
+| Focus fighters one by one | 72% | 100% | 100 / 100% | 100 / 95% | 58 / 65% | 5 / 0% |
+| Use counters and dock | 100% | 100% | 100 / 100% | 100 / 100% | 100 / 98% | 82 / 55% |
+
+Last Orders alone against a home raid: lost 20 of 20, after about 86 s. Corvettes decide the difficulty: a Mothership and 3 fighters without one lose to a player who does nothing.
+Campaign of 20 battles: good player 16 to 19 wins and about 38 upgrades, fair 14 to 15 and about 19, poor 14 to 16 and about 13. Nobody gets stuck, also from a broke save.
+
 ## Homeworld benchmark and opening story (27 Dec 2026)
-His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: ten criteria. 1, 3, 5 and 6 are built; 7 (capturing ships), 8 (story by radio) and 10 (music, voices) are not.
-`docs/STORY.md`: he rewrote the closing line ("Humanity faces Oblivion..."). The rest has had no comment; ask before building it into the game.
+His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: ten criteria. 1, 3, 5, 6 and 8 (story by radio, as text) are built; 7 (capturing ships) and 10 (music, voices) are not.
+`docs/STORY.md`: approved with his two changes and built, see above.
 
 ## Next steps
-0. Ask Daren: may the opening be built as it now stands (questions at the end of `docs/STORY.md`)?
-1. His headset verdict on groups, formations, stances, heights, the Fleet tab, and the earlier Mk I restyle, heroes and tech tree. His friend's on browser play.
+1. His headset verdict on the story, the jump, calls for help and the raid alarm; then groups, formations, stances, heights, the Fleet tab, and the earlier Mk I restyle, heroes and tech tree. His friend's on browser play.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
 4. Station modules on the four docks, bought on the Base screen. Decide with Daren first: which modules, what each does, and prices
@@ -244,6 +272,6 @@ His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: t
 5. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button (VR and page); re-run `tools/sim.py`. Then step 5, the Spaghetti Salvo.
    The Brakk fighters' claw-out assault form is still to do.
 6. Command depth, part two: the enemy uses formations and heights too; VR sets an exact height by raising the hand; more than three Kestrels flying (measure frame rate first).
-7. Trimmed Phase 2 (raid sector, retreat alert).
+7. Trimmed Phase 2 (raid sector; the retreat alert exists now, see Calls for help).
 
 Later, not urgent: a richer star field (he finds this one too simple and boring).

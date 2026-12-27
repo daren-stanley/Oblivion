@@ -48,7 +48,20 @@
   #bar .focus { background: #8c3b2b; }
   #bar .center { background: #3b4f75; }
   #bar .on { background: #ffbb33; color: #1c1200; }
-  #paused { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); padding: 7px 14px; border-radius: 7px; background: #ffbb33; color: #1c1200; font: 700 14px system-ui, sans-serif; z-index: 2; pointer-events: none; white-space: nowrap; }
+  #notices { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); width: min(540px, calc(100vw - 460px)); display: grid; gap: 8px; justify-items: center; z-index: 2; pointer-events: none; }
+  #radio { margin: 0; padding: 7px 13px; border-radius: 7px; background: rgba(3,22,13,.88); border: 1px solid #3a9a66; font-size: 14px; line-height: 1.35; }
+  #radio b { color: #86f7ac; margin-right: 6px; }
+  #alert { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 9px; background: #7a1d12; font: 700 14px/1.3 system-ui, sans-serif; pointer-events: auto; }
+  #alert button { padding: 11px 14px; border-radius: 7px; background: #ffbb33; color: #1c1200; white-space: nowrap; }
+  #story { position: fixed; inset: auto 0 0; padding: 90px 24px calc(28px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(2,5,12,.92) 45%); display: grid; justify-items: center; gap: 20px; z-index: 8; pointer-events: none; }
+  #story p { margin: 0; max-width: 620px; min-height: 4.4em; font: 600 21px/1.45 "Saira Semi Condensed", system-ui, sans-serif; text-align: center; text-wrap: balance; }
+  #story p.new { animation: hear .7s ease-out; }
+  @keyframes hear { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #story p.new { animation: none; } }
+  #story .xr { background: #1e73b8 !important; }
+  #story button { padding: 12px 20px; border-radius: 9px; background: #0e3f29; pointer-events: auto; }
+  body.story .side, body.story #bar, body.story #msg, body.story #notices, body.quiet #hostiles, body.quiet .fight { display: none !important; }
+  #paused { padding: 7px 14px; border-radius: 7px; background: #ffbb33; color: #1c1200; font: 700 14px system-ui, sans-serif; white-space: nowrap; }
   #tip { position: fixed; left: 0; top: 0; padding: 4px 9px; border-radius: 5px; background: rgba(4,10,20,.9); font: 600 13px system-ui, sans-serif; pointer-events: none; z-index: 4; white-space: nowrap; }
   .modal { position: fixed; inset: 0; display: flex; padding: 16px; box-sizing: border-box; overflow: auto; background: rgba(2,5,12,.6); z-index: 20; }
   .card { margin: auto; width: 100%; max-width: 520px; box-sizing: border-box; padding: 22px 24px; border-radius: 12px; background: #0a1626; border: 1px solid #2f7fa6; font-size: 15px; line-height: 1.45; }
@@ -82,6 +95,10 @@
   .tech small { display: block; color: #a9bdd4; font-size: 12px; } .tech .no { color: #ff9a80; }
   .tech button { min-width: 84px; min-height: 44px; border-radius: 7px; background: #1f7a4c; }
   .tech button:disabled { background: #12243a; color: #a9bdd4; cursor: default; }
+  .call { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 9px 11px; margin: 6px 0; border-radius: 7px; background: #12243a; font-size: 13px; line-height: 1.4; }
+  .call strong { font-size: 15px; } .call small { display: block; color: #a9bdd4; font-size: 12.5px; } .call .foe { color: #ffc56b; } .call .no { color: #ff9a80; }
+  .call button { min-width: 92px; min-height: 48px; border-radius: 7px; background: #1f7a4c; } .call button:disabled { background: #0a1626; color: #a9bdd4; cursor: default; }
+  .guide { padding: 10px 13px; border-radius: 7px; background: #06251a; border: 1px solid #3a9a66; } .guide b { color: #86f7ac; }
   .win { color: #6ff0a4; } .lose { color: #ff8a70; }
   @media (hover: none) { .keys { display: none; } }
   /* Narrow or short screens: fleets become compact grids and leave the middle for the battle */
@@ -93,7 +110,7 @@
     .side h2 { display: none; }
     .rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
     .row { padding: 7px 6px; font-size: 12px; min-height: 40px; }
-    #foes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    #foes { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
     .row:disabled .bars { display: none; }
     .row:disabled .tag { grid-column: 1 / -1; }
     #foes .row { font-size: 11px; padding: 7px 4px; }
@@ -109,7 +126,10 @@
     .stores { grid-template-columns: 1fr 1fr; }
     #bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
     #bar button { padding: 0 2px; height: 40px; font-size: 12px; }
-    #paused { top: 172px; }
+    #notices { top: 176px; width: calc(100vw - 20px); }
+    #radio { font-size: 13px; }
+    #story p { font-size: 18px; }
+    body.quiet #notices { top: 72px; }
   }
   @media (max-height: 500px) and (min-width: 761px) {
     .side { width: 156px; padding: 4px; top: 6px; }
@@ -120,7 +140,8 @@
     #bar button { padding: 9px; font-size: 12px; }
     #bar .brk { display: none; }
     #bar .tac { display: block; min-width: 0; } #bar .tac small { display: none; }
-    #paused { top: 70px; }
+    #notices { top: 66px; width: calc(100vw - 350px); }
+    #story p { min-height: 3em; }
   }
 </style>
 <script type="importmap">
@@ -131,33 +152,38 @@
 <body>
 <div id="hud"><h1>OBLI<span>VION</span></h1><p id="msg" aria-live="polite">Loading tactical grid…</p></div>
 <div id="err"></div>
-<div id="paused" hidden>Paused: you can still give orders</div>
+<div id="notices">
+  <div id="paused" hidden>Paused: you can still give orders</div>
+  <div id="alert" role="alert" hidden><span></span><button id="bHome">Jump home</button></div>
+  <p id="radio" aria-live="polite" hidden><b></b><span></span></p>
+</div>
+<div id="story" hidden><p aria-live="polite"></p><div><button id="bStoryVR" class="xr" hidden>Watch in VR</button> <button id="bSkip">Skip story</button></div></div>
 <div id="tip" hidden></div>
 <div id="allies" class="side"><h2>Your fleet</h2><div id="fleet" class="rows"></div></div>
 <div id="hostiles" class="side"><h2 id="foeName">Enemy fleet</h2><div id="foes" class="rows"></div><p id="soft"></p><p id="best"></p></div>
 <div id="bar">
-  <button id="bKes" class="pick" title="Select every Kestrel. Shortcut: G">Kestrels</button>
-  <button id="bEvery" class="pick" title="Select every ship. Shortcut: X">All ships</button>
-  <button id="bForm" class="tac" title="Shortcut: Q"><small>Formation</small><span></span></button>
-  <button id="bStance" class="tac" title="Shortcut: W"><small>Stance</small><span></span></button>
-  <button id="bHeight" class="tac" title="Shortcut: E"><small>Height</small><span></span></button>
+  <button id="bKes" class="fight pick" title="Select every Kestrel. Shortcut: G">Kestrels</button>
+  <button id="bEvery" class="fight pick" title="Select every ship. Shortcut: X">All ships</button>
+  <button id="bForm" class="fight tac" title="Shortcut: Q"><small>Formation</small><span></span></button>
+  <button id="bStance" class="fight tac" title="Shortcut: W"><small>Stance</small><span></span></button>
+  <button id="bHeight" class="fight tac" title="Shortcut: E"><small>Height</small><span></span></button>
   <i class="brk"></i>
-  <button id="bAll" title="Shortcut: A">All Attack</button>
-  <button id="bFocus" class="focus" title="Shortcut: F">Focus Target</button>
-  <button id="bDock" class="dock" title="Shortcut: D">Dock</button>
-  <button id="bLaunch" class="launch" title="Shortcut: L">Launch All</button>
+  <button id="bAll" class="fight" title="Shortcut: A">All Attack</button>
+  <button id="bFocus" class="fight focus" title="Shortcut: F">Focus Target</button>
+  <button id="bDock" class="fight dock" title="Shortcut: D">Dock</button>
+  <button id="bLaunch" class="fight launch" title="Shortcut: L">Launch All</button>
   <button id="bBase" title="Shortcut: B">Base</button>
-  <button id="bPause" title="Shortcut: Space">Pause</button>
+  <button id="bPause" class="fight" title="Shortcut: Space">Pause</button>
   <button id="bCenter" class="center" title="Shortcut: C">Recenter</button>
   <button id="bView" class="center" title="Shortcut: V">View</button>
   <button id="bSound" class="center" title="Shortcut: M">Sound: On</button>
-  <button id="bReset">Restart</button>
+  <button id="bReset" class="fight">Restart</button>
   <button id="bHelp" title="Shortcut: H">Help</button>
   <button id="bVR" class="xr" hidden>Enter VR</button>
 </div>
 <div id="help" class="modal" role="dialog" aria-modal="true" aria-label="How to play" hidden><div class="card">
   <h2>Defend the Station</h2>
-  <p>Destroy the enemy fleet before it destroys your Station. Your ships fight on their own, but they lose without good orders.</p>
+  <p>Destroy the enemy fleet before it destroys the station. Your ships fight on their own, but they do better with good orders. <b>Watch your Mothership:</b> if her hull runs out, the battle is forfeited, its salvage is lost and everyone limps home.</p>
   <ol>
     <li><b>Pick your ships</b>, in space or in the fleet list. Pick as many as you like, or press <b>Kestrels</b> or <b>All ships</b>.</li>
     <li><b>Pick an enemy</b> to attack it, empty space to move there together, or your Station to repair.</li>
@@ -169,21 +195,23 @@
   <h3>Who beats whom</h3>
   <p>Kestrels beat the Mothership, Corvettes beat fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
   <h3>Heroes and salvage</h3>
-  <p><b>★ Magpie One</b> is a hero pilot who makes the Kestrel they fly better at everything. If they are shot down, they need 5 minutes to recover. <b>Lost Kestrels and Corvettes stay lost</b> until you build new ones under <b>Base</b>. Beaten enemies leave salvage, and Brakk and pirates carry different kinds. It also pays for upgrades to each ship type. The enemy gets a little tougher with every battle you win.</p>
+  <p><b>★ Magpie One</b> is a hero pilot who makes the Kestrel she flies better at everything. If she is shot down, she needs 5 minutes to recover. <b>Lost Kestrels and Corvettes stay lost</b> until you build new ones under <b>Base</b>. Beaten enemies leave salvage, and Brakk and pirates carry different kinds. It also pays for upgrades to each ship type. The enemy gets a little tougher with every battle you win.</p>
+  <h3>Calls for help</h3>
+  <p>Other colonies are still up here. Fit the <b>Hyperdrive</b> under <b>Base</b>, then answer a call: your ships go aboard the Mothership and she jumps to them. Saved colonies often send thanks. Once the Brakk know you go out, they may raid Last Orders while you are away: they come with a light force, easy to beat if you jump home, but the station can't hold alone.</p>
   <h3>Camera</h3>
   <p>Drag to turn, scroll or pinch to zoom. <b>View</b> changes where you watch from, including standing on your own ships, and the Hangar with a life-size Kestrel.</p>
   <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>G</kbd> Kestrels, <kbd>X</kbd> all ships, <kbd>Q</kbd> formation, <kbd>W</kbd> stance, <kbd>E</kbd> height, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>B</kbd> base, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
-  <button id="bGo" class="go">Start battle</button>
+  <button id="bGo" class="go">Start battle</button><button id="bStory" class="go alt">Play the story</button>
 </div></div>
 <div id="end" class="modal" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden><div class="card">
   <h2 id="endTitle"></h2><p id="endText"></p>
   <div id="endLoot" class="stores"></div>
-  <button id="bAgain" class="go">New battle</button><button id="bEndBase" class="go alt">Base</button><button id="bLook" class="go alt">Look around</button>
+  <button id="bAgain" class="go">Go home</button><button id="bLook" class="go alt">Look around</button>
 </div></div>
 <div id="base" class="modal" role="dialog" aria-modal="true" aria-label="Base" hidden><div class="card wide">
   <h2>Last Orders Station</h2>
-  <div id="baseFleet"></div><div id="basePilot"></div><div id="baseStores"></div><div id="baseTech"></div><div id="baseUnits"></div>
-  <button id="bBaseClose" class="go">Back</button><button id="bBaseNew" class="go alt">New battle</button>
+  <div id="baseCalls"></div><div id="baseFleet"></div><div id="basePilot"></div><div id="baseStores"></div><div id="baseTech"></div><div id="baseUnits"></div>
+  <button id="bBaseClose" class="go">Back</button><button id="bBaseNew" class="go alt fight">Restart battle</button><button id="bWipe" class="go alt">Start a new game</button>
 </div></div>
 <script type="module">
 const $ = (id) => document.getElementById(id);
@@ -197,16 +225,18 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar, createEffects, U, R, X;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar, createEffects, U, R, X, C, STORY, buildColony;
 const VER = '?v=' + Date.now(); // one stamp for all, so modules that share a file share one copy
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
-  ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js' + VER));
+  ({ buildMothership, buildFighter, buildCorvette, buildStationCore, buildColony } = await import('./lib/ships.js' + VER));
   ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js' + VER));
   U = await import('./lib/units.js' + VER);
   R = await import('./lib/state.js' + VER);
   X = await import('./lib/tactics.js' + VER);
+  C = await import('./lib/colonies.js' + VER);
+  STORY = await import('./lib/story.js' + VER);
   ({ createHangar } = await import('./lib/hangar.js' + VER));
   ({ createEffects } = await import('./lib/effects.js' + VER));
   ({ createHud } = await import('./lib/hud.js' + VER));
@@ -414,6 +444,38 @@ function sfxLaunch(p) {
   o.start(t0); o.stop(t0 + 0.26);
 }
 
+// The Hyperdrive: a rising howl, then a thump. back: arriving, the other way round
+function sfxJump(back = false) {
+  if (!AU.ctx) return;
+  const x = AU.ctx, t0 = x.currentTime;
+  for (const k of [1, 1.26, 2.02]) {
+    const o = x.createOscillator(), g = x.createGain(), f = x.createBiquadFilter();
+    o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 1400;
+    o.frequency.setValueAtTime((back ? 900 : 70) * k, t0); o.frequency.exponentialRampToValueAtTime((back ? 60 : 900) * k, t0 + 0.7);
+    g.gain.setValueAtTime(back ? 0.12 : 0.001, t0); g.gain.linearRampToValueAtTime(back ? 0.06 : 0.14, t0 + 0.6); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.85);
+    o.connect(f).connect(g).connect(AU.out); o.start(t0); o.stop(t0 + 0.9);
+  }
+}
+// A click and a scrap of static when somebody presses the button on a radio
+function sfxRadio(dur = 0.14, loud = 0.1) {
+  if (!AU.ctx) return;
+  const x = AU.ctx, t0 = x.currentTime, buf = x.createBuffer(1, Math.floor(x.sampleRate * dur), x.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.min(1, (d.length - i) / d.length * 4);
+  const n = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain();
+  n.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.8; g.gain.value = loud;
+  n.connect(f).connect(g).connect(AU.out); n.start(t0);
+}
+function sfxAlarm() {
+  if (!AU.ctx) return;
+  const x = AU.ctx, t0 = x.currentTime;
+  for (let i = 0; i < 6; i++) {
+    const o = x.createOscillator(), g = x.createGain(), t = t0 + i * 0.28;
+    o.type = 'square'; o.frequency.value = i % 2 ? 440 : 587;
+    g.gain.setValueAtTime(0.07, t); g.gain.setValueAtTime(0.07, t + 0.2); g.gain.linearRampToValueAtTime(0.001, t + 0.27);
+    o.connect(g).connect(AU.out); o.start(t); o.stop(t + 0.28);
+  }
+}
+
 /* ---------- pooled explosion sparks ---------- */
 const SPK = { n: 450, i: 0 };
 {
@@ -491,7 +553,12 @@ const small = (s) => s.kind === 'fighter' || s.kind === 'corvette'; // can dock
 const commandable = (s) => s.team === 'ally' && s.kind !== 'station';
 
 const inputs = [];
-const st = { selected: [], selectedEnemy: null, lost: {}, status: '', winner: null, time: 0, foe: 'brakk', salvage: {}, report: null };
+const st = { selected: [], selectedEnemy: null, lost: {}, status: '', winner: null, time: 0, foe: 'brakk', salvage: {}, report: null,
+  mission: null,        // the battle being fought (lib/colonies.js); stays the same when you restart it
+  peace: false,         // at home between battles, nobody to fight
+  alert: null,          // { left }: your own station is being raided while you are out
+  jump: null, story: null, radio: null, queue: [] };
+const fighting = () => !st.winner && !st.peace && !st.jump && !st.story;
 function setMsg(t) { st.status = t; hud.refresh(); page.refresh(); }
 
 function makeOrderLine(color) {
@@ -512,16 +579,17 @@ function faceDir(obj, dir) {
 function spawnEntity(team, kind, pos, slotIndex = 0, hero = null, patched = false) {
   const faction = team === 'ally' ? 'remnant' : st.foe, look = team === 'ally' ? 'ally' : st.foe;
   let built;
-  if (kind === 'station') built = buildStationCore();
+  if (kind === 'station') built = st.mission && st.mission.colony ? buildColony(C.COLONIES[st.mission.colony].look) : buildStationCore();
   else if (kind === 'mothership') built = buildMothership(look);
   else if (kind === 'corvette') built = buildCorvette(look);
   else built = buildFighter(look, hero);
 
-  const isStation = kind === 'station', S = U.GEAR[kind], N = U.unitStats(faction, kind, hero, team === 'ally' ? U.techShares(st.tech[kind]) : U.threatShares(st.wins));
+  const isStation = kind === 'station', abroad = isStation && st.mission && st.mission.colony, S = U.GEAR[kind];
+  const N = U.unitStats(faction, kind, hero, abroad ? {} : team === 'ally' ? U.techShares(st.tech[kind]) : U.threatShares(st.wins));
   if (patched) for (const k of ['integrity', 'shield']) N[k] = Math.round(N[k] * U.PATCHED);
   const s = {
     id: `${team}_${kind}_${ships.length}`,
-    name: hero ? hero.name : isStation ? 'Last Orders Station' : team === 'ally' && small({ kind }) ? `${patched ? 'Patched ' : ''}${TYPE[kind].label}${kind === 'fighter' ? ' ' + slotIndex : ''}`
+    name: hero ? hero.name : abroad ? C.COLONIES[abroad].name : isStation ? 'Last Orders Station' : team === 'ally' && small({ kind }) ? `${patched ? 'Patched ' : ''}${TYPE[kind].label}${kind === 'fighter' ? ' ' + slotIndex : ''}`
       : `${U.FACTIONS[faction]} ${S.label}${kind === 'fighter' ? ' ' + slotIndex : ''}`,
     team, kind, slotIndex, faction, hero, patched,
     ...X.cleanTactics(), inLine: false,       // formation, stance and height; inLine: holding its place, nose to the enemy
@@ -593,36 +661,214 @@ function clearBattle() {
   st.time = 0;
   st.salvage = {};
   st.report = null;
+  st.alert = st.jump = st.radio = null;
+  st.queue = [];
 }
 
-// All of these are only given by tools/sim.py; normally the save decides
-function startBattle({ foe = state.nextFoe(), hero = null, tech = state.get().tech, wins = state.get().wins, fleet = state.get().fleet } = {}) {
+const MINE = [[-8.5, 0.6, 17], [8.5, -0.4, 17], [0, 2.2, 15]], THEIRS = { fighter: [[-9.0, -0.4, -19.5], [9.0, 0.6, -19.5], [0, 2.0, -17.5], [-14, 0.4, -21]], corvette: [[4.5, 0.4, -21.0], [-4.5, 0.4, -21.0]] };
+const slotKey = (s) => s.kind + s.slotIndex;
+// Your side: station, Mothership, three Kestrels and a Corvette. The Kestrels you own fly, and patched-up wrecks take the empty
+// places. The pilot takes the first. carry: the ships as they left the last battle, when you jump straight into this one
+function muster({ hero, fleet, hull, carry }) {
+  const ace = U.HEROES.magpie1, wait = hero === null ? state.recovering(ace) : hero ? 0 : 1, own = Math.min(fleet.fighter, U.BUILD.fighter.fly), mine = [];
+  const station = spawnEntity('ally', 'station', new V3(0, 0, 29)), ms = spawnEntity('ally', 'mothership', new V3(0, 0, 20));
+  ms.hp = Math.max(1, ms.maxHp * hull);
+  const add = (kind, at, slot, pilot, patched) => {
+    const was = carry && carry.ships[kind + slot];
+    if (carry && !was) return null;
+    const s = spawnEntity('ally', kind, new V3(...at), slot, pilot, was ? was.patched : patched);
+    if (was) { s.hp = Math.max(1, was.hp * s.maxHp); s.shieldHp = was.shield * s.maxShield; }
+    return s;
+  };
+  for (let i = 0; i < U.BUILD.fighter.fly; i++) mine.push(add('fighter', MINE[i], i + 1, i || wait ? null : ace, i >= own));
+  mine.push(add('corvette', [-4.5, 0.4, 18.5], 4, null, !fleet.corvette));
+  return { station, ms, mine, ace, wait, short: own < U.BUILD.fighter.fly || !fleet.corvette };
+}
+// mission: see lib/colonies.js. arrive: come out of a jump. The rest is only given by tools/sim.py; normally the save decides
+function startBattle({ mission = st.mission || C.raidMission(), arrive = false, hero = null, tech = state.get().tech, wins = state.get().wins, fleet = state.get().fleet, hull = null } = {}) {
   clearBattle();
   hud.setBase(false);
-  st.foe = foe; st.tech = tech; st.wins = wins; // upgrades bought from now on fly in the next battle
-  const ace = U.HEROES.magpie1, wait = hero === null ? state.recovering(ace) : hero ? 0 : 1;
-  const station = spawnEntity('ally', 'station', new V3(0, 0, 29));
-  const allyMS = spawnEntity('ally', 'mothership', new V3(0, 0, 20));
-  // The Kestrels you own fly, and patched-up wrecks take the empty places. The pilot takes the first
-  const own = Math.min(fleet.fighter, U.BUILD.fighter.fly), mine = [];
-  for (let i = 0; i < U.BUILD.fighter.fly; i++) {
-    mine.push(spawnEntity('ally', 'fighter', new V3(...[[-8.5, 0.6, 17], [8.5, -0.4, 17], [0, 2.2, 15]][i]), i + 1, i || wait ? null : ace, i >= own));
+  document.body.classList.remove('quiet');
+  st.peace = false;
+  if (view === 'hangar') view = 'bridge';
+  st.mission = mission; st.foe = mission.foe; st.tech = tech; st.wins = wins; // upgrades bought from now on fly in the next battle
+  const carry = mission.carry, home = !mission.colony;
+  const { station, ms, mine, ace, wait, short } = muster({ hero, fleet, hull: hull ?? (carry ? carry.hull : state.hull()), carry });
+  if (carry) R.addTo(st.salvage, carry.salvage);
+
+  const foes = [];
+  if (mission.fleet.mothership) foes.push(spawnEntity('enemy', 'mothership', new V3(0, 0, -24)));
+  for (let i = 0; i < (mission.fleet.fighter || 0); i++) foes.push(spawnEntity('enemy', 'fighter', new V3(...THEIRS.fighter[i]), i + 1));
+  for (let i = 0; i < (mission.fleet.corvette || 0); i++) foes.push(spawnEntity('enemy', 'corvette', new V3(...THEIRS.corvette[i]), i + 1));
+
+  const wings = foes.filter((e) => e.kind === 'fighter');
+  wings.forEach((e, i) => { const a = mine[i] || mine.find(Boolean) || ms; e.target = a; if (mine[i]) a.target = e; });
+  ms.target = foes[0];
+  if (mission.fleet.mothership) foes[0].target = station;
+  if (arrive) for (const s of ships) if (s.team === 'ally' && s !== station) { // the Mothership drops out of the jump and opens her bays
+    s.grow = s === ms ? 0 : -0.45 - 0.22 * s.slotIndex;
+    if (s !== ms) { s.pos.lerp(ms.pos, 0.72); s.prev.copy(s.pos); s.launchBoost = 1.6; }
+    s.root.scale.setScalar(0.01);
   }
 
-  const enemyMS = spawnEntity('enemy', 'mothership', new V3(0, 0, -24));
-  const e1 = spawnEntity('enemy', 'fighter', new V3(-9.0, -0.4, -19.5), 1);
-  const e2 = spawnEntity('enemy', 'fighter', new V3(9.0, 0.6, -19.5), 2);
-  const e3 = spawnEntity('enemy', 'fighter', new V3(0, 2.0, -17.5), 3);
-  spawnEntity('ally', 'corvette', new V3(-4.5, 0.4, 18.5), 4, null, !fleet.corvette);
-  spawnEntity('enemy', 'corvette', new V3(4.5, 0.4, -21.0), 4);
-
-  [e1, e2, e3].forEach((e, i) => { const a = mine[i]; e.target = a || mine[0]; if (a) a.target = e; });
-  allyMS.target = enemyMS; enemyMS.target = station;
-
   placeView(false);
-  setMsg((foe === 'pirate' ? 'Pirates!' : 'The Brakk are coming!')
-    + (wait ? ` ${ace.name} is recovering (${mmss(wait)}), so your Kestrels fly without a hero.` : ` ${ace.name} is flying with you.`)
-    + (own < U.BUILD.fighter.fly || !fleet.corvette ? ' Patched-up wrecks fill in for the ships you are missing.' : wait ? '' : ' Select ships, then an enemy.'));
+  const kind = mission.foe === 'pirate' ? 'pirates' : 'Brakk';
+  setMsg(`${home ? 'A Brakk raid on Last Orders' : `${station.name} is under attack by ${kind}`}: ${C.fleetWords(mission.fleet)}.`
+    + (carry ? '' : wait ? ` ${ace.name} is recovering (${mmss(wait)}), so your Kestrels fly without a hero.` : ` ${ace.name} is flying with you.`)
+    + (short && !carry ? ' Patched-up wrecks fill in for the ships you are missing.' : ''));
+  if (home) say('contacts'); else { say('aid'); say('arrive'); }
+}
+// Between battles: your fleet round Last Orders, and the Base screen to decide what to do next
+function goHome(card = true) {
+  const report = st.report;
+  clearBattle();
+  st.report = report;
+  st.mission = null; st.peace = true; st.foe = 'brakk'; st.tech = state.get().tech; st.wins = state.get().wins;
+  document.body.classList.add('quiet');
+  muster({ hero: null, fleet: state.get().fleet, hull: state.hull(), carry: null });
+  placeView(false);
+  setMsg(state.get().drive ? 'All quiet round Last Orders. Colonies are calling for help: see Base.' : 'All quiet round Last Orders, for now. Your engineers want a word: see Base.');
+  if (!card) return;
+  techTab = 'calls';
+  if (renderer.xr.isPresenting) hud.setBase(true); else page.open('base');
+}
+// After a battle: home, or straight into the raid on your own station if one is still going on
+function goOn() {
+  if (st.jump || !st.winner) return;
+  page.open(null);
+  hud.setBase(false);
+  if (st.report.raid) return jumpHome();
+  goHome();
+}
+function sendAid(i) {
+  const call = state.calls()[i];
+  if (!st.peace || st.jump || !call || !state.get().drive || state.hull() < C.DRIVE.minHull) return;
+  const mission = C.aidMission(call, state.get().assists);
+  jump(() => startBattle({ mission, arrive: true }), `Everyone aboard. Next stop, ${C.COLONIES[call.colony].name}.`);
+}
+// Leaves a battle at a colony to defend Last Orders. Ships, damage and salvage come along
+function jumpHome() {
+  if (st.jump || !(st.alert || (st.report && st.report.raid))) return;
+  const carry = { ships: {}, salvage: st.winner ? {} : { ...st.salvage }, hull: 1 };
+  for (const s of ships) {
+    if (!s.alive || s.team !== 'ally' || s.kind === 'station') continue;
+    if (s.kind === 'mothership') carry.hull = s.hp / s.maxHp;
+    else carry.ships[slotKey(s)] = { hp: s.hp / s.maxHp, shield: s.shieldHp / s.maxShield, patched: s.patched };
+  }
+  if (!st.winner) state.dropCalls(); // this colony is on its own now
+  st.alert = null;
+  jump(() => startBattle({ mission: { ...C.raidMission(1 + Object.keys(carry.ships).length), carry }, arrive: true }), 'Back to Last Orders, as fast as she will go.');
+}
+// Your ships fly into the Mothership, she stretches and is gone; then `then` builds the place she arrives at
+function jump(then, msg) {
+  page.open(null); hud.setBase(false); setPaused(false);
+  if (view === 'hangar') { view = 'bridge'; placeView(false); }
+  select([]); selectEnemy(null);
+  const ms = ships.find((s) => s.team === 'ally' && s.kind === 'mothership' && s.alive);
+  st.jump = { then, ms, t: 0, go: -1 };
+  for (const l of lasers) battleRoot.remove(l.mesh);
+  lasers.length = 0;
+  sfxLaunch(ms.pos);
+  setMsg(msg);
+}
+function tickJump(dt) {
+  const j = st.jump, ms = j.ms, k = VIEWS[view].shipScale;
+  j.t += dt;
+  let out = 0;
+  for (const s of ships) {
+    s.orderLine.visible = false;
+    if (s.alive) s.bars.group.lookAt(camera.position);
+    if (!s.alive || s.team !== 'ally' || !small(s) || !s.root.visible) continue;
+    tmpDir.copy(ms.pos).sub(s.pos);
+    const d = tmpDir.length();
+    if (d < 0.7 || j.t > 2.6) { s.root.visible = false; fx.twinkle(ms.pos, 0.9); continue; }
+    out++;
+    if (s.craft) { s.mode = 0; s.modeNow = Math.max(0, s.modeNow - dt * 2); s.turn *= 1 - Math.min(1, dt * 5); s.craft.turn(s.turn); s.craft.set(s.modeNow, 0); }
+    s.forward.lerp(tmpDir.normalize(), Math.min(1, dt * 6)).normalize();
+    s.pos.addScaledVector(tmpDir, Math.min(d, Math.max(7, d * 1.7) * dt));
+    faceDir(s.root, s.forward);
+    s.root.scale.setScalar(k[s.kind] * clamp((d - 0.7) / 3, 0.15, 1));
+  }
+  if (j.go < 0) { if (!out) { j.go = 0; sfxJump(); } return; }
+  j.go += dt;
+  if (j.go < 0.75) { // standing on her, she must stay as she is
+    if (ms !== ride) ms.root.scale.set(k.mothership * (1 - 0.6 * j.go), k.mothership * (1 - 0.6 * j.go), k.mothership * (1 + 5 * j.go * j.go));
+  } else if (ms.root.visible) {
+    ms.root.visible = false;
+    fx.twinkle(ms.pos, 9, 0.45); fx.twinkle(ms.pos, 5, 0.6, 0.1);
+    explode(ms.pos, 60, 0x9fe8ff, 11);
+  } else if (j.go > 1.35) { const { then } = j; st.jump = null; then(); sfxJump(true); }
+}
+// Ships that have just come out of a jump
+function tickGrow(s, dt) {
+  if (s.grow === undefined) return;
+  const was = s.grow;
+  s.grow += dt / 0.6;
+  if (was <= 0 && s.grow > 0) fx.twinkle(s.pos, s.kind === 'mothership' ? 8 : 1.6, 0.4);
+  s.root.scale.setScalar(VIEWS[view].shipScale[s.kind] * clamp(s.grow, 0.01, 1));
+  if (s.grow >= 1) delete s.grow;
+}
+
+/* ---------- the story: an opening, and radio chatter while you are busy ---------- */
+function say(key) {
+  const r = STORY.RADIO[key];
+  if (r.once && !state.firstTime(key)) return;
+  if (r.now) { st.queue = []; if (st.radio) st.radio.left = 0; }
+  const here = st.mission && st.mission.colony ? C.COLONIES[st.mission.colony].name : 'Control';
+  for (const [who, line] of r.say) st.queue.push({ who: who === '*' ? here : who, line, left: Math.max(3.4, STORY.readTime(line)) });
+}
+function tickRadio(dt) {
+  if (st.radio && (st.radio.left -= dt) > 0) return;
+  const next = st.queue.shift() || null;
+  if (next || st.radio) { st.radio = next; if (next) sfxRadio(); }
+}
+let storySeen = false;
+try { storySeen = !!localStorage.getItem('oblivion.storySeen'); } catch (e) { /* storage blocked */ }
+const EARTH = new V3(-18, -46, -68).normalize(); // from the camera to just below the Earth's middle, so the words don't cover it
+function playStory() {
+  page.open(null); hud.setOpen(false); hud.setBase(false);
+  st.story = { i: 0, left: STORY.readTime(STORY.OPENING[0]) };
+  placeStory();
+  page.refresh(); hud.refresh();
+}
+function placeStory() {
+  setRide(null);
+  battleRoot.visible = false;
+  if (hangar) hangar.group.visible = false;
+  if (renderer.xr.isPresenting) {
+    vF.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    battleRoot.rotation.y = Math.atan2(-vF.x, -vF.z) - Math.atan2(-EARTH.x, -EARTH.z); // the sky turns with the battle
+    return;
+  }
+  battleRoot.rotation.y = 0;
+  camera.fov = FOV; camera.clearViewOffset();
+  orbit.enableDamping = false; orbit.update(); orbit.enableDamping = true;
+  orbit.minDistance = 1; orbit.maxDistance = 130; orbit.rotateSpeed = 1;
+  orbit.target.set(0, 0, 0);
+  camera.position.copy(EARTH).multiplyScalar(-10);
+  orbit.update();
+}
+function nextLine() {
+  if (++st.story.i >= STORY.OPENING.length) return endStory();
+  st.story.left = STORY.readTime(STORY.OPENING[st.story.i]);
+  sfxRadio(0.5, 0.03);
+  page.refresh(); hud.refresh();
+}
+function endStory() {
+  if (!st.story) return;
+  st.story = null; storySeen = true;
+  try { localStorage.setItem('oblivion.storySeen', '1'); } catch (e) { /* storage blocked */ }
+  if (ships.length) { placeView(false); page.refresh(); hud.refresh(); } else begin(); // it was only being played again
+}
+// Where the game picks up: the battle you were in, your first battle, or home
+function begin() {
+  const s = state.get();
+  if (st.mission && !st.winner) startBattle();
+  else if (!s.battles && !s.drive) startBattle({ mission: C.raidMission() });
+  else goHome();
+  let seen = true;
+  try { seen = !!localStorage.getItem('oblivion.helpSeen'); } catch (e) { seen = false; }
+  if (!seen && !st.peace && !renderer.xr.isPresenting) page.open('help');
 }
 
 /* ---------- views: full-size bridge or tabletop hologram ---------- */
@@ -692,7 +938,7 @@ function placeView(close) {
     camera.position.copy(c).addScaledVector(d, back);
     orbit.update();
   }
-  battleRoot.visible = view !== 'hangar';
+  battleRoot.visible = view !== 'hangar' && !st.story;
   if (view === 'hangar') enterHangar(); else if (hangar) hangar.group.visible = false;
   battleRoot.updateMatrixWorld(true);
   holoTable.visible = view === 'table';
@@ -764,7 +1010,7 @@ function tickRide(dt) {
     const name = STATS[ride.kind].label;
     view = 'bridge';
     placeView(true);
-    if (!st.winner) setMsg(`${name} lost! Back to command view.`);
+    if (fighting()) setMsg(`${name} lost! Back to command view.`);
     return;
   }
   ride.orderLine.visible = false; // it would start inside the player
@@ -805,7 +1051,7 @@ const chosen = () => st.selected.filter((s) => s.alive);
 const crowd = (list) => (list.length === 1 ? list[0].name : `${list.length} ships`);
 // Kestrels or All Ships: selects them together; again clears it. Ships in for repair are left alone
 function selectGroup(kind) {
-  if (st.winner) return;
+  if (st.winner || st.jump) return;
   const all = ships.filter((s) => s.alive && commandable(s) && !s.docking && !s.docked && (!kind || s.kind === kind)), now = chosen();
   if (!all.length) return setMsg(kind ? 'No Kestrels are free to take orders.' : 'No ships are free to take orders.');
   const same = all.length === now.length && all.every((s) => now.includes(s));
@@ -845,6 +1091,7 @@ function focusTargetOnAll() {
     a.hold = false;
     a.target = target;
   }
+  say('order');
   sfxOrder();
   setMsg(`FOCUS FIRE: All undocked units engaging ${target.name}!`);
 }
@@ -922,6 +1169,7 @@ function allAttack() {
       ? st.selectedEnemy
       : enemies.reduce((best, e) => (a.pos.distanceTo(e.pos) < a.pos.distanceTo(best.pos) ? e : best), enemies[0]);
   }
+  say('order');
   sfxOrder();
   setMsg('All undocked units attacking.');
 }
@@ -953,8 +1201,9 @@ function pickShip(ray) {
 }
 function issueCommand(ray) {
   audioInit();
+  if (st.story) return nextLine();
   if (view === 'hangar') return hangarNext();
-  if (st.winner) return;
+  if (st.winner || st.jump) return;
   const { hit, localRay } = pickShip(ray);
   commandOn(hit, localRay);
 }
@@ -967,6 +1216,7 @@ function commandOn(hit, localRay = null) {
     sfxOrder();
     if (sel.length) {
       for (const a of sel) orderAttack(a, hit);
+      say('order');
       const k = sel.length === 1 ? COUNTER[sel[0].kind][hit.kind] : 1;
       setMsg(`${crowd(sel)} attacking ${hit.name}${k > 1 ? ' (strong match)' : k < 1 ? ' (weak match)' : ''}.`);
       select([]);
@@ -1124,6 +1374,7 @@ function tickCraft(s, dt) {
   if (want !== s.mode && s.modeNow === s.mode && (s.modeHold <= 0 || !foe)) {
     s.mode = want; s.modeHold = 3;
     sfxChange(s.pos, 0.55);
+    if (want === 1 && !s.hero) say('shape');
   }
   // Jet to Brawler passes through WADDLE, so it moves at double speed to take the same time
   const rate = dt / CHANGE_TIME * (Math.abs(s.mode - s.modeNow) > 1 || s.twoStep ? 2 : 1);
@@ -1146,33 +1397,66 @@ function tickCraft(s, dt) {
 const DEBRIS = { ally: [0xf1efe6, 0x2f4f96, 0x8b939f], brakk: [0x8c3d5b, 0xb3534c, 0xe2c79c, 0xff7a22], pirate: [0x9a5a34, 0x6d6a4e, 0xd9a21e, 0x7d8287] };
 function lost(s) {
   fx.wreck(s.pos, s.radius * s.root.scale.x, small(s) ? 8 : 24, DEBRIS[s.team === 'ally' ? 'ally' : s.faction]);
-  if (s.team === 'enemy') R.addTo(st.salvage, R.rollLoot(s.faction, s.kind));
-  else if (small(s) && !s.patched) {       // yours are gone until you build another; the Mothership is always hauled home
+  if (s.team === 'enemy') { R.addTo(st.salvage, R.rollLoot(s.faction, s.kind)); say('scratch'); }
+  else if (small(s) && !s.patched) {       // yours are gone until you build another
     state.shipLost(s.kind);
     st.lost[s.kind] = (st.lost[s.kind] || 0) + 1;
     if (!s.hero) setMsg(`${s.name} is lost. Build another at the Base.`);
   }
   if (s.hero) {
     state.heroDown(s.hero);
-    setMsg(`${s.hero.name} is down! The pilot is safe and needs ${mmss(s.hero.recovery)} to recover. The Kestrel is lost.`);
+    say('down');
+    setMsg(`${s.hero.name} is down! She is safe and needs ${mmss(s.hero.recovery)} to recover. The Kestrel is lost.`);
   }
 }
-function finishBattle(winner) {
+// why: 'forfeit' when the Mothership has had enough, 'station' when the station fell
+function finishBattle(winner, why = '') {
   st.winner = winner;
-  const won = winner === 'ally', loot = {};
-  for (const [k, n] of Object.entries(st.salvage)) { const v = won ? n : Math.floor(n * R.LOSER_SHARE); if (v) loot[k] = v; }
-  if (!won) for (const s of ships) if (!s.alive && s.team === 'ally' && small(s)) loot.crabonite = (loot.crabonite || 0) + U.BUILD[s.kind].wreck;
-  state.battleOver(won, loot);
-  st.report = { won, loot };
-  if (won) fx.collect(ships.find((s) => s.kind === 'station').pos);
-  setMsg(won ? 'Victory! Magpie Squadron is hauling in the salvage.' : 'Defeat! The Station is lost. Restart to try again.');
+  const won = winner === 'ally', m = st.mission, aid = !!m.colony, loot = won ? { ...st.salvage } : {}, gift = won && aid ? C.thanksFrom(m) : null;
+  if (gift) R.addTo(loot, gift);
+  const raid = !!st.alert; // Last Orders was still under attack
+  state.battleOver(won, loot, aid);
+  if (why === 'forfeit') state.setHull(0);
+  // Overrun at home, or nobody left to jump back: the raiders help themselves. The first battles are spared
+  const toll = !won && (raid || (!aid && state.get().assists >= C.HOME_RAID.after)) ? state.ransack() : null;
+  st.report = { won, loot, gift, why, aid, toll, raid: raid && won, place: ships.find((s) => s.kind === 'station').name };
+  st.alert = null;
+  if (won) {
+    fx.collect(ships.find((s) => s.kind === 'station').pos);
+    say(aid ? 'saved' : 'victory');
+  } else {
+    if (why === 'forfeit') say('forfeit');
+    for (const s of ships) if (s.alive && commandable(s)) { // everyone who still can gets out
+      fx.twinkle(s.pos, s.radius * 2.4, 0.5);
+      s.away = true; s.alive = s.root.visible = s.orderLine.visible = false;
+    }
+    select([]);
+    sfxJump();
+  }
+  setMsg(won ? 'Victory! Magpie Squadron is hauling in the salvage.' : why === 'forfeit' ? 'Battle forfeited: the Mothership can take no more. The fleet limps home.' : `${st.report.place} has fallen. The fleet limps home.`);
   endIn = won ? 2.6 : 1.8;
 }
+// While you are out: the raid on your own station, if this mission has one
+function tickAlert(dt) {
+  const m = st.mission;
+  if (m.raidAt && st.time >= m.raidAt) { m.raidAt = null; st.alert = { left: C.HOME_RAID.time }; say('alarm'); sfxAlarm(); }
+  if (!st.alert || (st.alert.left -= dt) > 0) return;
+  st.alert = null;
+  st.toll = state.ransack();
+  say('overrun');
+  setMsg(`Last Orders was overrun. The Brakk took ${tollWords(st.toll)}.`);
+}
+const tollWords = (t) => Object.entries(t).map(([k, n]) => `${n} ${R.RESOURCES[k].name}`).join(', ') || 'nothing: the stores were empty';
 const mmss = (t) => { t = Math.ceil(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+let mendIn = 0;
 function tickBattle(dt) {
+  if (st.jump) return tickJump(dt);
   if (!st.winner) st.time += dt;
+  if (fighting()) tickAlert(dt);
+  if (st.peace && (mendIn -= dt) <= 0) { mendIn = 0.5; const ms = ships.find((s) => s.kind === 'mothership'); ms.hp = Math.max(1, state.hull() * ms.maxHp); }
   for (const s of ships) {
     if (!s.alive) continue;
+    tickGrow(s, dt);
     s.bars.group.lookAt(camera.position); // lookAt wants world space, which this is
     if (dt > 0) s.vel.copy(s.pos).sub(s.prev).divideScalar(dt);
     s.prev.copy(s.pos);
@@ -1345,6 +1629,7 @@ function tickBattle(dt) {
         if (s.shieldHp > 0) {
           const absorbed = Math.min(s.shieldHp, rem);
           s.shieldHp -= absorbed;
+          if (s.shieldHp <= 0 && s.team === 'ally' && s.kind === 'station' && !st.winner && !s.cried) { s.cried = true; if (!st.mission.colony) say('shields'); }
           rem -= absorbed;
           s.shieldFlash = 1.0;
           explode(l.pos, 7, 0x38d6ff, 2.4);
@@ -1357,7 +1642,10 @@ function tickBattle(dt) {
           explode(l.pos, 8, 0xff8844, 3.0);
           fx.twinkle(l.pos, l.heavy ? 0.8 : 0.55);
         }
-        if (s.hp <= 0) {
+        if (s.team === 'ally' && s.kind === 'mothership' && s.hp <= 1) { // she is never destroyed: at 1 point the battle is forfeited
+          s.hp = 1;
+          if (!st.winner) { fx.boom(s.pos, 1.2, false); sfxBoom(s.pos, true); finishBattle('enemy', 'forfeit'); }
+        } else if (s.hp <= 0) {
           s.hp = 0;
           s.alive = false;
           s.root.visible = false;
@@ -1375,11 +1663,11 @@ function tickBattle(dt) {
     if (hit || l.life <= 0) { battleRoot.remove(l.mesh); lasers.splice(i, 1); }
   }
 
-  if (!st.winner) {
+  if (fighting()) {
     const base = ships.some((s) => s.alive && s.kind === 'station');
     const enemies = ships.filter((s) => s.alive && s.team === 'enemy').length;
     if (enemies === 0 && base) finishBattle('ally');
-    else if (!base) finishBattle('enemy');
+    else if (!base) finishBattle('enemy', 'station');
   }
 }
 
@@ -1397,11 +1685,15 @@ function hudState() {
     .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
     .map((s) => ({
       id: s.id, name: s.hero ? '★ ' + s.hero.name : s.patched ? 'Patched ' + (s.kind === 'fighter' ? s.slotIndex : 'Corv.') : (team === 'ally' ? TYPE : STATS)[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''), hero: !!s.hero,
-      gone: s.alive ? '' : s.hero ? (state.recovering(s.hero) ? 'Back ' + mmss(state.recovering(s.hero)) : 'Ready') : 'Lost',
+      gone: s.alive ? '' : s.away ? 'Got away' : s.hero ? (state.recovering(s.hero) ? 'Back ' + mmss(state.recovering(s.hero)) : 'Ready') : 'Lost',
       shield: pct(s.shieldHp, s.maxShield), hull: pct(s.hp, s.maxHp),
       alive: s.alive, docked: s.docked, selected: sel.includes(s),
     }));
   return {
+    peace: st.peace, jumping: !!st.jump,
+    story: st.story && { text: STORY.OPENING[st.story.i], n: st.story.i },
+    radio: st.radio && { who: st.radio.who, line: st.radio.line },
+    alert: st.alert && { text: `Last Orders is under attack! It falls in ${mmss(st.alert.left)}` },
     fleet: list('ally', st.selected),
     foes: list('enemy', [st.selectedEnemy]),
     foeName: st.foe === 'pirate' ? 'Pirate fleet' : 'Brakk fleet',
@@ -1409,8 +1701,8 @@ function hudState() {
     soft: 'Soft spot: ' + U.SOFT_SPOT[st.foe],
     tactics: Object.entries(X.TACTICS).map(([key, [label]]) => ({ id: 'tactic:' + key, label, value: tacticName(key), on: tacticName(key) !== Object.values(X.TACTICS[key][1])[0].name })),
     message: st.status,
-    commands: [
-      st.winner ? { id: 'restart', text: 'New Battle', bg: '#a8412a', fg: '#ffffff' }
+    commands: st.peace ? [{ id: 'base', text: state.get().drive ? 'Calls for help' : 'Base', bg: '#a8412a', fg: '#ffffff' }, { id: 'recenter', text: 'Recenter' }] : [
+      st.winner ? { id: 'goon', text: 'Go home', bg: '#a8412a', fg: '#ffffff' }
         : { id: 'focus', text: 'Focus Target', bg: '#a8412a', fg: '#ffffff' },
       { id: 'all', text: 'All Attack' }, { id: 'dock', text: 'Dock' },
       { id: 'launch', text: 'Launch All' }, { id: 'base', text: 'Base' }, { id: 'recenter', text: 'Recenter' },
@@ -1426,7 +1718,7 @@ function hudState() {
   };
 }
 // One branch of the tech tree, ready to draw
-let techTab = 'fleet';               // VR shows the fleet, the unit stats or one branch; the page shows them all
+let techTab = 'calls';               // VR shows the calls for help, the fleet, the unit stats or one branch; the page shows them all
 const costList = (cost, sv) => Object.entries(cost).map(([r, n]) => ({ n, name: R.RESOURCES[r].name, sym: R.RESOURCES[r].sym, color: R.RESOURCES[r].color, short: sv.res[r] < n }));
 function branchState(kind, sv) {
   const lv = sv.tech[kind] || {}, now = U.unitStats('remnant', kind, null, U.techShares(lv));
@@ -1436,16 +1728,45 @@ function branchState(kind, sv) {
       id: `buy:${kind}:${stat}`, name, what, level, max: U.TECH_MAX, now: now[stat] + unit,
       next: cost && U.unitStats('remnant', kind, null, U.techShares({ ...lv, [stat]: level + 1 }))[stat] + unit,
       cost: costList(cost || {}, sv),
-      can: !!cost && state.canPay(cost, sv),
+      can: sv.drive && !!cost && state.canPay(cost, sv), locked: !sv.drive, // the Hyperdrive comes first
     };
   });
 }
 function buildShip(kind) {
-  if (state.build(kind, U.buildCost(kind, state.get().res))) sfxChange(null, 0.6);
+  if (!state.build(kind, U.buildCost(kind, state.get().res))) return;
+  if (st.peace && !st.jump) goHome(false); // it takes its place outside
+  sfxChange(null, 0.6);
 }
 function buyTech(kind, stat) {
+  if (!state.get().drive) return;
   const cost = U.techCost(kind, stat, (state.get().tech[kind] || {})[stat] || 0);
   if (state.buy(kind, stat, cost)) sfxShield(ships[0].pos);
+}
+// What to do next: the first upgrade, then the colonies calling for help. Also the state of the Mothership
+function callsState(sv) {
+  const hull = state.hull(), fit = hull >= C.DRIVE.minHull, idle = st.peace && !st.jump, cost = state.repairCost(), can = state.canPay(C.DRIVE.cost, sv);
+  return {
+    idle, fit, drive: { have: sv.drive, can, cost: costList(C.DRIVE.cost, sv) },
+    guide: !idle ? 'Finish this battle first. Then you can choose where to go next.'
+      : !sv.drive ? (can ? 'Your first upgrade. Salvage pays for everything here: press Fit, and the cost leaves your stores. The Mothership can then jump to other colonies.'
+        : 'Salvage pays for everything here. You are a little short for your first upgrade, the Hyperdrive. Beat the next Brakk raid to get it.')
+      : !fit ? `The Mothership is too badly damaged to jump. She needs ${C.DRIVE.minHull * 100}% hull.`
+      : !sv.assists ? 'That is how every upgrade works. Each ship type has its own branch, and ▲ marks what you can afford. Now pick a colony to help.' : '',
+    calls: sv.drive ? state.calls().map((c, i) => {
+      const at = C.COLONIES[c.colony];
+      return { id: 'aid:' + i, name: at.name, what: at.what, tier: C.TIERS[c.tier].name, foe: c.foe === 'pirate' ? 'Pirates' : 'Brakk', fleet: C.fleetWords(C.TIERS[c.tier].fleet), thanks: R.RESOURCES[at.thanks].name, can: idle && fit };
+    }) : [],
+    watch: !sv.drive && idle && fit,
+    hull: { pct: Math.floor(hull * 100), left: hull < 1 ? mmss((1 - hull) * C.YARD.time) : '', cost: costList(cost, sv), can: idle && hull < 1 && state.canPay(cost, sv) },
+  };
+}
+function fitDrive() {
+  if (!state.fitDrive()) return;
+  const ms = ships.find((s) => s.kind === 'mothership');
+  sfxJump();
+  fx.twinkle(ms.pos, 5, 0.5);
+  say('drive');
+  setMsg('Hyperdrive fitted. Other colonies are calling for help.');
 }
 // The Base screen: stores, heroes, tech tree and every unit's stats. Same content on the page and in VR
 function baseState() {
@@ -1462,8 +1783,8 @@ function baseState() {
   const branches = Object.entries(U.BRANCHES).map(([kind, b]) => ({ id: 'tech:' + kind, kind, name: b.name, rows: branchState(kind, sv) }));
   for (const b of branches) b.ready = b.rows.some((r) => r.can);
   return {
-    title: !st.report ? 'Last Orders Station' : st.report.won ? 'Victory: salvage aboard' : 'Defeat: a little salvage saved',
-    over: !!st.winner,
+    title: !st.report ? 'Last Orders Station' : st.report.won ? (st.report.gift ? 'Victory: salvage and a gift' : 'Victory: salvage aboard') : st.report.toll ? 'Overrun: a quarter of your stores gone' : 'Beaten: salvage lost',
+    ops: callsState(sv),
     stores: Object.entries(R.RESOURCES).map(([id, r]) => ({
       id, ...r, amount: Math.floor(sv.res[id]), got: got[id] || 0,
       from: id === 'energy' ? `+${R.SOLAR.panels * R.SOLAR.perPanel} a minute, holds ${R.SOLAR.store}` : r.drop === 'brakk' ? 'From the Brakk' : r.drop === 'pirate' ? 'From pirates' : 'From both, rare',
@@ -1472,7 +1793,7 @@ function baseState() {
     yard,
     battles: `Battles won: ${sv.wins} of ${sv.battles}`,
     threat: `Enemy strength +${Math.round(U.threat(sv.wins) * 100)}%`,
-    tab: techTab, branches, ready: branches.some((b) => b.ready),
+    tab: techTab, branches, 
     units: [col(ace.name, 'fighter', ace), col('Kestrel', 'fighter'), col('Corvette', 'corvette'), col('Mother-ship', 'mothership'), col('Station', 'station')],
     rows: U.STAT_INFO,
   };
@@ -1500,26 +1821,42 @@ function closeHelp() {
   $('bGo').textContent = 'Back to battle';
   try { localStorage.setItem('oblivion.helpSeen', '1'); } catch (e) { /* storage blocked */ }
 }
-function newBattle() {
+function restart() { // the same battle again
   audioInit();
+  if (st.winner) return goOn();
+  if (st.peace || st.jump || st.story) return;
   page.open(null);
   setPaused(false);
   startBattle();
 }
+function openBase() { if (st.winner) goOn(); else if (!st.jump) page.open('base'); }
+let wipeAt = 0;
+function wipe() { // asks once more first
+  if (Date.now() - wipeAt > 5000) { wipeAt = Date.now(); $('bWipe').textContent = 'Sure? This erases your progress'; setTimeout(() => { $('bWipe').textContent = 'Start a new game'; }, 5000); return; }
+  wipeAt = 0;
+  state.wipe();
+  clearBattle();
+  st.mission = null; st.peace = false;
+  document.body.classList.remove('quiet');
+  try { localStorage.removeItem('oblivion.helpSeen'); } catch (e) { /* storage blocked */ }
+  $('bGo').textContent = 'Start battle';
+  playStory();
+}
 function tickPage(dt) { // the end card waits for the last explosion
   if (endIn <= 0 || (endIn -= dt) > 0) return;
   if (!st.winner) return;
-  if (renderer.xr.isPresenting) return hud.setBase(true);
-  const t = Math.round(st.time), left = ships.filter((s) => s.alive && s.team === 'ally' && s.kind !== 'station').length, sent = ships.filter((s) => s.team === 'ally' && s.kind !== 'station').length;
-  const time = mmss(t), foe = st.foe === 'pirate' ? 'pirate' : 'Brakk';
-  const base = baseState(), ready = Object.keys(st.lost).length ? 'Rebuild ships' : base.ready ? 'Upgrades' : 'Base';
-  page.result(st.winner === 'ally', st.winner === 'ally'
-    ? `The ${foe} fleet is destroyed. Battle time ${time}, with ${left} of your ${sent} ships still flying. Salvage:`
-    : `The Station fell after ${time}. Try sending the Corvette at enemy Fighters, hit the soft spot (${U.SOFT_SPOT[st.foe]}), and dock ships when their hull bar turns yellow.${Object.keys(st.report.loot).length ? ' Magpie Squadron still got away with:' : ''}`, ready);
+  if (renderer.xr.isPresenting) return goOn();
+  const q = st.report, time = mmss(Math.round(st.time)), foe = st.foe === 'pirate' ? 'pirate' : 'Brakk';
+  const sent = ships.filter(commandable), left = sent.filter((s) => s.alive).length;
+  const loot = Object.keys(q.loot).length > 0;
+  page.result(q.won ? 'Victory' : q.why === 'forfeit' ? 'Battle forfeited' : 'Defeat', q.won,
+    q.won ? `The ${foe} fleet is destroyed. Battle time ${time}, with ${left} of your ${sent.length} ships still flying.${q.gift ? ` ${q.place} sends its thanks: ${tollWords(q.gift)}.` : ''}${q.raid ? ' But Last Orders is still under attack!' : ''}${loot ? ' You bring home:' : ''}`
+      : `${q.why === 'forfeit' ? `The Mothership's hull gave out after ${time}. She limps home with whoever is left and needs repairs` : `${q.place} fell after ${time}. The fleet limps home`}, and the salvage from this battle is lost.${q.toll ? ` Last Orders was overrun as well: the raiders took ${tollWords(q.toll)}.` : ''} Next time, try the soft spot (${U.SOFT_SPOT[st.foe]}), send the Corvette at enemy fighters, and pull the Mothership back when her bar turns yellow.`,
+    q.raid ? 'Jump home and defend it' : 'Go home');
 }
 function nextEnemy() {
   const foes = ships.filter((s) => s.alive && s.team === 'enemy');
-  if (!foes.length || st.winner) return;
+  if (!foes.length || !fighting()) return;
   const e = foes[(foes.indexOf(st.selectedEnemy) + 1) % foes.length];
   selectEnemy(e); // looking through enemies never spends the selected ship's order
   sfxOrder();
@@ -1531,16 +1868,19 @@ const HUD_ACTIONS = {
   kestrels: () => selectGroup('fighter'), everyone: () => selectGroup(null),
   focus: focusTargetOnAll, all: allAttack, dock: dockSelected, launch: launchAll, recenter: recenterBattle,
   options: () => hud.setOpen(!hud.open),
-  base: () => hud.setBase(!hud.base),
-  restart: () => { hud.setOpen(false); startBattle(); },
+  base: () => { if (st.winner) goOn(); else if (!st.jump) hud.setBase(!hud.base); },
+  restart: () => { hud.setOpen(false); restart(); },
+  goon: goOn, home: jumpHome, drive: fitDrive, repair: () => { if (state.repair()) sfxChange(null, 0.6); },
+  watch: () => { if (st.peace && !state.get().drive) { page.open(null); startBattle({ mission: C.raidMission() }); } },
+  story: playStory, skip: endStory,
   exit: () => { const s = renderer.xr.getSession(); if (s) s.end(); },
 };
 function pressHud(id) {
   audioInit();
-  if (!id) return;
+  if (!id) { if (st.story) nextLine(); return; }
   if (id.startsWith('ship:')) {
     const s = ships.find((x) => x.alive && 'ship:' + x.id === id);
-    if (s && !st.winner) commandOn(s);
+    if (s && !st.winner && !st.jump) commandOn(s);
   } else if (id.startsWith('view:')) setView(id.slice(5));
   else if (id.startsWith('set:')) {
     const [, key, v] = id.split(':'), on = v === '1';
@@ -1549,6 +1889,7 @@ function pressHud(id) {
   } else if (id.startsWith('tech:')) techTab = id.slice(5);
   else if (id.startsWith('tactic:')) nextTactic(id.slice(7));
   else if (id.startsWith('build:')) buildShip(id.slice(6));
+  else if (id.startsWith('aid:')) sendAid(+id.slice(4));
   else if (id.startsWith('buy:')) buyTech(...id.split(':').slice(1));
   else HUD_ACTIONS[id]();
   hud.refresh();
@@ -1602,7 +1943,7 @@ async function startVR() {
     s.addEventListener('end', () => {
       hud.show(false); placeIn = 0;
       // WebXR overwrote the camera, so put the page view back
-      camera.fov = FOV; camera.quaternion.identity(); fitWindow(); placeView(false);
+      camera.fov = FOV; camera.quaternion.identity(); fitWindow(); if (st.story) placeStory(); else placeView(false);
     });
   } catch (e) { setMsg('Could not start VR: ' + e.message); }
 }
@@ -1616,9 +1957,10 @@ renderer.setAnimationLoop((now, frame) => {
     if (frame) renderer.xr.updateCamera(camera); // three.js would only do this at render, leaving the HUD a frame behind the head
     if (frame && placeIn > 0) {
       // Entering VR: wait for the head pose, then start a fresh battle in front of the player
-      if (--placeIn === 0) { if (fresh) placeView(false); else { fresh = true; startBattle(); } }
-    } else if (view === 'hangar') hangar.update(dt);
-    else if (frame ? !hud.base || st.winner : !(paused || page.shown === 'help' || (page.shown === 'base' && !st.winner))) { tickBattle(dt); tickRide(dt); tickSparks(dt); }
+      if (--placeIn === 0) { if (st.story) placeStory(); else if (fresh) placeView(false); else { fresh = true; begin(); } }
+    } else if (st.story) { if ((st.story.left -= dt) <= 0) nextLine(); }
+    else if (view === 'hangar' && !st.jump) hangar.update(dt);
+    else if (st.peace || (frame ? !hud.base || st.winner : !(paused || page.shown === 'help' || (page.shown === 'base' && !st.winner)))) { tickBattle(dt); if (!st.jump) tickRide(dt); tickSparks(dt); tickRadio(dt); }
     else for (const s of ships) { // paused: the camera and new orders still work
       if (s.alive) { s.bars.group.lookAt(camera.position); drawOrder(s); if (s === ride) s.orderLine.visible = false; }
     }
@@ -1649,12 +1991,13 @@ renderer.setAnimationLoop((now, frame) => {
 });
 
 const BUTTONS = {
-  bVR: startVR, bAll: allAttack, bFocus: focusTargetOnAll, bDock: dockSelected, bLaunch: launchAll,
+  bVR: startVR, bStoryVR: startVR, bAll: allAttack, bFocus: focusTargetOnAll, bDock: dockSelected, bLaunch: launchAll,
   bCenter: recenterBattle, bView: nextView, bSound: () => setOpt('sound', !opt.sound), bPause: () => setPaused(!paused),
-  bReset: newBattle, bHelp: () => page.open('help'), bGo: closeHelp, bAgain: newBattle, bLook: () => page.open(null),
+  bReset: restart, bHelp: () => page.open('help'), bGo: closeHelp, bAgain: goOn, bLook: () => page.open(null),
   bKes: () => selectGroup('fighter'), bEvery: () => selectGroup(null),
   bForm: () => nextTactic('form'), bStance: () => nextTactic('stance'), bHeight: () => nextTactic('height'),
-  bBase: () => page.open('base'), bEndBase: () => page.open('base'), bBaseClose: () => page.open(null), bBaseNew: newBattle,
+  bBase: openBase, bBaseClose: () => page.open(null), bBaseNew: restart,
+  bHome: jumpHome, bSkip: endStory, bStory: playStory, bWipe: wipe,
 };
 for (const [id, fn] of Object.entries(BUTTONS)) $(id).onclick = () => { audioInit(); fn(); page.refresh(); };
 
@@ -1662,6 +2005,7 @@ const KEYS = { a: 'bAll', f: 'bFocus', d: 'bDock', l: 'bLaunch', c: 'bCenter', v
   g: 'bKes', x: 'bEvery', q: 'bForm', w: 'bStance', e: 'bHeight' };
 addEventListener('keydown', (e) => {
   if (renderer.xr.isPresenting || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (st.story) { if (e.key === 'Escape') endStory(); else if (e.key === ' ' || e.key === 'Enter') { nextLine(); e.preventDefault(); } return; }
   if (page.shown) { // a card is open: Escape closes it, and Tab, Enter and Space work its buttons
     if (e.key === 'Escape') { if (page.shown === 'help') closeHelp(); else page.open(null); }
     return;
@@ -1692,7 +2036,7 @@ el3d.addEventListener('pointerdown', (e) => {
 });
 el3d.addEventListener('pointermove', (e) => {
   if (down && e.pointerId === down.id && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down = null;
-  if (e.pointerType !== 'mouse' || e.buttons || st.winner) return;
+  if (e.pointerType !== 'mouse' || e.buttons || st.winner || st.story) return;
   if (view === 'hangar') { el3d.style.cursor = 'pointer'; return page.tip(null); }
   const { hit } = pickShip(rayAt(e));
   el3d.style.cursor = hit ? 'pointer' : '';
@@ -1714,17 +2058,16 @@ el3d.addEventListener('wheel', (e) => { // standing on a ship there is nowhere t
   camera.updateProjectionMatrix();
 }, { passive: true });
 
-if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('bVR').hidden = !ok; }).catch(() => {});
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then((ok) => { $('bVR').hidden = $('bStoryVR').hidden = !ok; }).catch(() => {});
 function fitWindow() {
   if (renderer.xr.isPresenting) return;
   camera.aspect = innerWidth / innerHeight;
-  fitView();
+  if (st.story) camera.updateProjectionMatrix(); else fitView();
   renderer.setSize(innerWidth, innerHeight);
 }
 addEventListener('resize', fitWindow);
 
-try { if (!localStorage.getItem('oblivion.helpSeen')) page.open('help'); } catch (e) { page.open('help'); }
-startBattle();
+if (storySeen) begin(); else playStory();
 </script>
 </body>
 </html>
