@@ -56,21 +56,36 @@ from the repo root as the published page does). Page: https://claude.ai/artifact
 - `kestrel/pack.js`: `packKestrel({ lite })` makes the whole machine one skinned mesh (paint + ink, 2 draws), one bone per moving part. A hidden master
   is posed with `buildKestrel().set`, then its matrices are copied, so all Kestrels share geometry and only pay when the pose changes. Edit poses and parts in
   `kestrel.js` only. `lite` (fleet) drops pieces under 0.42 m, lettering and glass. Ink width is set in the shader: steady on screen between two limits.
-- Your three fighters are lite Kestrels (`buildKestrelFighter`, `KESTREL_SCALE`). Enemies, other ships and the HUD keep the old look until he approves this one.
+- Your three fighters are lite Kestrels (`buildKestrelFighter`, `KESTREL_SCALE`). He approved the look, so the other ships now match.
 - `tickCraft` picks the shape: jet to travel, launch, dock and dogfight; WADDLE against corvettes; Brawler against the Mothership or anything big. A change takes 1 s, at most every 3 s.
   Looks only: no stat differences yet (Phase 1.6 step 4). On its legs it stays upright and faces its target. Sound: `sfxChange`.
 - Hangar (`lib/hangar.js`): the detailed Kestrel, life-size on a turntable. View button on the page, Options > Your Kestrel in VR. Picking anywhere steps
   jet, WADDLE, Brawler, aiming. The battle waits. Never saved as the start view.
-- Tested headless on the page at desktop and phone size, and in an emulated Quest 3 (`iwer`, trigger included). NOT on the real headset.
+- Tested headless on the page at desktop and phone size, and in an emulated Quest 3 (`iwer`, trigger included), then approved by Daren on the headset.
   Emulated Quest totals for both eyes: battle 366 draws and 88k triangles, hangar 40 draws and 87k.
+
+## Headset verdict and the Mk I restyle (27 Dec 2026)
+Daren tested the Kestrel, hangar, HUD and views on the headset: "everything went well". His two HUD points are fixed and merged:
+- **The VR HUD is fixed to the head** (his request; it used to wait for 45 degrees of turn and jump). `renderer.xr.updateCamera(camera)` runs at the
+  start of each VR frame, otherwise `camera` is one frame old and the HUD trails the head. Keep that line. Options > HUD > Pinned leaves it in space.
+  Positions: `FIXED` and `PINNED` in `lib/hud.js`. Fixed panels sit closer to the middle, since you can't turn towards them.
+- The right panel lists the whole enemy fleet, like the page. Rows can be picked.
+
+Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
+- `lib/style.js`: palettes (`PAL`) and `build(name, fn)`, which makes a ship as two draws (paint and ink) with one shared geometry per ship type.
+  It uses the Kestrel's `paint` and `inkMaterial`. Shapes are in `lib/ships.js`: `reluctant`, `gunboat`, `lastOrders`, `brakk...`. Hit sizes and stats are unchanged.
+- `lib/effects.js`: fireballs, star flashes, smoke. Pooled, at most three draws.
+- HUD and page panels: green CRT for us, amber for them, with scanlines.
+- Emulated Quest, both eyes: battle 330 draws (was 366) and 129k triangles (was 88k).
 
 ## Files
 - `kestrel/`: the shared mecha, see above
 - `index.html`: session, input, HUD content/actions (`hudState`, `HUD_ACTIONS`), audio, combat simulation
-- `lib/hud.js`: draws and places the VR HUD, pointer hits; all positions are in `LAYOUT`
+- `lib/hud.js`: draws and places the VR HUD, pointer hits; all positions are in `FIXED` and `PINNED`
 - `lib/page.js`: the page UI for players without a headset (fleet lists, help, end card, tooltip)
 - `lib/hangar.js`: the life-size Kestrel view
 - `lib/ships.js`: ship, station, turret, shield and bar builders
+- `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions
 - `lib/scenery.js`: Earth, Moon, Sun, debris
 - `tools/sim.py`: headless battle balance simulator (setup in its header)
 
@@ -81,8 +96,8 @@ Quest 3 (`iwer`): entering VR, both views, Recenter, exit. NOT yet tried on the 
 Phase 1.7 step 1, the HUD, is merged to `main` (26 Dec 2026). It passed an emulated
 Quest 3 test of every button. Frame rate and text size are NOT checked on the real headset.
 - Replaces the wrist panel. Both controllers can point. Fleet rows act like the ship itself.
-- Follows the head only past 45 degrees of turn (or Pinned; Recenter brings it back).
-- In tabletop view the command bar stands behind the table, because at the bottom it
+- Fixed to the head since 27 Dec 2026, see above (or Pinned; Recenter brings it back).
+- Pinned in tabletop view, the command bar stands behind the table, because at the bottom it
   would cover his own fleet. This differs from the mockup.
 - Viewpoints (Phase 1.7 step 2, merged 26 Dec 2026): Options > Stand on > Station or Mothership,
   or the View button on the page. The battle is 3x bigger there (`VIEWS`, `placeRide`, `tickRide`).
@@ -136,11 +151,11 @@ The last row is a bot that re-orders every 2 seconds, so a person will win less 
   Mechas came back in later that day as a fighter mode, Phase 1.6.
 
 ## Next steps
-1. Feedback from Daren's friend on browser play, and Daren's headset feedback on Phase 1.5, the HUD and the Station/Mothership views (all on `main`).
+1. Feedback from Daren's friend on browser play, and Daren's headset verdict on the head-fixed HUD and the Mk I restyle.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once step 4 gives us a mecha.
-4. **Now:** Phase 1.6. Get Daren's headset verdict on the Kestrel (hangar, fleet, sound, frame rate). Once he approves: restyle *Reluctant*, *Last Orders*,
-   the Brakk ships, explosions and HUD to Mk I; then mode stats and the MODE button (re-run `tools/sim.py`); then the Spaghetti Salvo.
+4. **Now:** Phase 1.6 step 4: different stats per Kestrel mode and the MODE button (VR and page), then re-run `tools/sim.py` and show him the numbers.
+   Then step 5, the Spaghetti Salvo. The Brakk fighters' claw-out assault form is still to do.
 5. Trimmed Phase 2.
 
 Later, not urgent: a richer star field (he finds this one too simple and boring).

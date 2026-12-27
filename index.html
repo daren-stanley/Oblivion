@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Oblivion — Phase 1.6 Kestrel</title>
+<title>Oblivion</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600;700&display=swap">
 <style>
   html, body { margin: 0; height: 100%; background: #050811; color: #e8eef7; font-family: system-ui, sans-serif; overflow: hidden; }
@@ -18,11 +18,13 @@
   #err { position: fixed; left: 16px; right: 16px; top: 76px; padding: 10px 12px; border-radius: 8px; background: rgba(140,24,24,.92); color: #fff; font: 600 12px/1.4 monospace; display: none; z-index: 30; white-space: pre-wrap; }
   .side { position: fixed; top: 12px; width: 200px; padding: 8px; border-radius: 8px; z-index: 3; }
   .side h2 { margin: 2px 6px 6px; font: 700 14px/1.2 system-ui, sans-serif; }
-  #allies { left: 12px; background: rgba(5,16,30,.8); border: 1px solid #2f7fa6; }
-  #allies h2 { color: #7fdcff; }
-  #hostiles { right: 12px; background: rgba(30,12,8,.8); border: 1px solid #b9583a; }
-  #hostiles h2 { color: #ffab8a; }
-  #best { margin: 6px 6px 2px; font-size: 12.5px; color: #ffe0d3; min-height: 1.3em; }
+  #allies { left: 12px; background: rgba(3,22,13,.86); border: 1px solid #3a9a66; }
+  #allies h2 { color: #86f7ac; }
+  #hostiles { right: 12px; background: rgba(32,16,3,.86); border: 1px solid #b9762a; }
+  #hostiles h2 { color: #ffc56b; }
+  /* Mk I screens: green tube for our side, amber for theirs, both with scanlines */
+  .side::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: repeating-linear-gradient(rgba(0,14,6,.28) 0 1px, transparent 1px 3px); }
+  #best { margin: 6px 6px 2px; font-size: 12.5px; color: #ffc56b; min-height: 1.3em; }
   .row { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 6px; gap: 4px 6px; border-radius: 5px; background: none; text-align: left; border: 1px solid transparent; }
   @media (hover: hover) { .row:hover:enabled { background: rgba(255,255,255,.1); } }
   .row.sel { background: rgba(255,255,255,.14); border-color: currentColor; }
@@ -32,7 +34,7 @@
   .bars { grid-column: 1 / -1; display: grid; gap: 2px; }
   .bars i { display: block; height: 4px; background: #4cc9ff; }
   #bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); z-index: 3; pointer-events: none; }
-  #bar button { padding: 11px 13px; border-radius: 9px; background: #1a2438; pointer-events: auto; }
+  #bar button { padding: 11px 13px; border-radius: 9px; background: #0e3f29; pointer-events: auto; }
   @media (hover: hover) { #bar button:hover, .go:hover { filter: brightness(1.25); } }
   #bar .xr { background: #1e73b8; }
   #bar .dock { background: #1f6f63; }
@@ -140,13 +142,14 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar, createEffects;
 try {
   THREE = await import('three');
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore } = await import('./lib/ships.js?v=' + Date.now()));
   ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js?v=' + Date.now()));
   ({ createHangar } = await import('./lib/hangar.js?v=' + Date.now()));
+  ({ createEffects } = await import('./lib/effects.js?v=' + Date.now()));
   ({ createHud } = await import('./lib/hud.js?v=' + Date.now()));
   ({ createPage } = await import('./lib/page.js?v=' + Date.now()));
 } catch (e) {
@@ -375,6 +378,7 @@ const SPK = { n: 450, i: 0 };
   SPK.pts.frustumCulled = false;
   battleRoot.add(SPK.pts);
 }
+const fx = createEffects(battleRoot); // fireballs and star flashes
 function explode(p, count = 26, color = 0xffaa44, speed = 5.0) {
   const c = new THREE.Color(color);
   for (let k = 0; k < count; k++) {
@@ -387,6 +391,7 @@ function explode(p, count = 26, color = 0xffaa44, speed = 5.0) {
   }
 }
 function tickSparks(dt) {
+  fx.tick(dt, camera);
   for (let i = 0; i < SPK.n; i++) {
     const a = SPK.age[i] += dt, k = Math.max(0, 1 - a / SPK.life[i]), j = i * 3;
     if (k <= 0) { SPK.col[i * 4 + 3] = 0; SPK.pos[j + 1] = -999; continue; }
@@ -521,6 +526,7 @@ function clearBattle() {
   ships.length = 0;
   for (const l of lasers) battleRoot.remove(l.mesh);
   lasers.length = 0;
+  fx.clear();
   st.selectedAlly = null;
   st.selectedEnemy = null;
   st.winner = null;
@@ -1159,6 +1165,7 @@ function tickBattle(dt) {
         if (rem > 0) {
           s.hp -= rem;
           explode(l.pos, 8, 0xff8844, 3.0);
+          fx.twinkle(l.pos, l.heavy ? 0.8 : 0.55);
         }
         if (s.hp <= 0) {
           s.hp = 0;
@@ -1167,7 +1174,8 @@ function tickBattle(dt) {
           s.orderLine.visible = false;
           if (st.selectedAlly === s) st.selectedAlly = null;
           if (st.selectedEnemy === s) st.selectedEnemy = null;
-          explode(s.pos, small(s) ? 38 : 110, 0xffaa33, small(s) ? 5.5 : 9);
+          explode(s.pos, small(s) ? 26 : 70, 0xffaa33, small(s) ? 5.5 : 9);
+          fx.boom(s.pos, s.radius * s.root.scale.x, !small(s));
           sfxBoom(s.pos, !small(s));
         }
         break;

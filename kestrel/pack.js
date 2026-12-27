@@ -11,15 +11,21 @@ const V = THREE.Vector3, CENTRE = [[0, -0.7, 2.0], [0, -1.9, 0.9], [0, -2.6, 0.4
 const DROP = 0.42;          // lite: loose pieces smaller than this (metres, corner to corner) are left out
 const masters = {};
 
-const paint = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G3 });
+export const paint = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: G3 });
 // Ink keeps a steady width on screen: thin up close, thicker far away, within limits, so distant ships stay readable
-function inkMaterial(min, max) {
+export function inkMaterial(min, max) {
   const m = new THREE.MeshBasicMaterial({ color: 0x14151b, side: THREE.BackSide });
   m.onBeforeCompile = (s) => {
     s.vertexShader = 'attribute vec3 sn;\n' + s.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = sn;')
       .replace('#include <project_vertex>', `#include <project_vertex>
-        { vec3 q = normalMatrix * objectNormal; float k = length(modelMatrix[0].xyz);
+        {
+          #ifdef USE_SKINNING
+            vec3 q = normalMatrix * objectNormal;
+          #else
+            vec3 q = normalMatrix * sn;   // plain ships (lib/style.js)
+          #endif
+          float k = length(modelMatrix[0].xyz);
           mvPosition.xyz += q / max(length(q), 1e-5) * clamp(-mvPosition.z * 0.0011, ${min.toFixed(4)} * k, ${max.toFixed(4)} * k);
           gl_Position = projectionMatrix * mvPosition; }`);
   };

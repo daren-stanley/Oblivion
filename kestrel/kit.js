@@ -32,4 +32,4 @@ function loftGeo(S) {
 const loft = (S, c, k = 0.016) => { const g = loftGeo(S); g.computeVertexNormals(); return outlined(g, toon(c), k); };
 // Same, but running down a limb: z is the distance down, h is front to back, +y is towards the back.
 const limb = (S, c, k = 0.016) => { const g = loftGeo(S); g.rotateX(Math.PI / 2); g.computeVertexNormals(); return outlined(g, toon(c), k); };
-export { simple, G3, toon, outlined, at, box, cyl, between, plate, basic, loft, limb };
+export { simple, G3, toon, outlined, at, box, cyl, between, plate, basic, loft, loftGeo, limb };
