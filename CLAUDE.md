@@ -263,16 +263,22 @@ Campaign of 20 battles: good player 16 to 19 wins and about 38 upgrades, fair 14
 His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: ten criteria. 1, 3, 5, 6 and 8 (story by radio, as text) are built; 7 (capturing ships) and 10 (music, voices) are not.
 `docs/STORY.md`: approved with his two changes and built, see above.
 
-## Base, resources and a gentler start (27 Dec 2026, PROPOSED, nothing built)
-Scope: https://claude.ai/artifact/TqZVccjyP51wKghBaLALaz (a Claude Doc). **Do not build until Daren has answered its "Decisions" section.**
+## Base, resources and a gentler start (27 Dec 2026, scope decided, nothing built)
+Scope: https://claude.ai/artifact/TqZVccjyP51wKghBaLALaz (a Claude Doc: read it first, it has the rooms, unlock steps, limits, prices, times and crew numbers).
+**Next: a mockup** of the base with its six rooms, the summary card and the resource card. No game code until he approves it.
+His decisions: (1) upgrades are one step, and every ship of that type then has it; (2) anything over a storage limit is lost for good; (3) timers, about 1 minute at first,
+growing to many hours or even days; (4) Living Quarters house crew: ships without an available pilot stay docked and can't fight; (5) rooms are picked from outside the station for now;
+(6) one new thing per step, then see how it feels. All numbers in the doc are Claude's proposals.
+Still to ask him: do shot-down crew die or recover (recommended: recover); does each saved colony send one volunteer; may bar regulars always crew patched-up wrecks, so nobody is stuck.
 His headset feedback: Recenter put everything 90 degrees to his left; the screens after the first battle were overwhelming, so he has not jumped yet.
 His brief: feed the player things gradually; first a summary of what was gained and what it is for; a resource card where the enemy list sits, outside battle;
 storage limits raised by expanding the base; an intro to the base; rooms (hangar, labs, living quarters, workshop...) that are picked one by one and open their own options.
 - Found in the code: in VR `tickPage` calls `goOn()` at once, so the result card is skipped and the full Base panel opens.
 - Recenter: likely cause, NOT confirmed: `reset` waits only 3 frames (`placeIn`), so `placeView` may still read the old head direction. Unknown whether he used the headset's recenter or the game's button.
-- Order: mockup, calm start, the base, storage, Living Quarters. This replaces step 4 below.
+- Order: mockup, calm start (with the Recenter fix), the base, limits and timers, crew and bigger fleets. This comes first, and replaces step 4 below.
 
 ## Next steps
+0. The base mockup, see the section above.
 1. His headset verdict on the story, the jump, calls for help and the raid alarm; then groups, formations, stances, heights, the Fleet tab, and the earlier Mk I restyle, heroes and tech tree. His friend's on browser play.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
