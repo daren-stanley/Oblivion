@@ -263,6 +263,15 @@ Campaign of 20 battles: good player 16 to 19 wins and about 38 upgrades, fair 14
 His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: ten criteria. 1, 3, 5, 6 and 8 (story by radio, as text) are built; 7 (capturing ships) and 10 (music, voices) are not.
 `docs/STORY.md`: approved with his two changes and built, see above.
 
+## Base, resources and a gentler start (27 Dec 2026, PROPOSED, nothing built)
+Scope: https://claude.ai/artifact/TqZVccjyP51wKghBaLALaz (a Claude Doc). **Do not build until Daren has answered its "Decisions" section.**
+His headset feedback: Recenter put everything 90 degrees to his left; the screens after the first battle were overwhelming, so he has not jumped yet.
+His brief: feed the player things gradually; first a summary of what was gained and what it is for; a resource card where the enemy list sits, outside battle;
+storage limits raised by expanding the base; an intro to the base; rooms (hangar, labs, living quarters, workshop...) that are picked one by one and open their own options.
+- Found in the code: in VR `tickPage` calls `goOn()` at once, so the result card is skipped and the full Base panel opens.
+- Recenter: likely cause, NOT confirmed: `reset` waits only 3 frames (`placeIn`), so `placeView` may still read the old head direction. Unknown whether he used the headset's recenter or the game's button.
+- Order: mockup, calm start, the base, storage, Living Quarters. This replaces step 4 below.
+
 ## Next steps
 1. His headset verdict on the story, the jump, calls for help and the raid alarm; then groups, formations, stances, heights, the Fleet tab, and the earlier Mk I restyle, heroes and tech tree. His friend's on browser play.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
