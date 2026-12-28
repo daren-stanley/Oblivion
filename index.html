@@ -171,7 +171,7 @@
   <p><b>Formation</b>: Arrowhead swings round to the stern, Wall keeps every nose to the enemy, Loose lets each ship dodge. <b>Stance</b>: Aggressive hits harder and gets hurt more, Evasive is the opposite. <b>Height</b>: attack from above or below. These three change the ships you picked, or the whole fleet if you picked none.</p>
   <p id="stickHelp"><b>In the headset:</b> the left thumbstick pulls the battle closer, pushes it away or slides it. The right one turns it, and raises or lowers it. <b>Recenter</b> puts it back.</p>
   <h3>Who beats whom</h3>
-  <p>Kestrels beat the Mothership, Corvettes beat fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
+  <p><b>Kestrels</b> carry one torpedo each, for a Mothership. It flies by itself when they attack her. A <b>◆</b> by the pilot’s name means it is loaded; <b>Dock</b> to load another. <b>Corvettes</b> fire flak: it wears down the evasion of fighters, and shoots down missiles and torpedoes, so keep one near your Mothership. The <b>Mothership</b> has the biggest guns, best used on Corvettes and anything else that can’t dodge. Dock hurt ships before you lose them.</p>
   <h3>Pilots and salvage</h3>
   <p>Everybody has a name. <b>★ Your ace</b> makes any Kestrel better at everything. Pilots who win a battle without being shot down learn, and shoot straighter. A ship that is shot down is not gone: its crew ride home in an escape pod, and it flies on as a <b>wreck</b>, marked with a <b>W</b>, until you build a new one.</p>
   <h3>The base</h3>
@@ -524,14 +524,6 @@ const turretMatAlly = new THREE.MeshBasicMaterial({ color: 0x9ef0ff });
 const turretMatEnemy = new THREE.MeshBasicMaterial({ color: 0xff9a44 });
 const critMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0 }); // a critical hit on its way
 
-// Damage multiplier: attacker -> target. Fighters gut capital ships, corvettes
-// shred fighters, motherships crush corvettes.
-const COUNTER = {
-  fighter: { fighter: 1, corvette: 0.5, mothership: 2, station: 1 },
-  corvette: { fighter: 2, corvette: 1, mothership: 0.5, station: 0.75 },
-  mothership: { fighter: 0.5, corvette: 2, mothership: 1, station: 1.25 },
-  station: { fighter: 0.75, corvette: 1, mothership: 1, station: 1 },
-};
 const TYPE = { ...U.GEAR, fighter: { ...U.GEAR.fighter, label: 'Kestrel' } }; // your own ships' names
 const STATS = U.GEAR;               // labels, ranges and fire rates; the eight upgradable stats are in s.stats (lib/units.js)
 const small = (s) => s.kind === 'fighter' || s.kind === 'corvette'; // can dock
@@ -601,7 +593,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0, unit = null) {
     vel: new V3(),
     prev: pos.clone(),
     cool: rnd(0.2, 1.0),
-    load: team === 'enemy' ? rnd(3, 8) : 0, armed: false, // the salvo: seconds until it is loaded; armed: told to fire, still out of reach
+    load: team === 'enemy' ? rnd(3, 8) : 0, armed: false, torp: kind === 'fighter', rearm: 0, flakAt: rnd(0, 0.3), // the salvo: seconds until it is loaded; armed: told to fire, still out of reach
     turretCool: rnd(0.4, 1.2),
     evadeTimer: rnd(1.5, 4.0),
     evadeDir: new V3(),
@@ -1346,8 +1338,7 @@ function commandOn(hit, localRay = null) {
     if (sel.length) {
       for (const a of sel) orderAttack(a, hit);
       say('order');
-      const k = sel.length === 1 ? COUNTER[sel[0].kind][hit.kind] : 1;
-      setMsg(`${crowd(sel)} attacking ${hit.name}${k > 1 ? ' (strong match)' : k < 1 ? ' (weak match)' : ''}.`);
+      setMsg(`${crowd(sel)} attacking ${hit.name}.${matchNote(sel, hit)}`);
       select([]);
     } else setMsg(`Target locked: ${hit.name}. Press Focus Target to send all units.`);
     return;
@@ -1468,7 +1459,7 @@ function updateBars(s) {
 // Uncommanded allies take the nearest foe. The enemy also weighs its counters.
 function threat(s, e) {
   const d = s.pos.distanceTo(e.pos);
-  return s.team === 'enemy' ? d / COUNTER[s.kind][e.kind] : d;
+  return s.team === 'enemy' ? d / U.SEEK[s.kind][e.kind] : d;
 }
 // Thin posts from every ship down (or up) to the grid, so you can see how high it is
 const POSTS = 24, posts = new THREE.LineSegments(
@@ -1626,7 +1617,7 @@ const DOCK_MEND = 0.5;
 function strike(s, l) {
   s.regenDelay = U.STANCES[s.stance].wait;
   const side = X.sideHit(s, l.dir), soft = X.armour(s, side);
-  let rem = l.dmg * COUNTER[l.kind][s.kind] * soft * U.STANCES[s.stance].take;
+  let rem = l.dmg * soft * U.STANCES[s.stance].take;
   (s.hitOn ||= {})[side] = (s.hitOn[side] || 0) + 1;
   if (s.shieldHp > 0) {
     const absorbed = Math.min(s.shieldHp, rem);
@@ -1664,7 +1655,7 @@ function strike(s, l) {
 let popAt = 0;
 const quietly = () => frames.elapsedTime - popAt > 0.07 && ((popAt = frames.elapsedTime), true); // a swarm lands as a drum roll, not as one bang
 const swarm = createMissiles(battleRoot, (s, m) => {
-  fx.pop(m.pos, s ? 0.55 : 0.3);
+  if (m.torpedo && s) { fx.boom(m.pos, 1.1, true); sfxBoom(m.pos, true); } else fx.pop(m.pos, s ? 0.55 : m.torpedo ? 0.9 : 0.3);
   if (!s) return;
   strike(s, m);
   if (quietly()) sfxBoom(m.pos);
@@ -1711,6 +1702,33 @@ function salvoState() {
   const armed = up.length > 0 && up.every((s) => s.armed);
   return { id: 'salvo', can: up.length > 0 && !armed, ready: up.length > 0 && !armed, text: armed ? 'Salvo armed' : up.length || !Number.isFinite(wait) || !w.length ? 'Salvo' : `Salvo ${Math.ceil(wait)} s` };
 }
+// ---------- torpedoes and flak (TORPEDO and FLAK in lib/units.js) ----------
+const torpedoes = (s) => s.kind === 'fighter' && (s.team === 'ally' || !!(st.mission && st.mission.fleet.mothership));
+function matchNote(sel, hit) {
+  const k = sel.filter((s) => s.kind === 'fighter');
+  if (hit.kind === 'mothership' && k.length) { const n = k.filter((s) => s.torp).length; return n ? ` ${n} torpedo${n > 1 ? 'es' : ''} ready.` : ' No torpedoes left: dock to load more.'; }
+  return hit.kind === 'fighter' && sel.some((s) => s.kind === 'corvette') ? ' Flak wears its evasion down.' : '';
+}
+function tickTorpedo(s) {
+  const t = s.target;
+  if (!s.torp || !fighting() || !torpedoes(s) || !t || !t.alive || !U.TORPEDO.at.includes(t.kind) || s.pos.distanceTo(t.pos) > U.TORPEDO.range) return;
+  if (!X.bears(s, tmpDir.copy(t.pos).sub(s.pos).normalize())) return;
+  s.torp = false;
+  swarm.launch({ from: s, target: t, hits: true, wait: 0.01, side: s.slotIndex % 2 ? 1 : -1, torpedo: U.TORPEDO.toughness, shot: { kind: s.kind, team: s.team, heavy: true, torpedo: true, crit: false, dmg: s.dmg * U.TORPEDO.power * U.STANCES[s.stance].deal }, onLaunch: sfxMissile });
+  if (s.team === 'ally') { setMsg(`${s.name}: torpedo away. Dock to load another.`); if (s.unit) say('torpedo', s.unit.crew[0].name); } else say('inbound');
+}
+// Every shot goes to the nearest missile on its way to one of ours, torpedoes first
+function tickFlak(s, dt) {
+  const q = U.FLAK[s.kind];
+  if ((s.flakAt -= dt) > 0 || s.docking || s.docked) return;
+  const m = swarm.nearest(s.team, s.pos, q.range);
+  if (!m) return;
+  s.flakAt = q.every * rnd(0.8, 1.2);
+  const mesh = new THREE.Mesh(laserGeo, s.team === 'ally' ? turretMatAlly : turretMatEnemy);
+  mesh.position.copy(s.pos); mesh.scale.set(0.7, 0.7, 0.6); battleRoot.add(mesh);
+  lasers.push({ mesh, pos: mesh.position, dir: new V3(0, 0, 1), speed: 55, life: 1, team: s.team, kind: s.kind, chase: m, fells: Math.random() < q.chance });
+  if (quietly()) sfxLaser(s.pos, s.team === 'ally', false);
+}
 function tickBattle(dt) {
   if (st.jump) return tickJump(dt);
   if (!st.winner) st.time += dt;
@@ -1735,6 +1753,7 @@ function tickBattle(dt) {
     s.inLine = false;
     if (s.craft) tickCraft(s, dt);
     if (U.SALVO[s.kind]) tickSalvo(s, dt);
+    if (U.FLAK[s.kind]) tickFlak(s, dt);
     if (s.launchBoost > 0) s.launchBoost = Math.max(0, s.launchBoost - dt);
 
     if ((s.docking || s.docked) && !(s.dockAt && s.dockAt.alive)) {
@@ -1753,9 +1772,10 @@ function tickBattle(dt) {
         s.evade = Math.min(s.stats.evasion, s.evade + U.EVADE.docked * dt);
         const patch = s.maxHp * DOCK_MEND; // a quick patch only: real repairs are done at home, and take time
         if (s.hp < patch) s.hp = Math.min(patch, s.hp + 120 * dt);
-        if (s.evade >= s.stats.evasion && s.hp >= patch) {
+        if (!s.torp && s.kind === 'fighter' && (s.rearm += dt) >= U.TORPEDO.rearm) { s.torp = true; s.rearm = 0; }
+        if (s.evade >= s.stats.evasion && s.hp >= patch && (s.torp || s.kind !== 'fighter')) {
           orderLaunch(s);
-          setMsg(`${s.name} patched up and back out.`);
+          setMsg(`${s.name} patched up${s.kind === 'fighter' ? ', torpedo loaded,' : ''} and back out.`);
         }
       } else {
         tmpDir.copy(bayPos).sub(s.pos).normalize();
@@ -1850,6 +1870,7 @@ function tickBattle(dt) {
       X.keepIn(s.pos);
     }
 
+    if (s.kind === 'fighter') tickTorpedo(s);
     s.cool -= dt;
     if (s.target && s.target.alive && !s.target.docked && s.cool <= 0 && s.pos.distanceTo(s.target.pos) <= s.range && X.bears(s, tmpDir.copy(s.target.pos).sub(s.pos).normalize())) {
       shootAt(s, s.pos, s.target, 28, s.dmg);
@@ -1880,6 +1901,12 @@ function tickBattle(dt) {
   for (let i = lasers.length - 1; i >= 0; i--) {
     const l = lasers[i];
     l.life -= dt;
+    if (l.chase) { // flak, after a missile
+      const m = l.chase, d = tmpDir.copy(m.p).sub(l.pos).length(), step = l.speed * dt;
+      if (m.gone || l.life <= 0 || d <= step + 0.4) { if (!m.gone && d <= step + 0.4) { if (l.fells) swarm.hurt(m); else fx.pop(m.p, 0.22); } battleRoot.remove(l.mesh); lasers.splice(i, 1); continue; }
+      l.dir.copy(tmpDir.normalize()); l.pos.addScaledVector(l.dir, step); faceDir(l.mesh, l.dir);
+      continue;
+    }
     if (l.seek && l.seek.alive && !l.seek.docked) {
       l.dir.lerp(tmpDir.copy(l.seek.pos).sub(l.pos).normalize(), Math.min(1, dt * 12)).normalize();
       faceDir(l.mesh, l.dir);
@@ -1908,8 +1935,6 @@ function tickBattle(dt) {
 
 /* ---------- VR HUD: content and actions (drawing is in lib/hud.js) ---------- */
 const pct = (a, b) => Math.round(clamp(a / b, 0, 1) * 50) / 50; // coarse, so the HUD redraws less often
-const PLURAL = { fighter: 'Kestrels', corvette: 'Corvettes', mothership: 'Mothership' };
-const bestAgainst = (kind) => PLURAL[Object.keys(PLURAL).reduce((b, k) => (COUNTER[k][kind] > COUNTER[b][kind] ? k : b))];
 const FLEET_ORDER = { station: 0, mothership: 1, corvette: 2, fighter: 3 };
 function hudState() {
   const t = st.selectedEnemy && st.selectedEnemy.alive ? st.selectedEnemy : null;
@@ -1920,7 +1945,7 @@ function hudState() {
     .sort((a, b) => FLEET_ORDER[a.kind] - FLEET_ORDER[b.kind] || a.slotIndex - b.slotIndex)
     .map((s) => ({
       id: s.id, name: s.unit ? (s.kind === 'mothership' ? 'Reluctant' : s.name) : team === 'ally' ? s.name : STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''), hero: !!s.hero,
-      crew: (s.hero ? '★ ' : '') + s.crew,
+      crew: (s.hero ? '★ ' : '') + s.crew + (s.kind === 'fighter' && s.torp && s.alive && s.crew ? ' ◆' : ''), // ◆: torpedo loaded
       gone: s.alive ? '' : s.away ? 'Got away' : s.unit ? 'Shot down' : 'Lost',
       shield: pct(cover(s), 1), hull: pct(s.hp, s.maxHp),
       alive: s.alive, docked: s.docked, selected: sel.includes(s),
@@ -1933,7 +1958,7 @@ function hudState() {
     fleet: list('ally', st.selected),
     foes: list('enemy', [st.selectedEnemy]),
     foeName: st.foe === 'pirate' ? 'Pirate fleet' : 'Brakk fleet',
-    target: t && { best: bestAgainst(t.kind) },
+    target: t && { best: U.SEND[t.kind] },
     soft: 'Soft spot: ' + U.SOFT_SPOT[st.foe],
     tactics: Object.entries(X.TACTICS).map(([key, [label]]) => ({ id: 'tactic:' + key, label, value: tacticName(key), on: tacticName(key) !== Object.values(X.TACTICS[key][1])[0].name })),
     message: st.status,

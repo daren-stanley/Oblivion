@@ -36,7 +36,7 @@ for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));const [foeKind,tier]
   if(mode==='focus fighters one by one'&&++i%72===0)focus(foe('fighter')||foe());
   if(mode==='use counters and dock'&&++i%72===0)for(const a of ships){
    if(!a.alive||a.team!=='ally'||a.docking||a.docked||a.kind==='station')continue;
-   if(a.kind!=='mothership'&&a.hp<a.maxHp*.45){T.orderDock(a);continue}
+   if(a.kind!=='mothership'&&(a.hp<a.maxHp*.45||(a.kind==='fighter'&&!a.torp&&!foe('fighter')&&foe('mothership')))){T.orderDock(a);continue}
    const want={fighter:['fighter','mothership','corvette'],corvette:['fighter','corvette','mothership'],mothership:['corvette','mothership','fighter']}[a.kind];
    T.orderAttack(a,want.map(foe).find(Boolean));}}
  out.push([(st.winner==='enemy'&&st.report.why)||st.winner||'unfinished',t,ships.filter(s=>!s.alive&&s.team==='ally'&&(s.kind==='fighter'||s.kind==='corvette')).length]);
