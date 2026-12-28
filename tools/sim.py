@@ -5,7 +5,7 @@ Setup (once):  npm install --prefix /tmp/oblivion-sim three@0.170.0
                pip install playwright   (plus a Chromium: playwright install chromium)
 Run:           python3 tools/sim.py [battles per approach, default 120] [raid, or brakk|pirate and a tier: brakk:light, pirate:heavy ...] [hero|nohero] [wins] [tech] [tactics] [fleet]
                wins: battles won so far, which makes the enemy tougher (default 0)
-               tech: your levels: one number for every stat (default 0), or JSON like {"fighter":{"shield":2}}
+               tech: your levels: one number for every stat (default 0), or JSON like {"fighter":{"evasion":2}}
                tactics: formation,stance,height for your whole fleet (default loose,steady,level)
                fleet: Kestrels,Corvettes you send (default 3,1)
                HULL=0.5, LEVEL=5, MODEL=kf2 in the environment: hull they start with, pilot level, Kestrel model
@@ -72,7 +72,7 @@ def main():
     tac = (sys.argv[6] if len(sys.argv) > 6 else 'loose,steady,level').split(',')
     fleet = dict(zip(['fighter', 'corvette'], map(int, (sys.argv[7] if len(sys.argv) > 7 else '3,1').split(','))))
     if isinstance(tech, int):
-        stats = ['firepower', 'integrity', 'shield', 'critRate', 'critDamage', 'accuracy', 'maneuver', 'speed']
+        stats = ['firepower', 'integrity', 'shield', 'critRate', 'critDamage', 'accuracy', 'evasion', 'speed']
         tech = {k: dict.fromkeys(stats, tech) for k in ['fighter', 'corvette', 'mothership', 'station']}
     print(f'{foe}, {"with" if hero else "without"} the hero, {total} battles each, after {wins} wins, {" ".join(tac)}, fleet {fleet["fighter"]}+{fleet["corvette"]}', flush=True)
     if not os.path.isdir(THREE):

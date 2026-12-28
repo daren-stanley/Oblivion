@@ -167,6 +167,7 @@
   </ol>
   <h3>Fight clever</h3>
   <p>Shots in the back do more damage, and shots on the nose do less. The <b>Brakk</b> are soft <b>below</b>, under their shells. <b>Pirates</b> are soft <b>above</b>. Yellow sparks mean you found the soft spot.</p>
+  <p>The green bar is the hull. The blue bar is the <b>shield</b> of a big ship, or the <b>evasion</b> of a small one: while it is full, most shots miss. Every shot wears it down and it soon comes back, so gang up on one enemy, and don’t let them gang up on you. A Kestrel flying as a <b>jet</b> is hardest to hit but must point at its target. As it stands up it dodges less and can fire all round.</p>
   <p><b>Formation</b>: Arrowhead swings round to the stern, Wall keeps every nose to the enemy, Loose lets each ship dodge. <b>Stance</b>: Aggressive hits harder and gets hurt more, Evasive is the opposite. <b>Height</b>: attack from above or below. These three change the ships you picked, or the whole fleet if you picked none.</p>
   <p id="stickHelp"><b>In the headset:</b> the left thumbstick pulls the battle closer, pushes it away or slides it. The right one turns it, and raises or lowers it. <b>Recenter</b> puts it back.</p>
   <h3>Who beats whom</h3>
@@ -586,11 +587,13 @@ function spawnEntity(team, kind, pos, slotIndex = 0, unit = null) {
     maxHp: N.integrity,
     shieldHp: N.shield,
     maxShield: N.shield,
+    evade: N.evasion, jink: 0,      // evasion left; jink: rolling away from a near miss
+    run: true, runAt: 0, breakDir: new V3(), // a jet's attack run: towards the target, or breaking off
     shieldFlash: 0,
     regenDelay: 0,
     regen: S.regen,
     speed: N.speed,
-    turnRate: U.turnRate(N.maneuver),
+    turnRate: S.turn,
     range: S.range,
     ideal: S.ideal,
     dmg: N.firepower,
@@ -616,6 +619,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0, unit = null) {
   };
   s.pos.copy(pos);
   if (!isStation) faceDir(built.root, s.forward);
+  s.shield.visible = s.maxShield > 0;
   built.root.scale.setScalar(look3d().shipScale[kind]);
   battleRoot.add(built.root);
   ships.push(s);
@@ -671,7 +675,7 @@ function muster(units) {
   const station = spawnEntity('ally', 'station', new V3(0, 0, 29)), n = { fighter: 0, corvette: 0 }, mine = [];
   const flag = units.find((u) => u.kind === 'mothership') || { id: 'm', kind: 'mothership', hull: 1, crew: [] }, ms = spawnEntity('ally', 'mothership', new V3(0, 0, 20), 0, flag);
   units.filter((u) => u.kind !== 'mothership').forEach((u, i) => { const at = MINE[u.kind]; mine.push(spawnEntity('ally', u.kind, new V3(...at[n[u.kind]++ % at.length]), i + 1, u)); });
-  for (const s of [ms, ...mine]) { s.hp = Math.max(1, s.maxHp * s.unit.hull); s.shieldHp = s.maxShield * (s.unit.shield ?? 1); }
+  for (const s of [ms, ...mine]) { s.hp = Math.max(1, s.maxHp * s.unit.hull); setGuard(s, s.unit.guard ?? 1); }
   return { station, ms, mine };
 }
 // mission: see lib/colonies.js; mission.ids: who was sent. arrive: come out of a jump. units, tech and wins are only given by tools/sim.py
@@ -764,7 +768,7 @@ function sendAid(call, ids) {
 function jumpHome() {
   if (st.jump || !(st.alert || (st.report && st.report.raid))) return;
   const units = [];
-  for (const s of ships) if (s.alive && s.unit) units.push({ ...s.unit, hull: s.hp / s.maxHp, shield: s.shieldHp / s.maxShield });
+  for (const s of ships) if (s.alive && s.unit) units.push({ ...s.unit, hull: s.hp / s.maxHp, guard: guard(s) });
   const out = state.get().away, guard = unitsOf().filter((u) => !out.includes(u.id)); // whoever stayed behind is already fighting
   const carry = { units: [...units, ...guard], salvage: st.winner ? {} : { ...st.salvage }, report: st.report };
   if (!st.winner) state.dropCalls(); // this colony is on its own now
@@ -1405,12 +1409,25 @@ function dockSelected() {
   select([]);
 }
 
-// Every shot is decided as it is fired: Accuracy against the target's Maneuver says hit or miss, then Crit rate says
+// Every shot is decided as it is fired: Accuracy minus what is left of the target's Evasion says hit or miss, then Crit rate says
 // critical or not. A hit curves gently after its target, a miss is aimed past it, so what you see matches the numbers.
 const ldP = new V3(), ldS = new V3();
+// What takes the first blows, as a share of what it can be: a big ship's shield, or a small one's evasion
+const guard = (s) => (s.maxShield ? s.shieldHp / s.maxShield : s.stats.evasion ? s.evade / s.stats.evasion : 0);
+function setGuard(s, share) { s.shieldHp = s.maxShield * share; s.evade = s.stats.evasion * share; }
+// Points of Evasion that count right now. A Kestrel gives some up to stand on its feet, and any ship to hold its place in a formation
+function dodge(s) {
+  const M = U.EVADE.shape, m = s.craft ? s.modeNow : 0, i = Math.min(1, Math.floor(m));
+  return s.docked ? 0 : s.evade * (M[i] + (M[i + 1] - M[i]) * (m - i)) * (s.inLine ? U.IN_LINE : 1);
+}
 // Whether a shot at `foe` will hit, and what it does if so
 function roll(s, foe, dmg) {
-  const hits = Math.random() < U.hitChance(s.stats.accuracy, foe.stats.maneuver * (foe.inLine ? U.IN_LINE : 1)), crit = hits && Math.random() < s.stats.critRate / 100;
+  const hits = Math.random() < U.hitChance(s.stats.accuracy, dodge(foe)), crit = hits && Math.random() < s.stats.critRate / 100;
+  if (foe.stats.evasion) {
+    foe.evade = Math.max(0, foe.evade - U.EVADE.drain[s.kind]);
+    if (!hits && !foe.jink) foe.jink = Math.random() < 0.5 ? -1 : 1;
+    if (!foe.evade && foe.unit && foe.kind === 'fighter') say('swarmed', foe.unit.crew[0].name);
+  }
   return { hits, crit, dmg: dmg * U.STANCES[s.stance].deal * (crit ? 1 + s.stats.critDamage / 100 : 1) };
 }
 function shootAt(s, from, foe, boltSpeed, dmg, heavy = false) {
@@ -1439,7 +1456,7 @@ function fireLaser(origin, dir, shooter, dmg, heavy, fate) {
 }
 
 function updateBars(s) {
-  const shPct = clamp(s.shieldHp / s.maxShield, 0, 1);
+  const shPct = clamp(guard(s), 0, 1);
   const hpPct = clamp(s.hp / s.maxHp, 0, 1);
   s.bars.shFill.scale.x = Math.max(0.001, shPct);
   s.bars.shFill.position.x = -(1 - shPct) * s.bars.width * 0.5;
@@ -1491,7 +1508,7 @@ function drawOrder(s) {
 }
 const tmpDir = new V3(), tmpSide = new V3(), slotAt = new V3();
 // Kestrels pick their own shape: jet to travel and dogfight, WADDLE against corvettes, Brawler against big ships.
-// Looks, and which way its armour faces: speed and damage are the same in every shape.
+// A jet is the hardest to hit, but has to point at its target. The more it stands up, the less it dodges and the wider it can fire (EVADE.shape and ARC in lib/units.js).
 const CHANGE_TIME = 1.0;
 const turnTo = new V3(), upright = new V3(); // legs stay under it, however steeply it climbs
 function tickCraft(s, dt) {
@@ -1520,6 +1537,19 @@ function tickCraft(s, dt) {
   s.turn += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 5);
   s.craft.turn(s.turn);
   s.craft.set(s.modeNow, s.aim);
+}
+// A jet fires where its nose points, so it dives at its target, guns blazing, breaks off to one side and comes round again
+const runDir = new V3();
+function attackRun(s, dist, dt) {
+  const t = s.target, close = (t.radius + 2.6) * U.STANCES[s.stance].ideal;
+  s.runAt -= dt;
+  runDir.copy(t.pos).sub(s.pos).normalize();
+  if (s.run && dist < close) {
+    s.run = false; s.runAt = rnd(0.9, 1.5);
+    s.breakDir.crossVectors(runDir, fdUp).normalize().multiplyScalar(Math.random() < 0.5 ? -1 : 1).addScaledVector(runDir, 0.35);
+    s.breakDir.y += rnd(-0.6, 0.6); s.breakDir.normalize();
+  } else if (!s.run && (s.runAt <= 0 || dist > s.range - 2)) s.run = true;
+  return (s.run ? runDir : s.breakDir).clone();
 }
 // A ship is gone: enemies leave salvage, and a hero bails out and starts to recover
 const DEBRIS = { ally: [0xf1efe6, 0x2f4f96, 0x8b939f], brakk: [0x8c3d5b, 0xb3534c, 0xe2c79c, 0xff7a22], pirate: [0x9a5a34, 0x6d6a4e, 0xd9a21e, 0x7d8287] };
@@ -1695,6 +1725,8 @@ function tickBattle(dt) {
 
     if (s.shieldFlash > 0) s.shieldFlash = Math.max(0, s.shieldFlash - dt * 3.4);
     s.shield.material.opacity = s.shieldFlash * 0.45;
+    if (s.stats.evasion && !s.docked) s.evade = Math.min(s.stats.evasion, s.evade + U.EVADE.back * U.STANCES[s.stance].back * dt);
+    if (s.jink) s.jink = Math.abs(s.jink) < dt * 2.2 ? 0 : s.jink - Math.sign(s.jink) * dt * 2.2;
     if (s.regenDelay > 0) s.regenDelay -= dt;
     else if (s.shieldHp < s.maxShield && !s.docked) {
       s.shieldHp = Math.min(s.maxShield, s.shieldHp + s.regen * dt);
@@ -1718,10 +1750,10 @@ function tickBattle(dt) {
       if (d < 2.4) s.docked = true;
       if (s.docked) {
         s.pos.lerp(bayPos, Math.min(1, dt * 2.5));
-        s.shieldHp = Math.min(s.maxShield, s.shieldHp + 180 * dt);
+        s.evade = Math.min(s.stats.evasion, s.evade + U.EVADE.docked * dt);
         const patch = s.maxHp * DOCK_MEND; // a quick patch only: real repairs are done at home, and take time
         if (s.hp < patch) s.hp = Math.min(patch, s.hp + 120 * dt);
-        if (s.shieldHp >= s.maxShield && s.hp >= patch) {
+        if (s.evade >= s.stats.evasion && s.hp >= patch) {
           orderLaunch(s);
           setMsg(`${s.name} patched up and back out.`);
         }
@@ -1773,6 +1805,8 @@ function tickBattle(dt) {
         if (dist > ideal + 1.5) desired = tmpDir.normalize();
         else if (dist < ideal - 2.0) desired = tmpDir.normalize().negate();
         else desired = new V3(-tmpDir.z, 0, tmpDir.x).normalize();
+        const jet = s.kind === 'fighter' && s.modeNow < 0.5;
+        if (jet) desired = attackRun(s, dist, dt);
 
         if (s.kind === 'fighter') {
           s.evadeTimer -= dt;
@@ -1782,7 +1816,7 @@ function tickBattle(dt) {
             s.evadeDir.copy(tmpSide).multiplyScalar(Math.random() < 0.5 ? -1 : 1);
             s.evadeDir.y = rnd(-0.35, 0.45);
           }
-          desired.addScaledVector(s.evadeDir, s.stats.maneuver / 100).normalize(); // weaving
+          desired.addScaledVector(s.evadeDir, jet ? 0.25 : 0.7).normalize(); // weaving
           s.rollAngle = THREE.MathUtils.lerp(s.rollAngle, s.evadeDir.x * 0.65, dt * 4);
         }
         if (s.hold) { // turn to face the target without leaving the post
@@ -1808,7 +1842,7 @@ function tickBattle(dt) {
         s.forward.lerp(desired, Math.min(1, dt * s.turnRate)).normalize();
         s.pos.addScaledVector(s.forward, spd * dt);
         faceDir(s.root, s.craft ? upright.copy(s.forward).setY(s.forward.y * (1 - 0.85 * Math.min(1, s.modeNow))) : s.forward);
-        if (s.kind === 'fighter') s.root.rotateZ(s.rollAngle * (s.craft ? 1 - s.modeNow * 0.45 : 1));
+        if (s.kind === 'fighter') s.root.rotateZ((s.rollAngle + s.jink * 1.1) * (s.craft ? 1 - s.modeNow * 0.45 : 1));
       }
     }
 
@@ -1817,7 +1851,7 @@ function tickBattle(dt) {
     }
 
     s.cool -= dt;
-    if (s.target && s.target.alive && !s.target.docked && s.cool <= 0 && s.pos.distanceTo(s.target.pos) <= s.range) {
+    if (s.target && s.target.alive && !s.target.docked && s.cool <= 0 && s.pos.distanceTo(s.target.pos) <= s.range && X.bears(s, tmpDir.copy(s.target.pos).sub(s.pos).normalize())) {
       shootAt(s, s.pos, s.target, 28, s.dmg);
       s.cool = s.fireRate * rnd(0.85, 1.15);
     }
@@ -1888,7 +1922,7 @@ function hudState() {
       id: s.id, name: s.unit ? (s.kind === 'mothership' ? 'Reluctant' : s.name) : team === 'ally' ? s.name : STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''), hero: !!s.hero,
       crew: (s.hero ? '★ ' : '') + s.crew,
       gone: s.alive ? '' : s.away ? 'Got away' : s.unit ? 'Shot down' : 'Lost',
-      shield: pct(s.shieldHp, s.maxShield), hull: pct(s.hp, s.maxHp),
+      shield: pct(guard(s), 1), hull: pct(s.hp, s.maxHp),
       alive: s.alive, docked: s.docked, selected: sel.includes(s),
     }));
   return {

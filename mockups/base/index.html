@@ -109,7 +109,7 @@ function berth(s) {
 }
 
 // ---------- what is on screen ----------
-let room = null, view = 'card', bay = 0, more = false, lab = 'fighter', stat = 'shield', order = null, target = 0, resOpen = null, hover = null, sayT = 0, tour = -1, tourT = 0;
+let room = null, view = 'card', bay = 0, more = false, lab = 'fighter', stat = 'evasion', order = null, target = 0, resOpen = null, hover = null, sayT = 0, tour = -1, tourT = 0;
 const cost = (c) => Object.entries(c).map(([k, n]) => `<span class="${(F.S.res[k] || 0) >= n ? '' : 'no'}">${n} ${RES[k].name}</span>`).join(', ');
 const lack = (c) => { const [k] = Object.entries(c).find(([k, n]) => (F.S.res[k] || 0) < n) || []; return k ? `${Math.ceil(c[k] - (F.S.res[k] || 0))} more ${RES[k].name} needed. ${RES[k].from.replace(/, .*/, '')}.` : ''; };
 const hullCol = (h) => (h > 0.6 ? '#6ff0a4' : h > 0.3 ? '#ffbb33' : '#ff5a45'), pct = (h) => Math.round(h * 100) + '%', bar = (h, c = hullCol(h)) => `<div class="bar"><b style="width:${pct(h)};background:${c}"></b></div>`;
@@ -149,7 +149,7 @@ const PANEL = {
     return [list.map((x) => row('order:' + x.id, list.length > 1 && x.id === order, x.name, F.span(x.time), `<small>${x.what}</small><small>${cost(x.cost)}</small>`)).join(''), `<button class="go" data-a="build:${b.id}"${F.canPay(b.cost) ? '' : ' disabled'}>${b.id === 'drive' ? 'Fit the Hyperdrive' : 'Build ' + b.name}</button><small>${lack(b.cost)}</small>`];
   },
   labs() {
-    const S = F.S, kinds = F.labKinds(), rows = F.labRows(lab), j = S.jobs.labs; if (!rows.some((x) => x.id === stat)) stat = 'shield'; const b = rows.find((x) => x.id === stat);
+    const S = F.S, kinds = F.labKinds(), rows = F.labRows(lab), j = S.jobs.labs; if (!rows.some((x) => x.id === stat)) stat = rows.some((x) => x.id === 'evasion') ? 'evasion' : 'shield'; const b = rows.find((x) => x.id === stat);
     const h = (j ? job(j) : '') + (kinds.length > 1 ? `<div class="tabs">${kinds.map((k) => `<button data-a="lab:${k}" aria-pressed="${k === lab}">${KIND[k]}</button>`).join('')}</div>` : '') + `<p>An upgrade counts for every ${KIND[lab]}.</p>`
       + rows.map((x) => row('stat:' + x.id, x.id === stat, x.name, x.next ? `${x.now} → <b style="color:var(--head)">${x.next}</b>` : x.now, `<small>Level ${x.level} of ${x.max}${x.cost ? `, next one ${F.span(x.time)}` : ''}</small>${x.id === stat && x.cost ? `<small>${cost(x.cost)}</small>` : ''}`)).join('');
     return [h, !b.cost ? '' : `<button class="go" data-a="improve"${!j && F.canPay(b.cost) ? '' : ' disabled'}>Improve ${b.name.toLowerCase()}</button><small>${j ? 'The Labs are busy with one job.' : b.big ? 'Costs more than the Stores can hold. Expand them first.' : lack(b.cost)}</small>`];
@@ -224,7 +224,7 @@ function card() {
 }
 function marks() { document.querySelectorAll('#mock button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === F.S.n)); }
 $('mock').insertAdjacentHTML('beforeend', [1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-v="${n}">${n < 7 ? n : 'Later'}</button>`).join(''));
-function visit(n) { tour = -1; F.goTo(n); target = bay = 0; lab = 'fighter'; stat = 'shield'; order = null; yawTo = -0.5; $('jump').hidden = true; marks(); card(); }
+function visit(n) { tour = -1; F.goTo(n); target = bay = 0; lab = 'fighter'; stat = 'evasion'; order = null; yawTo = -0.5; $('jump').hidden = true; marks(); card(); }
 
 const TURN = { base: -0.5, deck: -0.35, quarters: -0.35, hangar: 0.45, workshop: -1.0, labs: 1.0, stores: Math.PI + 0.45 };
 const pickStat = () => { const q = F.labRows(lab); stat = (q.find((x) => x.id === stat && x.cost && F.canPay(x.cost)) || q.find((x) => x.cost && F.canPay(x.cost)) || q[0]).id; };

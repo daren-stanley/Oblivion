@@ -188,13 +188,13 @@ export function goTo(n) { // straight to a visit, as if everything new had been 
   S = fresh();
   const settle = () => { const e = S.res.energy; for (let i = 0; i < 9 && Object.keys(S.jobs).length; i++) tick(1e5); for (const s of S.ships) s.hull = s.cap; for (const m of S.crew) m.out = 0; S.res.energy = Math.min(limit('energy'), e + 40); };
   for (let i = 1; i <= n; i++) {
-    if (i === 7) { S.solar = 3; S.size = { stores: 3, quarters: 2 }; Object.assign(S.res, { energy: 410, crabonite: 212, kaboomite: 188, iridium: 41, stubbornium: 240, zoomium: 176, gold: 46 }); S.lvl.fighter = { shield: 2, firepower: 2, maneuver: 1, speed: 1 }; S.lvl.corvette = { accuracy: 1 }; S.lvl.mothership = { integrity: 1 };
+    if (i === 7) { S.solar = 3; S.size = { stores: 3, quarters: 2 }; Object.assign(S.res, { energy: 410, crabonite: 212, kaboomite: 188, iridium: 41, stubbornium: 240, zoomium: 176, gold: 46 }); S.lvl.fighter = { evasion: 3, firepower: 2, speed: 1 }; S.lvl.corvette = { accuracy: 1 }; S.lvl.mothership = { integrity: 1 };
       S.ships.push(ship('k4', 'Kestrel 4', 'fighter'), ship('c2', 'Corvette 2', 'corvette')); S.crew.push({ name: 'Marge', on: 'k4', out: 0 }, { name: 'Sprocket', on: 'c2', out: 0 }, { name: 'Lefty', on: 'c2', out: 0 }); S.volunteers = 3; }
     arrive(i);
     if (i === n) break;
     S.looked = {};
-    if (i === 1) build('drive'); if (i === 2) build('fighter'); if (i === 3) improve('fighter', 'shield'); if (i === 4) expand('stores');
+    if (i === 1) build('drive'); if (i === 2) build('fighter'); if (i === 3) improve('fighter', 'evasion'); if (i === 4) expand('stores');
     settle();
   }
-  if (n === 7) improve('fighter', 'shield');
+  if (n === 7) improve('fighter', 'evasion');
 }
