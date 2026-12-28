@@ -192,6 +192,7 @@
   <h3>Fight clever</h3>
   <p>Shots in the back do more damage, and shots on the nose do less. The <b>Brakk</b> are soft <b>below</b>, under their shells. <b>Pirates</b> are soft <b>above</b>. Yellow sparks mean you found the soft spot.</p>
   <p><b>Formation</b>: Arrowhead swings round to the stern, Wall keeps every nose to the enemy, Loose lets each ship dodge. <b>Stance</b>: Aggressive hits harder and gets hurt more, Evasive is the opposite. <b>Height</b>: attack from above or below. These three change the ships you picked, or the whole fleet if you picked none.</p>
+  <p id="stickHelp"><b>In the headset:</b> the left thumbstick pulls the battle closer, pushes it away or slides it. The right one turns it, and raises or lowers it. <b>Recenter</b> puts it back.</p>
   <h3>Who beats whom</h3>
   <p>Kestrels beat the Mothership, Corvettes beat fighters, and the Mothership beats Corvettes. Dock hurt ships before you lose them.</p>
   <h3>Heroes and salvage</h3>
@@ -225,7 +226,7 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createHud, createPage, createHangar, createEffects, U, R, X, C, STORY, buildColony;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createSticks, REACH, createHud, createPage, createHangar, createEffects, U, R, X, C, STORY, buildColony;
 const VER = '?v=' + Date.now(); // one stamp for all, so modules that share a file share one copy
 try {
   THREE = await import('three');
@@ -233,6 +234,7 @@ try {
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore, buildColony } = await import('./lib/ships.js' + VER));
   ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js' + VER));
   U = await import('./lib/units.js' + VER);
+  ({ createSticks, REACH } = await import('./lib/sticks.js' + VER));
   R = await import('./lib/state.js' + VER);
   X = await import('./lib/tactics.js' + VER);
   C = await import('./lib/colonies.js' + VER);
@@ -321,7 +323,7 @@ const movePlane = new THREE.Plane(new V3(0, 1, 0), -BATTLE_Y);
 }
 
 /* ---------- saved options ---------- */
-const opt = { follow: true, large: false, sound: true };
+const opt = { follow: true, large: false, sound: true, wide: true };
 try { Object.assign(opt, JSON.parse(localStorage.getItem('oblivion.hud') || '{}')); } catch (e) { /* storage blocked */ }
 function setOpt(k, v) {
   opt[k] = v;
@@ -331,7 +333,7 @@ function setOpt(k, v) {
 function applyOpt() {
   if (AU.out) AU.out.gain.value = opt.sound ? VOLUME : 0;
   $('bSound').textContent = 'Sound: ' + (opt.sound ? 'On' : 'Off');
-  hud.configure({ follow: opt.follow, large: opt.large, table: view === 'table' });
+  hud.configure({ follow: opt.follow, large: opt.large, wide: opt.wide, table: view === 'table' });
 }
 
 /* ---------- spatial Web Audio ---------- */
@@ -832,6 +834,7 @@ function playStory() {
   page.refresh(); hud.refresh();
 }
 function placeStory() {
+  turned = 0;
   setRide(null);
   battleRoot.visible = false;
   if (hangar) hangar.group.visible = false;
@@ -901,6 +904,7 @@ function fitView() {
 const vF = new V3(), Y_AXIS = new V3(0, 1, 0);
 // Puts the battle in front of the player. close=true centres it on the ships still alive.
 function placeView(close) {
+  turned = 0;
   if (VIEWS[view].ride && !findRide()) view = 'bridge';
   const v = VIEWS[view], focus = new V3();
   if (close) {
@@ -974,6 +978,22 @@ function hangarNext() {
 // Standing on a ship. The battle moves around the player, who never moves or turns:
 // the ship can steer underneath, but the horizon stays still to avoid motion sickness.
 let ride = null;
+// Thumbsticks: the battle moves, the player and the sky don't
+const sticks = createSticks(), centre = new V3();
+let turned = 0;                      // how far the battle was turned by hand; the sky leaves this out
+function tickSticks(dt) {
+  if (view === 'hangar' || st.jump || !battleRoot.visible) return;
+  if (ride) {
+    const n = sticks.snap(inputs);
+    if (n) { battleRoot.rotation.y += n * Math.PI / 6; applyRide(VIEWS[view]); battleRoot.updateMatrixWorld(true); }
+    return;
+  }
+  centre.set(0, 0, 0); let k = 0;
+  for (const s of ships) if (s.alive) { centre.add(s.pos); k++; }
+  if (k) centre.divideScalar(k); centre.y = 0;
+  turned += sticks.move(inputs, battleRoot, centre, camera.position, REACH[view], dt);
+  battleRoot.updateMatrixWorld(true);
+}
 const seat = new V3(), ridePos = new V3(), rideTo = new V3();
 const findRide = () => ships.find((s) => s.alive && s.team === 'ally' && s.kind === VIEWS[view].ride);
 function setRide(s) {
@@ -1713,6 +1733,7 @@ function hudState() {
       views('Your Kestrel', 'hangar'),
       pair('HUD', 'follow', 'Fixed to head', 'Pinned', opt.follow),
       pair('HUD size', 'normal', 'Normal', 'Large', !opt.large),
+      pair('Spacing', 'wide', 'Wide', 'Close', opt.wide),
       pair('Sound', 'sound', 'On', 'Off', opt.sound),
     ],
   };
@@ -1968,7 +1989,8 @@ renderer.setAnimationLoop((now, frame) => {
 
     if (frame) {
       tickPage(dt);
-      hud.update(camera);
+      if (placeIn === 0 && !st.story) tickSticks(dt);
+      hud.update(camera, dt);
       let hv = null;
       for (const inp of inputs) {
         inp.line.visible = !!inp.src;
@@ -1985,7 +2007,7 @@ renderer.setAnimationLoop((now, frame) => {
       if (now > hudAt) { hudAt = now + 200; page.refresh(); }
     }
     drawPosts();
-    scenery.follow(camera, battleRoot.rotation.y);
+    scenery.follow(camera, battleRoot.rotation.y - turned);
     renderer.render(scene, camera);
   } catch (e) { showErr(e); }
 });
