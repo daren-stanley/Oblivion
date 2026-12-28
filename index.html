@@ -768,7 +768,7 @@ function sendAid(call, ids) {
 function jumpHome() {
   if (st.jump || !(st.alert || (st.report && st.report.raid))) return;
   const units = [];
-  for (const s of ships) if (s.alive && s.unit) units.push({ ...s.unit, hull: s.hp / s.maxHp, guard: guard(s) });
+  for (const s of ships) if (s.alive && s.unit) units.push({ ...s.unit, hull: s.hp / s.maxHp, guard: cover(s) });
   const out = state.get().away, guard = unitsOf().filter((u) => !out.includes(u.id)); // whoever stayed behind is already fighting
   const carry = { units: [...units, ...guard], salvage: st.winner ? {} : { ...st.salvage }, report: st.report };
   if (!st.winner) state.dropCalls(); // this colony is on its own now
@@ -1413,7 +1413,7 @@ function dockSelected() {
 // critical or not. A hit curves gently after its target, a miss is aimed past it, so what you see matches the numbers.
 const ldP = new V3(), ldS = new V3();
 // What takes the first blows, as a share of what it can be: a big ship's shield, or a small one's evasion
-const guard = (s) => (s.maxShield ? s.shieldHp / s.maxShield : s.stats.evasion ? s.evade / s.stats.evasion : 0);
+const cover = (s) => (s.maxShield ? s.shieldHp / s.maxShield : s.stats.evasion ? s.evade / s.stats.evasion : 0);
 function setGuard(s, share) { s.shieldHp = s.maxShield * share; s.evade = s.stats.evasion * share; }
 // Points of Evasion that count right now. A Kestrel gives some up to stand on its feet, and any ship to hold its place in a formation
 function dodge(s) {
@@ -1456,7 +1456,7 @@ function fireLaser(origin, dir, shooter, dmg, heavy, fate) {
 }
 
 function updateBars(s) {
-  const shPct = clamp(guard(s), 0, 1);
+  const shPct = clamp(cover(s), 0, 1);
   const hpPct = clamp(s.hp / s.maxHp, 0, 1);
   s.bars.shFill.scale.x = Math.max(0.001, shPct);
   s.bars.shFill.position.x = -(1 - shPct) * s.bars.width * 0.5;
@@ -1922,7 +1922,7 @@ function hudState() {
       id: s.id, name: s.unit ? (s.kind === 'mothership' ? 'Reluctant' : s.name) : team === 'ally' ? s.name : STATS[s.kind].label + (s.kind === 'fighter' ? ' ' + s.slotIndex : ''), hero: !!s.hero,
       crew: (s.hero ? '★ ' : '') + s.crew,
       gone: s.alive ? '' : s.away ? 'Got away' : s.unit ? 'Shot down' : 'Lost',
-      shield: pct(guard(s), 1), hull: pct(s.hp, s.maxHp),
+      shield: pct(cover(s), 1), hull: pct(s.hp, s.maxHp),
       alive: s.alive, docked: s.docked, selected: sel.includes(s),
     }));
   return {
