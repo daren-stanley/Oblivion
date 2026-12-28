@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Oblivion base mockup</title>
-<meta name="claude:search" content="Interactive 3D mockup of the home base in Oblivion, a retro 1980s anime style space fleet game. A cel-shaded space station with six rooms that light up one by one over five visits: summary card, resource card, Command Deck, Hangar, Workshop, Labs, Stores and Living Quarters.">
+<meta name="claude:search" content="Interactive 3D mockup of the home base in Oblivion, a retro 1980s anime style space fleet game. A cel-shaded space station with six rooms that light up one by one over six visits: power gauge, scrolling calls for help, summary card, resources, Command Deck, Hangar, Workshop, Labs, Stores and Living Quarters, and five sizes from outpost to flying fortress.">
 <style>
 :root{color-scheme:dark;--back:rgba(3,22,13,.92);--line:#3a9a66;--head:#86f7ac;--text:#e6fff0;--dim:#a5cdb4;--key:#0e3f29;--sun:#ffbb33;--ink:#1c1200;--bad:#ff9a80}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
@@ -17,11 +17,17 @@ small{display:block;font-size:14px;color:var(--dim);line-height:1.3}.no{color:va
 #mock{position:fixed;left:0;right:0;top:0;height:46px;display:flex;align-items:center;gap:4px;padding:0 10px;background:rgba(241,239,230,.98);color:#1d2030;z-index:6}
 #mock span{margin-right:6px;font-weight:700}#mock button{min-height:46px;min-width:38px;padding:0 9px;background:none;border:0;border-radius:0;color:#1d2030}
 #mock button[aria-pressed=true]{background:#2f4f96;color:#fff}
-#res{position:fixed;right:14px;top:60px;width:250px;padding:12px 14px;z-index:3}#res h3{color:var(--head);margin-bottom:6px}
+#tick{position:fixed;left:0;right:0;top:46px;height:36px;overflow:hidden;background:rgba(32,16,3,.86);border-bottom:1px solid #b9762a;z-index:4;white-space:nowrap}
+#tick div{display:inline-flex;animation:crawl linear infinite}#tick:hover div,#tick:focus-within div{animation-play-state:paused}@keyframes crawl{to{transform:translateX(-50%)}}
+#tick button{min-height:35px;padding:0 34px 0 0;background:none;border:0;border-radius:0;color:#ffc56b;font-size:16px;flex:none}#tick b{color:#ff8a6a}#tick time{color:#fff;margin-left:8px}
+#pow{position:fixed;top:94px;left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 700px));min-width:330px;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;align-items:center;padding:8px 16px;text-align:left;z-index:4;background:rgba(3,22,13,.78);border-radius:10px}
+#pow .net{grid-row:1/4;text-align:center;font-size:30px;line-height:1;font-weight:700;color:#6ff0a4}#pow .net small{font-size:13px;margin-top:3px}#pow.short .net{color:#ff9a80}#pow .ln{display:flex;justify-content:space-between;font-size:15px;line-height:1.2}
+#pow i{height:10px;border-radius:5px;background:#6ff0a4;overflow:hidden;display:block}#pow.short i{background:#ff5a45}#pow i b{display:block;height:100%;background:var(--sun)}#pow em{font-style:normal;color:#ffe066}#pow.dot::before{z-index:2}
+#res{position:fixed;right:14px;top:94px;width:214px;padding:10px 14px;z-index:3;font-size:15px;background:rgba(3,22,13,.6);border-color:rgba(58,154,102,.45);transition:background .2s}#res:hover,#res:focus-within{background:var(--back)}#res h3{color:var(--head);margin-bottom:6px}
 #res button{display:grid;grid-template-columns:1fr auto;gap:1px 8px;width:100%;min-height:0;padding:5px 0;background:none;border:0;border-radius:4px;text-align:left}
 #res i{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}#res i b{display:block;height:100%;background:var(--c)}
 #res .full em{color:var(--sun)}#res em{font-style:normal}#res small{grid-column:1/-1}#res .sym{display:none}
-#panel{position:fixed;left:14px;top:60px;bottom:88px;width:390px;display:flex;flex-direction:column;z-index:4;max-height:640px;height:fit-content}
+#panel{position:fixed;left:14px;top:94px;bottom:88px;width:360px;display:flex;flex-direction:column;z-index:4;max-height:640px;height:fit-content}
 #panel header{display:flex;justify-content:space-between;gap:10px;padding:14px 14px 8px 18px}#panel header button{width:44px;padding:0;font-size:22px;flex:none}
 #body{padding:4px 18px 12px;overflow-y:auto;display:grid;gap:10px;align-content:start;grid-auto-rows:max-content}#foot{padding:10px 18px 16px;display:grid;gap:6px;border-top:1px solid #1c5c3d}#foot:empty{display:none}
 #foot small{text-align:center}
@@ -40,21 +46,26 @@ small{display:block;font-size:14px;color:var(--dim);line-height:1.3}.no{color:va
 #card li small{grid-column:2/-1}#card mark{background:var(--sun);color:var(--ink);border-radius:4px;padding:1px 7px;font-size:14px}.hint{color:var(--sun)}
 #say{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 28px));padding:11px 16px;z-index:5;display:flex;gap:14px;align-items:center}#say b{color:var(--head)}#say button{flex:none;position:relative;z-index:1}
 #jump{position:fixed;inset:46px 0 0;background:#dff4ff;color:#12304a;display:grid;place-content:center;text-align:center;gap:6px;z-index:8;font-size:20px;padding:20px}#jump strong{font-size:34px}
-@media(max-width:820px){
+@media(min-width:941px){.open #nav{left:384px;right:8px;gap:6px}.open #nav button{padding:6px 9px;font-size:15px}.open #say{left:calc(50% + 190px);max-width:min(480px,calc(100vw - 420px))}}
+@media(max-width:940px){
 .tabs{display:grid;grid-template-columns:repeat(4,auto);gap:5px}.tabs button{padding:4px;font-size:14px}
-#mock{padding:0 0 0 10px}#mock button{padding:0 6px;min-width:36px}#mock span{font-size:14px;margin:0 2px 0 0}
-#res{right:8px;top:54px;width:188px;padding:8px 11px;font-size:14px}#res h3{font-size:15px;margin:0}#res button{padding:4px 0;min-height:30px}#res small{font-size:13px}#res i{height:4px}
-.open #res{left:8px;width:auto;padding:4px 8px;display:flex;flex-wrap:wrap;gap:0 4px}.open #res h3,.open #res .nm,.open #res small,.open #res .of{display:none}
-.open #res button{width:auto;flex:1 0 21%;min-height:30px;padding:3px 4px}.open #res .sym{display:inline;color:var(--c)}
-#panel{left:0;right:0;top:auto;bottom:var(--nav,74px);width:auto;max-height:min(54vh,470px);border-radius:14px 14px 0 0}#panel header{padding:10px 10px 4px 16px}#body{padding:4px 16px 10px}#foot{padding:8px 16px 12px}h2{font-size:23px}
+#mock{padding:0 0 0 8px;gap:0}#mock button{padding:0 5px;min-width:34px}#mock span{font-size:14px;margin:0 3px 0 0}
+#tick{height:32px}#tick button{min-height:31px;font-size:15px}
+#pow{top:84px;left:8px;right:8px;transform:none;width:auto;min-width:0;padding:5px 12px;gap:2px 12px}#pow .net{font-size:24px}#pow i{height:7px}#pow .ln{font-size:14px}
+#res{left:8px;right:8px;top:calc(88px + var(--pow,60px));width:auto;padding:3px 8px;display:flex;flex-wrap:wrap;gap:0 4px;font-size:14px;background:rgba(3,22,13,.5)}#res h3{display:none}
+#res button{width:auto;flex:1 0 21%;min-height:30px;padding:3px 4px}#res i{height:4px}#res .of,#res small{display:none}#res .sym{color:var(--c)}#res.few .sym{display:none}#res.many .nm{display:none}#res.many .sym{display:inline}
+#res button[aria-expanded=true]{flex-basis:100%;order:9}#res button[aria-expanded=true] :is(small,.nm,.of){display:inline}#res button[aria-expanded=true] .sym{display:none}
+#panel{left:0;right:0;top:auto;bottom:var(--nav,74px);width:auto;max-height:min(42vh,400px);border-radius:14px 14px 0 0}#panel header{padding:8px 10px 4px 16px}#panel header button{min-height:40px}#body{padding:4px 16px 10px}#foot{padding:8px 16px 10px}h2{font-size:22px}
 #nav{pointer-events:auto;padding:10px 8px 12px;background:rgba(5,8,17,.97);gap:6px}#nav.many{display:grid;grid-template-columns:repeat(3,1fr)}#nav button{padding:4px;font-size:14px;min-height:42px;white-space:nowrap}#say{bottom:calc(var(--nav,74px) + var(--pan,0px) + 10px);width:calc(100vw - 20px);max-width:none;font-size:15px;justify-content:space-between}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#tick{overflow-x:auto}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600;700&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="c"></canvas><div id="tags"></div>
 <div id="mock"><span title="Mockup: jump to any visit. Salvage is an average sample; jobs run 10 times faster.">Visit home</span></div>
+<div id="tick" role="group" aria-label="Calls for help" hidden></div>
+<button id="pow" class="crt" data-a="room:base" hidden></button>
 <aside id="res" class="crt" hidden></aside>
 <section id="panel" class="crt" aria-live="off" hidden><header><div><h2 id="ttl"></h2><small id="ask"></small></div><button id="shut" aria-label="Close">×</button></header><div id="body"></div><div id="foot"></div></section>
 <nav id="nav"></nav>
@@ -70,9 +81,25 @@ const { RES, ROOMS, KIND } = F;
 // ---------- the scene ----------
 const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, 0.1, 9000); scene.background = new THREE.Color(0x050811);
-sky.buildSolarSystemScenery(scene); scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a4a60, 1.3)); const sun = new THREE.DirectionalLight(0xffffff, 2.6); scene.add(sun, sun.target);
+const home = sky.buildSolarSystemScenery(scene).group; scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a4a60, 1.3)); const sun = new THREE.DirectionalLight(0xffffff, 2.6); scene.add(sun, sun.target);
 const B = buildBase(), world = new THREE.Group(); world.add(B.root); scene.add(world);
 const BERTH = { m: [3.0, -3.1, -1.4, 0.5], c1: [-3.7, -2.5, 2.6, -0.4], c2: [-4.4, 2.3, -2.4, -0.4], k1: [0, -0.02, 4.55, 0], k2: [2.5, -1.0, 4.9, 0.25], k3: [3.5, 0.9, 3.6, 0.4], k4: [-2.4, 1.6, 3.6, -0.2], k5: [4.6, 1.0, 5.4, 0.4], k6: [-2.7, 0.9, 6.2, -0.2] };
+// Where an Ark or a Fortress has travelled to: its own sky in place of Earth's
+const SYSTEMS = [{ name: 'Earth orbit' }, { name: 'The Teal Giant', sky: 0x071318, col: 0x2f8f8a, band: 0x7fd0b8, ring: true, sun: 0xcfe8ff }, { name: 'Ember Reach', sky: 0x150a12, col: 0xb0503a, band: 0xe8a05a, sun: 0xffd0a0 }, { name: 'The Blue Maybe', sky: 0x060c1c, col: 0x2f66b8, band: 0xdfeefc, sun: 0xfff2d8, hope: true }];
+let system = 0; const away = new THREE.Group(); scene.add(away);
+function travel(i) {
+  system = i; const q = SYSTEMS[i]; away.clear(); scene.background.set(q.sky || 0x050811);
+  for (const o of home.children) o.visible = !i || !!(o.isPoints && o !== home.children.find((x) => x.isPoints && x.material.size === 0.75 * sky.SKY_SCALE) || o.isSprite || o.isLight);
+  if (!i) return;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), h = (n) => '#' + new THREE.Color(n).getHexString(); c.width = 512; c.height = 256; g.fillStyle = h(q.col); g.fillRect(0, 0, 512, 256); g.fillStyle = h(q.band);
+  if (q.hope) { let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647; // land, then streaks of cloud
+    for (let i = 0; i < 9; i++) { const x = rnd() * 512, y = 50 + rnd() * 156; g.fillStyle = i % 3 ? '#4f9a58' : '#b8a86a'; for (let k = 0; k < 14; k++) { g.beginPath(); g.ellipse(x + (rnd() - 0.5) * 46, y + (rnd() - 0.5) * 30, 5 + rnd() * 9, 4 + rnd() * 6, rnd() * 3, 0, 7); g.fill(); } }
+    g.fillStyle = 'rgba(240,248,255,0.55)'; for (let k = 0; k < 70; k++) { g.beginPath(); g.ellipse(rnd() * 512, 14 + rnd() * 228, 8 + rnd() * 20, 1.5 + rnd() * 2.5, 0.12, 0, 7); g.fill(); }
+  } else for (const [y, k] of [[40, 12], [78, 26], [132, 9], [160, 20], [214, 10]]) g.fillRect(0, y, 512, k);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const w = new THREE.Mesh(new THREE.SphereGeometry(760, 48, 32), new THREE.MeshBasicMaterial({ map: t, fog: false, color: 0x9a9a9a })); w.position.set(-560, -560, -1900); w.rotation.z = 0.35; away.add(w);
+  if (q.ring) { const m = new THREE.Mesh(new THREE.RingGeometry(960, 1320, 80), new THREE.MeshBasicMaterial({ color: 0xc8b98a, side: THREE.DoubleSide, transparent: true, opacity: 0.55, fog: false })); m.position.copy(w.position); m.rotation.set(-1.25, 0.3, 0); away.add(m); }
+}
 const craft = {};
 function berth(s) {
   if (craft[s.id]) return craft[s.id];
@@ -90,6 +117,14 @@ const row = (id, on, a, b, sub) => `<button class="row" data-a="${id}" aria-pres
 const job = (j) => `<div class="row"><strong>${j.name}</strong><span data-clock="${j.name}">${F.clock(j.left)}</span>${bar(1 - j.left / j.time, 'var(--sun)')}</div>`;
 
 const PANEL = {
+  base() {
+    const S = F.S, p = F.power(), g = F.panels(), j = S.jobs.base, ln = (t, l) => `<div class="row"><strong>${t}</strong><span>${l.reduce((a, x) => a + x[1], 0)} a minute</span>${l.map((x) => `<small style="display:flex;justify-content:space-between"><span>${x[0]}</span><span>${x[1]}</span></small>`).join('')}</div>`;
+    let h = (j ? job(j) : '') + (p.net < 0 ? '<p class="hint">The base uses more than it makes, so your stored Energy is draining. If it runs out, building and repairs take twice as long.</p>' : `<p>The base makes ${p.net} more than it uses. That fills your Energy store.</p>`) ; const sums = ln('Makes', p.makes) + ln('Uses', p.uses);
+    if (S.n >= 7) h += '<h3>What Last Orders can become</h3><p>Tap one to see it. Each has to be built in turn.</p>' + F.CLASSES.map((c, i) => row('cls:' + (i + 1), S.cls === i + 1, c.name, i ? F.span(c.time) : 'Now', `<small>${c.what}</small>${c.cost ? `<small>${cost(c.cost)}</small>` : ''}`)).join('');
+    h = S.n >= 7 ? h + '<h3>Power</h3>' + sums : h + sums;
+    if (S.n >= 7 && S.cls >= 4) return [h, `<button class="go" data-a="travel">Travel on, looking for a home</button><small>You are at: ${SYSTEMS[system].name}</small>`];
+    return [h, S.n < 6 || !g || j ? '' : `<button class="go" data-a="panels"${F.canPay(g.cost) ? '' : ' disabled'}>Add solar panels: +${g.more} a minute</button><small>${cost(g.cost)}, ${F.span(g.time)}</small><small>${lack(g.cost)}</small>`];
+  },
   deck() {
     const S = F.S, full = Object.keys(S.res).filter((k) => k !== 'energy' && S.res[k] >= F.limit(k)), ros = F.roster(), crewed = S.n >= 5;
     if (!S.calls[target]) target = 0;
@@ -133,26 +168,43 @@ const PANEL = {
     return [h, foot('quarters', g, j, n)];
   },
 };
-const foot = (id, g, j, n) => (!g || j ? '' : `<button class="go" data-a="grow:${id}"${F.canPay(g.cost) ? '' : ' disabled'}>Expand to size ${n + 1}</button><small>${cost(g.cost)}, ${F.span(g.time)}</small><small>${lack(g.cost)}</small>`);
+const foot = (id, g, j, n) => (!g || j ? '' : `<button class="go" data-a="grow:${id}"${F.canPay(g.cost) ? '' : ' disabled'}>Expand to size ${n + 1}</button><small>${cost(g.cost)}, ${F.span(g.time)}. Uses ${F.SIZE_POWER} more power a minute</small><small>${lack(g.cost)}</small>`);
 
 function resCard() {
   const S = F.S; $('res').hidden = view === 'card' || view === 'jump';
-  $('res').innerHTML = '<h3>Resources</h3>' + S.seen.map((k) => { const n = Math.floor(S.res[k]), l = F.limit(k), q = RES[k]; return `<button data-r="${k}" class="${n >= l ? 'full' : ''}" style="--c:${q.color}" aria-expanded="${resOpen === k}"><span><span class="nm">${q.name}</span><span class="sym">${q.sym}</span></span><em>${n}<span class="of"> / ${l}</span></em><i><b style="width:${Math.min(100, n / l * 100)}%"></b></i>${resOpen === k ? `<small>${q.use}. ${q.from}</small>` : ''}</button>`; }).join('');
+  const L = S.seen.filter((k) => k !== 'energy'); $('res').className = 'crt ' + (L.length > 3 ? 'many' : 'few');
+  $('res').innerHTML = '<h3>Resources</h3>' + L.map((k) => { const n = Math.floor(S.res[k]), l = F.limit(k), q = RES[k]; return `<button data-r="${k}" class="${n >= l ? 'full' : ''}" style="--c:${q.color}" aria-expanded="${resOpen === k}"><span><span class="nm">${q.name}</span><span class="sym">${q.sym}</span></span><em>${n}<span class="of"> / ${l}</span></em><i><b style="width:${Math.min(100, n / l * 100)}%"></b></i>${resOpen === k ? `<small>${q.use}. ${q.from}</small>` : ''}</button>`; }).join('');
+}
+// The first thing to read at home: is there power to spare?
+function gauge() {
+  const S = F.S, p = F.power(), top = Math.max(p.up, p.down), el = $('pow'); el.hidden = view !== 'base'; el.className = `crt ${p.net < 0 ? 'short' : ''} ${F.marker('base') ? 'dot' : ''}`;
+  el.innerHTML = `<span class="net">${p.net >= 0 ? '+' : '−'}${Math.abs(p.net)}<small>a minute</small></span><span class="ln"><span>Uses ${p.down}</span><span>Makes ${p.up}</span></span><i><b style="width:${Math.min(p.up, p.down) / top * 100}%"></b></i><span class="ln"><em>Energy stored</em><em id="est">${Math.floor(S.res.energy)} / ${F.limit('energy')}</em></span>`;
+  document.body.style.setProperty('--pow', el.offsetHeight + 'px');
+}
+// Calls for help crawl along the top. Rebuilt only when the calls change, so it never jumps
+let crawl = '';
+function ticker() {
+  const S = F.S, el = $('tick'), show = view === 'base' && F.isOpen('deck') && S.calls.length > 0; el.hidden = !show; if (!show) { crawl = ''; return; }
+  const key = S.calls.map((c) => c.colony + c.foe).join() + S.n; if (key === crawl) return; crawl = key;
+  const one = (dup) => S.calls.map((c, i) => { const x = F.callInfo(c); return `<button data-a="answer:${i}"${dup ? ' tabindex="-1" aria-hidden="true"' : ''}><b>SOS</b> ${x.name}: ${x.foe}, ${x.tier.toLowerCase()} attack. Thanks in ${RES[x.thanks].name}<time data-t="${i}">${c.left === null ? '' : F.clock(c.left)}</time></button>`; }).join('');
+  const n = Math.max(1, Math.ceil(2 / S.calls.length) + (innerWidth > 1100 ? 1 : 0)); el.innerHTML = `<div>${Array.from({ length: n * 2 }, (_, i) => one(i > 0)).join('')}</div>`;
+  const d = el.firstChild; d.style.animationDuration = d.scrollWidth / 2 / 55 + 's'; // 55 px a second
 }
 function draw(keep) {
-  const S = F.S, top = $('body').scrollTop, act = document.activeElement, was = act?.closest?.('#panel,#nav,#res') && (act.dataset.a || act.dataset.r);
+  const S = F.S, top = $('body').scrollTop, act = document.activeElement, was = act?.closest?.('#panel,#nav,#res,#pow') && (act.dataset.a || act.dataset.r);
   document.body.classList.toggle('open', !!room && view === 'base');
   $('panel').hidden = !room || view !== 'base'; $('nav').hidden = view !== 'base';
   if (room) { const [b, f] = PANEL[room](); $('ttl').textContent = ROOMS[room][0]; $('ask').textContent = ROOMS[room][1]; $('body').innerHTML = b; $('foot').innerHTML = f; $('body').scrollTop = keep ? top : 0; }
   $('nav').innerHTML = F.openRooms().map((id) => `<button data-a="room:${id}" aria-pressed="${id === room}" class="${F.marker(id) ? 'dot' : ''}">${ROOMS[id][0]}</button>`).join('');
   $('nav').classList.toggle('many', F.openRooms().length > 3); document.body.style.setProperty('--nav', ($('nav').offsetHeight || 0) + 'px'); document.body.style.setProperty('--pan', $('panel').offsetHeight + 'px');
-  resCard(); lights();
+  gauge(); ticker(); resCard(); lights();
   if (was) document.querySelector(`#panel [data-a="${was}"],#nav [data-a="${was}"],#res [data-r="${was}"]`)?.focus({ preventScroll: true });
 }
 function lights() {
   const S = F.S;
   for (const [id, m] of Object.entries(B.rooms)) { m.lit = view !== 'tour' ? F.isOpen(id) : TOUR[tour]?.lit.includes(id); m.hot = room === id ? 0.45 : hover === id ? 0.9 : 0; m.pulse = view === 'base' && !room && F.marker(id); }
-  B.rooms.stores.size(S.size.stores); B.rooms.quarters.size(S.size.quarters);
+  B.rooms.stores.size(S.size.stores); B.rooms.quarters.size(S.size.quarters); B.grow(S.cls, S.solar);
+  if (S.cls < 4 && system) travel(0); if (craft.m) { const far = S.cls >= 4 ? [15, -3, -2] : S.cls === 3 ? [8.6, -2.6, -3.4] : BERTH.m; craft.m.root.position.set(far[0], far[1], far[2]); }
   for (const s of S.ships) berth(s);
   for (const [id, b] of Object.entries(craft)) { b.root.visible = S.ships.some((s) => s.id === id); b.ring.visible = room === 'hangar' && S.ships[bay]?.id === id; }
 }
@@ -171,24 +223,26 @@ function card() {
   $('card').querySelector('button').focus({ preventScroll: true }); draw();
 }
 function marks() { document.querySelectorAll('#mock button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.v === F.S.n)); }
-$('mock').insertAdjacentHTML('beforeend', [1, 2, 3, 4, 5, 6].map((n) => `<button data-v="${n}">${n < 6 ? n : 'Later'}</button>`).join(''));
+$('mock').insertAdjacentHTML('beforeend', [1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-v="${n}">${n < 7 ? n : 'Later'}</button>`).join(''));
 function visit(n) { tour = -1; F.goTo(n); target = bay = 0; lab = 'fighter'; stat = 'shield'; order = null; yawTo = -0.5; $('jump').hidden = true; marks(); card(); }
 
-const TURN = { deck: -0.35, quarters: -0.35, hangar: 0.45, workshop: -1.0, labs: 1.0, stores: Math.PI + 0.45 };
+const TURN = { base: -0.5, deck: -0.35, quarters: -0.35, hangar: 0.45, workshop: -1.0, labs: 1.0, stores: Math.PI + 0.45 };
 const pickStat = () => { const q = F.labRows(lab); stat = (q.find((x) => x.id === stat && x.cost && F.canPay(x.cost)) || q.find((x) => x.cost && F.canPay(x.cost)) || q[0]).id; };
-function enter(id) { if (!F.isOpen(id)) return; if (room !== id) more = false; if (id === 'labs') pickStat(); room = id; F.S.looked[id + F.S.n] = 1; let y = TURN[id] ?? 0; while (y - yaw > Math.PI) y -= Math.PI * 2; while (y - yaw < -Math.PI) y += Math.PI * 2; yawTo = y; say(''); draw(); }
+function enter(id) { if (id !== 'base' && !F.isOpen(id)) return; if (room !== id) more = false; if (id === 'labs') pickStat(); room = id; F.S.looked[id + F.S.n] = 1; let y = TURN[id] ?? 0; while (y - yaw > Math.PI) y -= Math.PI * 2; while (y - yaw < -Math.PI) y += Math.PI * 2; yawTo = y; say(''); draw(); }
 const ACT = {
   room: enter, call: (i) => { target = +i; }, bay: (d) => { bay += +d; }, more: () => { more = !more; }, order: (i) => { order = i; }, lab: (k) => { lab = k; pickStat(); }, stat: (k) => { stat = k; },
   build: (i) => F.build(i), improve: () => F.improve(lab, stat), grow: (i) => F.expand(i), rush: (i) => F.rush(i), skip: () => step(99), radio: () => say('Every story scene and radio line you have heard can be played again here.'),
   home() { $('card').hidden = true; $('card').innerHTML = ''; if (F.S.n === 1) step(0); else { view = 'base'; yawTo = TURN[F.visit().room] ?? -0.5; if (yawTo > 3) yawTo -= Math.PI * 2; draw(); say(F.visit().say, 9); } },
+  cls: (i) => { F.S.cls = +i; zoom = 1; if (+i >= 4) yawTo = -0.75; }, panels: () => F.addPanels(), answer(i) { target = +i; enter('deck'); },
+  travel() { const i = system % 3 + 1; view = 'jump'; draw(); say(''); $('jump').hidden = false; $('jump').innerHTML = `<strong>${SYSTEMS[i].name}</strong><span>${SYSTEMS[i].hope ? 'Water. Clouds. Could it be?' : 'Not home. But there is always a next one.'}</span>`; setTimeout(() => { if (view !== 'jump') return; travel(i); $('jump').hidden = true; view = 'base'; draw(); }, 1800); },
   jump() { const c = F.S.calls[target], name = F.callInfo(c).name; view = 'jump'; room = null; draw(); say(''); $('jump').hidden = false; $('jump').innerHTML = `<strong>Jumping to ${name}</strong><span>The battle is not part of this mockup: you win, with average salvage. Building and repairs run 10 times faster here.</span>`;
-    setTimeout(() => { if (view !== 'jump') return; $('jump').hidden = true; F.arrive(Math.min(6, F.S.n + 1), c); target = 0; marks(); yawTo = -0.5; card(); }, 2200); },
+    setTimeout(() => { if (view !== 'jump') return; $('jump').hidden = true; F.arrive(Math.min(7, F.S.n + 1), c); target = 0; marks(); yawTo = -0.5; card(); }, 2200); },
 };
 addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.v) return visit(+b.dataset.v); if (b.dataset.r) { resOpen = resOpen === b.dataset.r ? null : b.dataset.r; return draw(true); }
   if (b.id === 'shut') { room = null; return draw(); }
-  if (!b.dataset.a) return; const [a, v] = b.dataset.a.split(':'); ACT[a](v); if (view === 'base' && a !== 'home') draw(!/^(room|lab)$/.test(a));
+  if (!b.dataset.a) return; const [a, v] = b.dataset.a.split(':'); ACT[a](v); if (view === 'base' && a !== 'home') draw(!/^(room|lab|answer)$/.test(a));
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && room) { room = null; draw(); } });
 
@@ -206,15 +260,16 @@ el.onpointermove = (e) => {
 el.onpointerup = (e) => { if (moved <= 8) { const id = under(e); if (id) enter(id); else if (room && view === 'base') { room = null; draw(); } } pt.delete(e.pointerId); gap = 0; }; el.onpointercancel = (e) => pt.delete(e.pointerId);
 el.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.min(1.5, Math.max(0.45, zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
 
-const tags = {}; for (const id in ROOMS) { const d = document.createElement('div'); d.className = 'tag'; d.hidden = true; $('tags').append(d); tags[id] = d; }
+const tags = {}; for (const id in B.rooms) { const d = document.createElement('div'); d.className = 'tag'; d.hidden = true; $('tags').append(d); tags[id] = d; }
+const FRAME = [[1, 0.1], [1.3, -0.3], [1.35, -1.6], [2.0, -2.6], [2.3, -2.4]]; let wide = 1, midY = 0.1; // how much room each class needs, and its middle
 const v = new THREE.Vector3(), free = { l: 0, r: 0, t: 46, b: 70 };
 function place(dt) {
-  W = innerWidth; H = innerHeight; const small = W <= 820, open = !!room && view === 'base', want = small ? { l: 0, r: 0, t: open ? 58 + $('res').offsetHeight : view === 'base' && F.S.seen.length < 5 ? 150 : 60, b: $('nav').offsetHeight + (open ? $('panel').offsetHeight : 40) } : { l: open ? 404 : 0, r: view === 'card' ? 0 : 264, t: 60, b: 80 };
-  if (small && !open && view === 'base' && F.S.seen.length >= 5) want.t = 54 + $('res').offsetHeight * 0.75;
+  W = innerWidth; H = innerHeight; const small = W <= 940, open = !!room && view === 'base', want = small ? { l: 0, r: 0, t: view === 'base' ? 92 + $('pow').offsetHeight + $('res').offsetHeight : 60, b: $('nav').offsetHeight + (open ? $('panel').offsetHeight : 40) } : { l: open ? 374 : 0, r: view === 'card' ? 0 : 228, t: view === 'base' ? 176 : 60, b: 80 };
+  { const [k, y] = FRAME[F.S.cls - 1], e = calm ? 1 : 1 - Math.exp(-dt * 2.4); wide += (k - wide) * e; midY += (y - midY) * e; }
   const k = calm ? 1 : 1 - Math.exp(-dt * 6); for (const a in free) free[a] += (want[a] - free[a]) * k;
   yaw += (yawTo - yaw) * (calm ? 1 : 1 - Math.exp(-dt * 3.2)); world.rotation.y = yaw;
-  const w = Math.max(120, W - free.l - free.r), h = Math.max(120, H - free.t - free.b), t = Math.tan(cam.fov * Math.PI / 360), d = Math.max((small ? 5.4 : 6.4) / (t * w / H), 4.6 / (t * h / H)) * zoom;
-  r.setSize(W, H, false); cam.aspect = W / H; cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); cam.lookAt(0, 0.1, 0);
+  const w = Math.max(120, W - free.l - free.r), h = Math.max(120, H - free.t - free.b), t = Math.tan(cam.fov * Math.PI / 360), d = Math.max((small ? 5.4 : 6.4) / (t * w / H), 4.6 / (t * h / H)) * zoom * wide;
+  r.setSize(W, H, false); cam.aspect = W / H; cam.position.set(0, midY + Math.sin(pitch) * d, Math.cos(pitch) * d); cam.lookAt(0, midY, 0);
   cam.setViewOffset(W, H, -(free.l - free.r) / 2, -(free.t - free.b) / 2, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); sun.position.set(-6, 9, 8);
 }
 function names() {
@@ -232,6 +287,7 @@ function names() {
 let sec = 0;
 function clocks() {
   const S = F.S, q = (a) => document.querySelectorAll(`#panel [data-${a}]`);
+  { const e = $('est'); if (e) e.textContent = `${Math.floor(S.res.energy)} / ${F.limit('energy')}`; document.querySelectorAll('#tick [data-t]').forEach((x) => { const c = S.calls[x.dataset.t]; if (c && c.left !== null) x.textContent = F.clock(c.left); }); }
   q('clock').forEach((e) => { const j = Object.values(S.jobs).find((x) => x.name === e.dataset.clock); if (j) { e.textContent = F.clock(j.left); e.nextElementSibling.firstChild.style.width = (1 - j.left / j.time) * 100 + '%'; } });
   q('sos').forEach((e) => { const c = S.calls[e.dataset.sos]; if (c) e.textContent = F.clock(c.left); });
   q('hull').forEach((e) => { const s = F.by(e.dataset.hull), b = e.nextElementSibling; if (!s || !b?.classList.contains('bar')) return; e.textContent = pct(s.hull); b.firstChild.style.cssText = `width:${pct(s.hull)};background:${hullCol(s.hull)}`; });
@@ -239,7 +295,7 @@ function clocks() {
   q('rush').forEach((e) => { e.innerHTML = cost(F.rushCost(F.by(e.dataset.rush))); });
   q('out').forEach((e) => { const m = S.crew.find((x) => x.name === e.dataset.out); if (m) e.textContent = F.clock(m.out); });
 }
-const sig = () => { const S = F.S; return [S.ships.map((s) => s.hull < s.cap), S.crew.map((m) => m.out > 0), F.openRooms().map(F.marker), Math.floor(S.res.energy), S.calls.map((c) => c.colony)].join(); };
+const sig = () => { const S = F.S; return [S.ships.map((s) => s.hull < s.cap), S.crew.map((m) => m.out > 0), F.openRooms().map(F.marker), F.marker('base'), F.power().net, F.canPay({ energy: 1 }), Math.floor(S.res.energy / 5), S.calls.map((c) => c.colony)].join(); };
 let last = 0, seen = '';
 function tick(t) {
   const dt = Math.min(0.1, (t - last) / 1000); last = t;
@@ -254,7 +310,7 @@ function tick(t) {
 }
 let pressing = false; addEventListener('pointerdown', () => { pressing = true; }, true); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => setTimeout(() => { pressing = false; }, 60), true);
 $('say').hidden = true; visit(1);
-self.T = { F, r, visit, enter, ACT, settle() { r.setAnimationLoop(null); for (let i = 0; i < 60; i++) { last = 0; tick(100); } return [r.info.render.calls, r.info.render.triangles]; } };
+self.T = { F, r, visit, enter, ACT, lights, travel, shut() { room = null; draw(); }, settle() { r.setAnimationLoop(null); for (let i = 0; i < 60; i++) { last = 0; tick(100); } return [r.info.render.calls, r.info.render.triangles]; } };
 r.setAnimationLoop(tick);
 } catch (e) { $('say').hidden = false; $('say').textContent = 'The mockup could not load: ' + e.message; throw e; }
 </script></body></html>

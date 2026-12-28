@@ -87,11 +87,42 @@ const stores = (size) => (Y) => { // tanks and drums; every size adds more
   }
 };
 
+// ---------- how far the base can grow: each class adds to the one before ----------
+const starport = (Y) => { // a ring of berths, below the bays so their doors stay clear
+  round(Y, 24, (i) => { Y.box(1.72, 0.42, 0.7, i % 6 === 0 ? A.main : i % 6 === 3 ? A.yellow : A.hull, 0, -1.15, 6.5).box(1.76, 0.1, 0.74, A.dark, 0, -1.4, 6.5); if (i % 3) Y.lamp(1.0, 0.12, 0.04, A.glass, 0, -1.12, 6.87); });
+  round(Y, 4, () => { Y.box(0.34, 0.24, 5.2, A.steel, 0, -1.15, 3.9).drum(0.62, 0.62, 1.5, A.hull2, 12, 0, -0.9, 6.6).drum(0.66, 0.66, 0.2, A.red, 12, 0, -0.5, 6.6).drum(0.3, 0.6, 0.3, A.hull, 12, 0, 0.0, 6.6); Y.drum(0.02, 0.03, 0.6, A.dark, 6, 0, 0.4, 6.6).lamp(0.1, 0.1, 0.1, 0xff6a4a, 0, 0.72, 6.6); }, 0.5);
+};
+const citadel = (Y) => { // an armoured keel, tier under tier, and gun towers on the ring
+  Y.drum(3.9, 3.3, 0.9, A.hull, 20, 0, -2.3, 0).drum(3.95, 3.95, 0.2, A.yellow, 20, 0, -1.8, 0).drum(3.0, 2.2, 1.1, A.main, 20, 0, -3.25, 0).drum(2.1, 1.2, 1.2, A.hull2, 16, 0, -4.3, 0).drum(0.9, 0.2, 1.2, A.dark, 12, 0, -5.4, 0);
+  round(Y, 20, (i) => { if (i % 2) Y.lamp(0.6, 0.16, 0.05, A.glass, 0, -2.25, 3.62, -0.6); else Y.box(0.7, 0.8, 0.16, i % 4 ? A.hull2 : A.red, 0, -2.3, 3.62, 0.6); });
+  round(Y, 8, () => { Y.drum(0.5, 0.6, 0.4, A.dark, 10, 0, -0.75, 6.5).loft([{ z: -0.5, w: 0.36, h: 0.2 }, { z: 0.2, w: 0.42, h: 0.26 }, { z: 0.6, w: 0.3, h: 0.16 }], A.hull, 0, -0.4, 6.5); for (const s of [-1, 1]) Y.drumZ(0.07, 0.08, 1.3, A.steel, s * 0.2, -0.36, 7.5, 7).drumZ(0.1, 0.1, 0.2, A.red, s * 0.2, -0.36, 8.1, 7); }, 0.25);
+};
+const ark = (Y) => { // a long hull underneath, bow towards the Hangar, engines astern
+  Y.loft([{ z: -11, w: 3.0, h: 1.3 }, { z: -4, w: 4.0, h: 1.7 }, { z: 5, w: 3.6, h: 1.5 }, { z: 10, w: 2.0, h: 0.9, y: 0.2 }, { z: 13, w: 0.7, h: 0.35, y: 0.4 }], A.hull, 0, -5.6, 0);
+  Y.loft([{ z: -5, w: 4.04, h: 1.68 }, { z: -2.6, w: 3.98, h: 1.69 }], A.main, 0, -5.6, 0).loft([{ z: 7.2, w: 3.0, h: 1.28, y: 0.1 }, { z: 8.4, w: 2.56, h: 1.12, y: 0.13 }], A.red, 0, -5.6, 0);
+  for (const s of [-1, 1]) for (let k = 0; k < 9; k++) if (k !== 3) Y.lamp(0.05, 0.2, 0.9, A.glass, s * (3.62 + 0.1 * Math.min(k, 3)), -5.3, 4.2 - k * 1.5);
+  for (const [x, y, k] of [[-2.3, -5.4, 1], [2.3, -5.4, 1], [0, -6.2, 1.25]]) Y.drumZ(1.0 * k, 1.35 * k, 2.4, A.dark, x, y, -11.8, 14).drumZ(1.4 * k, 1.4 * k, 0.4, A.yellow, x, y, -12.4, 14).drumZ(1.12 * k, 1.12 * k, 0.05, A.glow, x, y, -13.05, 14, false);
+  for (const z of [-7.5, 7]) Y.box(2.2, 1.6, 1.6, A.hull2, 0, -4.1, z);
+};
+const fortress = (Y) => { // a town on either side, with gardens, and two more hulls to carry them
+  for (const s of [-1, 1]) {
+    Y.loft([{ z: -12, w: 1.8, h: 1.5 }, { z: -3, w: 2.4, h: 1.9 }, { z: 7, w: 2.0, h: 1.5 }, { z: 12.5, w: 0.5, h: 0.4, y: 0.3 }], A.hull2, s * 9.4, -5.0, 0).loft([{ z: 3.4, w: 2.22, h: 1.74 }, { z: 5, w: 2.14, h: 1.68 }], A.yellow, s * 9.4, -5.0, 0);
+    for (const z of [-8, -1, 5]) Y.box(4.2, 0.9, 1.5, A.steel, s * 5.8, -5.3, z);
+    for (const [z, w] of [[-8, 1.4], [3.2, 1.3]]) Y.drum(w + 0.2, w + 0.3, 0.4, A.hull, 16, s * 9.4, -3.1, z).add(new THREE.SphereGeometry(w, 16, 7, 0, TAU, 0, Math.PI / 2), s * z > 0 ? 0x5fa55a : 0x86bf5e, s * 9.4, -2.9, z);
+    [[-4.6, 2.6, 1.1], [-3.2, 3.8, 1.2], [-1.8, 2.2, 1.0], [-0.4, 3.0, 1.1], [8, 1.4, 1.1]].forEach(([z, h, w], i) => { const x = s * (9.4 + (i % 2 ? 0.5 : -0.4)); Y.box(w, h, w, [A.hull, A.main, A.hull2, A.red][i % 4], x, -3.2 + h / 2, z).box(w * 0.6, 0.3, w * 0.6, A.dark, x, -3.05 + h, z); for (let k = 0; k < h * 2 - 1; k++) Y.lamp(w * 0.7, 0.12, 0.04, A.glass, x, -2.6 + k * 0.5, z + w / 2 + 0.02); });
+    Y.drumZ(1.3, 1.7, 2.4, A.dark, s * 9.4, -5, -13, 14).drumZ(1.75, 1.75, 0.4, A.red, s * 9.4, -5, -13.6, 14).drumZ(1.45, 1.45, 0.05, A.glow, s * 9.4, -5, -14.25, 14, false);
+    for (let k = 0; k < 8; k++) Y.lamp(0.05, 0.24, 1.0, A.glass, s * 11.6, -4.7, 6 - k * 1.6);
+  }
+};
+// Solar arrays the player adds: a longer wing on each diagonal
+const wings = (k) => (Y) => round(Y, 4, () => { const z = 3.9 + k * 1.05; Y.box(0.07, 0.07, 1.2, A.steel, 0, -0.62, z - 0.3); for (const s of [-1, 1]) Y.box(1.1, 0.03, 0.92, A.main, s * 0.62, -0.62, z).box(1.12, 0.035, 0.04, A.hull, s * 0.62, -0.62, z); }, 0.5);
+
 // Where each room is: turn (radians) of its dock, the point its name hangs on, and the box that catches a pointer
 const DOCK = { hangar: 0, workshop: Math.PI / 2, stores: Math.PI, labs: -Math.PI / 2 };
 export function buildBase() {
   const root = new THREE.Group(), rooms = {};
   root.add(build('baseframe', frame));
+  const grown = [starport, citadel, ark, fortress].map((fn, i) => { const o = build('baseclass' + (i + 2), fn); o.visible = false; root.add(o); return o; }), sun = [0, 1, 2].map((k) => { const o = build('basewing' + k, wings(k)); o.visible = false; root.add(o); return o; });
   const make = (id, shapes, turn, tag, hit) => {
     const g = new THREE.Group(), mat = paint.clone(), sizes = shapes.map((fn, i) => { const o = build(`base${id}${i}`, fn); o.children[1].material = mat; o.visible = !i; g.add(o); return o; });
     const h = new THREE.Mesh(hit, new THREE.MeshBasicMaterial({ visible: false })); h.userData.room = id; g.add(h);
@@ -112,5 +143,7 @@ export function buildBase() {
   make('workshop', [workshop], DOCK.workshop, [0, 1.45, 4.2], box(2.4, 2.1, 2.3, 0.1, 4.2));
   make('labs', [labs], DOCK.labs, [0, 1.75, 4.1], box(3.0, 2.2, 2.2, 0.4, 4.2));
   make('stores', [1, 2, 3].map(stores), DOCK.stores, [0, 1.1, 4.1], box(2.8, 2.4, 2.0, 0.1, 4.1));
-  return { root, rooms };
+  // cls 1 to 5, solar 1 to 4. The ring of a Starport takes the place of the longest wings
+  const grow = (cls, solar) => { grown.forEach((o, i) => { o.visible = cls >= i + 2; }); sun.forEach((o, i) => { o.visible = solar >= i + 2 && (cls < 2 || i < 2); }); };
+  return { root, rooms, grow };
 }

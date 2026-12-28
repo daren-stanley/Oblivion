@@ -265,13 +265,21 @@ His friend calls Homeworld the benchmark for RTS battles. `docs/BENCHMARK.md`: t
 
 ## Base, resources and a gentler start (27 Dec 2026, scope decided, nothing built)
 Scope: https://claude.ai/artifact/TqZVccjyP51wKghBaLALaz (a Claude Doc: read it first, it has the rooms, unlock steps, limits, prices, times and crew numbers).
-**Mockup built, waiting for his verdict** (28 Dec 2026): `mockups/base/` (`station.js` the six-room model, `flow.js` the visits, prices and rules, `index.html` the page, `shot.mjs` pictures).
+**Version 1: "I really like it"** (28 Dec 2026), with additions, now in version 2, waiting for his verdict: `mockups/base/` (`station.js` the six-room model, `flow.js` the visits, prices and rules, `index.html` the page, `shot.mjs` pictures).
 Play it at https://daren-stanley.github.io/Oblivion/mockups/base/ or as an artifact (https://claude.ai/artifact/V6haPmeKXzeHjDXXCT9CAi). No game code until he approves it.
-- It plays through the first five visits home plus "Later"; battles are skipped with average salvage, and jobs run 10x faster (`SPEED`). `T.F` in the console is the logic.
+- It plays through the first six visits home plus "Later"; battles are skipped with average salvage, and jobs run 10x faster (`SPEED`). `T.F` in the console is the logic.
 - Uses the game's own ships, prices and stats. `station.js` can move to `lib/` when the base is built: rooms are separate models with their own light, glow, hit box and name spot, 5 draws each at most.
-- Differs from the doc, to be approved: (a) the Stores and Living Quarters are expanded in their own rooms, not in the Workshop; (b) battle 4 is against pirates, otherwise the first expansion (60 Stubbornium) can't be paid at home 4;
+- Differs from the doc; he raised no objection: (a) the Stores and Living Quarters are expanded in their own rooms, not in the Workshop; (b) battle 4 is against pirates, otherwise the first expansion (60 Stubbornium) can't be paid at home 4;
   (c) the Kestrel rebuild is offered from home 2, not home 1; (d) finishing a full repair at once costs 15 Energy for a Kestrel, 30 for a Corvette, 60 for the Mothership; (e) the base opens turned to its newest room.
-- Seen in the mockup: with the 30 minute first expansion, one more win after home 5 fills Crabonite, Kaboomite, Zoomium, Iridium and Gold, and the rest drifts away. Suggested to him: 5 minutes for size 2.
+- Seen in the mockup: with the 30 minute first expansion, one more win after home 5 fills Crabonite, Kaboomite, Zoomium, Iridium and Gold, and the rest drifts away. So size 2 of the Stores takes 5 minutes (Claude's choice, he didn't object).
+- **His additions (28 Dec 2026):** (1) the base needs power: what it makes and what it uses is the primary information on the base HUD, the excess tops up Energy, and every base upgrade uses a little more;
+  (2) the base itself grows from basic to a fortress that travels through space, hunting for a new home; (3) calls for help are a ticker scrolling across the top of the screen; (4) HUD menus further out, they were too invasive; (5) thumbsticks move the battle or base.
+  (4) and (5) are built in the game, see the next section. (1) to (3) are in the mockup; numbers, names and rules are Claude's proposals:
+  - Power (`power()` in `flow.js`): 4 sizes of solar panels make 12 / 18 / 26 / 36 a minute. Use: 3 for life support, 1 per lit room, 2 per expansion. Short of power, stored Energy drains; at zero, jobs take twice as long. Never stops a battle.
+    Taught at home 6, a new step in the scope: before that there is always a small surplus. It replaces the fixed 4 a minute, so the Energy economy needs `tools/campaign.py`.
+  - Classes (`CLASSES`): Outpost, Starport (1 day), Citadel (2), Ark (4), Wandering Fortress (7). From Ark on it has engines and leaves Earth; the mockup has three sample skies. Our own design, never the Macross ship: no humanoid shape, no arms. Models are in `station.js` (`grow`).
+  - Consequences to design before the Ark is built: raids on Earth and "home" move with the base, colonies come from the current system, and what the search for a new home ends with.
+- The ticker is not in VR yet. When built: slow, high in the view, stops while pointed at, and picking a call opens it.
 His decisions: (1) upgrades are one step, and every ship of that type then has it; (2) anything over a storage limit is lost for good; (3) timers, about 1 minute at first,
 growing to many hours or even days; (4) Living Quarters house crew: ships without an available pilot stay docked and can't fight; (5) rooms are picked from outside the station for now;
 (6) one new thing per step, then see how it feels. All numbers in the doc are Claude's proposals.
@@ -286,8 +294,14 @@ storage limits raised by expanding the base; an intro to the base; rooms (hangar
 - Found in the code: in VR `tickPage` calls `goOn()` at once, so the result card is skipped and the full Base panel opens.
 - Order: mockup, calm start, missiles and contrails (the Spaghetti Salvo), the base, limits with timers and repairs, crew with escape pods and bigger fleets. This comes first, and replaces step 4 below.
 
+## Thumbsticks and a wider HUD (28 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
+- `lib/sticks.js`: left stick pulls, pushes and slides the battle; right stick turns it, up and down raise or lower it. Limits in `REACH`. Works in Command and Tabletop, in battle and at home. Recenter, a new battle or a new view resets it.
+  The sky does not turn with it (`turned` in `index.html`), so there is a still horizon against motion sickness. Standing on a ship, the right stick turns in 30 degree steps and the left does nothing.
+- HUD: `WIDE` in `lib/hud.js` puts the fleet panels 33 degrees out and higher, the command bar lower, all about 10% smaller. Panels fade to 60% after 2 s without being pointed at. Options > Spacing > Close brings the old layout back.
+- Tested in an emulated Quest 3 (distances, limits, every stick direction, all views), and the page still works. Speeds, comfort and lens sharpness at 33 degrees are guesses until he tries them.
+
 ## Next steps
-0. His verdict on the base mockup, see the section above. Then build the calm start: summary card, resource card, short battle bar, "Start a new game" in VR.
+0. His verdict on version 2 of the base mockup and on the thumbsticks. Then build the calm start: summary card, resource card, short battle bar, "Start a new game" in VR.
 1. His headset verdict on the story, the jump, calls for help and the raid alarm; then groups, formations, stances, heights, the Fleet tab, and the earlier Mk I restyle, heroes and tech tree. His friend's on browser play.
 2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
 3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
