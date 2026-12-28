@@ -37,6 +37,7 @@ Short lines while the player is busy. No cutscene, and never more than two lines
 | First order given | Magpie One | "Magpie One, moving. Nice to have someone in the chair again." |
 | First change of shape | Magpie Two | "Going to WADDLE. Nobody laugh." |
 | First enemy destroyed | Magpie One | "Scratch one. Mind the bits, we're keeping those." |
+| First big salvo of the ace | The ace | "That's all of them. All twenty-four. I'll need to dock, and possibly to apologise." |
 | First torpedo of ours | Its pilot | "Torpedo away! Only the one, mind. I'll have to dock for another." |
 | First torpedo of theirs | Control | "Torpedoes coming in! Corvette, that's your job. Shoot them down." |
 | First time a Kestrel's evasion runs out | Its pilot | "They're all on me! I can't shake this many!" |

@@ -90,12 +90,13 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
   * Fighters pick a sensible mode for their order by default (travel = Jet, guard = WADDLE, assault = Brawler). A **MODE** button overrides it for the selected fighter.
   * A transformation takes about 1 second with a clunk-whirr-clunk sound and a pose at the end. It can happen mid-flight.
   * Enemy fighters get their own unfolding, claw-out assault form rather than a copy of ours.
-* **Stats:** every unit has Firepower, Integrity, Shield, Crit rate, Crit damage, Accuracy, Maneuver and Speed. The tech tree raises them, one branch per ship type. **Built.**
+* **Stats:** every unit has Firepower, Integrity, Shield (big ships) or Evasion (small ones), Crit rate, Crit damage, Accuracy and Speed. The tech tree raises them, one branch per ship type. **Built.**
 * **Heroes:** a named unit with better stats that takes a standard unit's place, and needs recovery time after a defeat. First: **Magpie One**. **Built.**
 * **Leveling & Chassis Upgrades:** Surviving units gain **XP** from kills/raids to boost **Hull, Shields, Speed, and Firepower**. Resources unlock higher-tier visual models (**Mk I → Mk II → Mk III**), each in its own anime era.
 
 ### C. Combat & VR Command UX
-* **Shields & Hull:** Translucent wireframe shield bubbles that flash on hit, recharge after a cooldown out of fire, and restore faster when docked.
+* **Evasion, torpedoes and flak (28 Dec 2026):** fighters and Corvettes have no shields: hit chance is Accuracy minus Evasion, and every shot wears Evasion down. Kestrels carry one torpedo for big ships, Corvettes shoot missiles down. Numbers in `lib/units.js`.
+* **Shields & Hull (Motherships and stations):** Translucent wireframe shield bubbles that flash on hit, recharge after a cooldown out of fire, and restore faster when docked.
 * **Missile Swarms:** Jets fire bursts of small missiles that weave towards their targets on curling smoke trails. This is the game's signature visual, so it gets its own performance budget.
 * **Evasive Maneuvers & Turrets:** Fighters weave laterally with banking rolls; Motherships and Stations fire independent tracking turrets.
 * **Dock & Launch Loop:** Select a fighter → point at Station/Mothership (or press **DOCK**) to repair shields & hull. Click a docked fighter or press **LAUNCH ALL** to scramble back into the fight.

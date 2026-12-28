@@ -163,11 +163,11 @@
     <li><b>Pick your ships</b>, in space or in the fleet list. Pick as many as you like, or press <b>Kestrels</b> or <b>All ships</b>.</li>
     <li><b>Pick an enemy</b> to attack it, empty space to move there together, or your Station to repair.</li>
     <li><b>Focus Target</b> sends every ship at the enemy you picked last.</li>
-    <li><b>Salvo</b> looses every Kestrel’s missiles at once, eight each. Then they need half a minute to load, so pick your moment.</li>
+    <li><b>Salvo</b> looses every Kestrel’s missiles at once, eight each. Then they need half a minute to load, so pick your moment. <b>★ Your ace</b> fires 24, at everything in reach, but has to <b>Dock</b> to load them again.</li>
   </ol>
   <h3>Fight clever</h3>
   <p>Shots in the back do more damage, and shots on the nose do less. The <b>Brakk</b> are soft <b>below</b>, under their shells. <b>Pirates</b> are soft <b>above</b>. Yellow sparks mean you found the soft spot.</p>
-  <p>The green bar is the hull. The blue bar is the <b>shield</b> of a big ship, or the <b>evasion</b> of a small one: while it is full, most shots miss. Every shot wears it down and it soon comes back, so gang up on one enemy, and don’t let them gang up on you. A Kestrel flying as a <b>jet</b> is hardest to hit but must point at its target. As it stands up it dodges less and can fire all round.</p>
+  <p>The green bar is the hull. The blue bar is the <b>shield</b> of a big ship, or the <b>evasion</b> of a small one: while it is full, most shots miss. Every shot wears it down and it soon comes back, so gang up on one enemy, and don’t let them gang up on you. A Kestrel flying as a <b>jet</b> is hardest to hit but must point at its target. As it stands up it dodges less and can fire all round, and on its feet, as a <b>Brawler</b>, it shoots down missiles too.</p>
   <p><b>Formation</b>: Arrowhead swings round to the stern, Wall keeps every nose to the enemy, Loose lets each ship dodge. <b>Stance</b>: Aggressive hits harder and gets hurt more, Evasive is the opposite. <b>Height</b>: attack from above or below. These three change the ships you picked, or the whole fleet if you picked none.</p>
   <p id="stickHelp"><b>In the headset:</b> the left thumbstick pulls the battle closer, pushes it away or slides it. The right one turns it, and raises or lowers it. <b>Recenter</b> puts it back.</p>
   <h3>Who beats whom</h3>
@@ -593,7 +593,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0, unit = null) {
     vel: new V3(),
     prev: pos.clone(),
     cool: rnd(0.2, 1.0),
-    load: team === 'enemy' ? rnd(3, 8) : 0, armed: false, torp: kind === 'fighter', rearm: 0, flakAt: rnd(0, 0.3), // the salvo: seconds until it is loaded; armed: told to fire, still out of reach
+    load: team === 'enemy' ? rnd(3, 8) : 0, armed: false, torp: kind === 'fighter', rearm: 0, rack: 0, flakAt: rnd(0, 0.3), // the salvo: seconds until it is loaded; armed: told to fire, still out of reach
     turretCool: rnd(0.4, 1.2),
     evadeTimer: rnd(1.5, 4.0),
     evadeDir: new V3(),
@@ -1669,24 +1669,26 @@ function salvoTarget(s) {
   return ships.filter((e) => e.team !== s.team && inReach(s, e)).sort((a, b) => s.pos.distanceTo(a.pos) - s.pos.distanceTo(b.pos))[0] || null;
 }
 function loose(s, foe) {
-  const q = U.SALVO[s.kind];
-  s.load = q.reload * rnd(0.95, 1.05); s.armed = false;
-  for (let i = 0; i < q.count; i++) {
-    const shot = roll(s, foe, s.dmg * q.share);
-    swarm.launch({ from: s, target: foe, hits: shot.hits, wait: 0.02 + i * 0.075, side: i % 2 ? 1 : -1, shot: { kind: s.kind, team: s.team, missile: true, ...shot }, onLaunch: sfxMissile });
+  const q = U.SALVO[s.kind], big = s.hero && U.GRAND, n = big ? big.count : q.count, others = big ? ships.filter((e) => e !== foe && e.team !== s.team && inReach(s, e)) : [];
+  s.load = big ? Infinity : q.reload * rnd(0.95, 1.05); s.armed = false; s.rack = 0;
+  for (let i = 0; i < n; i++) {
+    const at = i % 2 && others.length ? others[(i >> 1) % others.length] : foe, shot = roll(s, at, s.dmg * (big || q).share);
+    swarm.launch({ from: s, target: at, hits: shot.hits, wait: 0.02 + i * (big ? 0.05 : 0.075), side: (big ? i >> 1 : i) % 2 ? 1 : -1, shot: { kind: s.kind, team: s.team, missile: true, ...shot }, onLaunch: sfxMissile });
   }
+  if (big && s.unit) say('grand', s.unit.crew[0].name);
+  return n;
 }
 const salvoWing = () => { const c = chosen().filter((s) => U.SALVO[s.kind] && s.kind === 'fighter'); return c.length ? c : ships.filter((s) => s.team === 'ally' && s.kind === 'fighter'); };
 // The Salvo button: the selected Kestrels, or all of them. Whoever is still too far away fires on getting there
 function fireSalvo() {
   if (!fighting()) return;
   const list = salvoWing().filter(loaded);
-  if (!list.length) return setMsg(salvoWing().some((s) => s.alive) ? 'The Kestrels are still loading.' : 'No Kestrels left to fire a salvo.');
+  if (!list.length) { const w = salvoWing().filter((s) => s.alive); return setMsg(!w.length ? 'No Kestrels left to fire a salvo.' : w.every((s) => s.load === Infinity) ? `${w[0].name} has fired everything. Dock to load the big salvo again.` : 'The Kestrels are still loading.'); }
   let n = 0;
-  for (const s of list) { const foe = salvoTarget(s); if (foe) { loose(s, foe); n++; } else s.armed = true; }
+  for (const s of list) { const foe = salvoTarget(s); if (foe) n += loose(s, foe); else s.armed = true; }
   st.salvoUsed = true;
   sfxOrder();
-  setMsg(n ? `Spaghetti Salvo! ${n * U.SALVO.fighter.count} missiles away.` : 'Out of reach. They fire as soon as they are close enough.');
+  setMsg(n ? `Spaghetti Salvo! ${n} missiles away.` : 'Out of reach. They fire as soon as they are close enough.');
 }
 function tickSalvo(s, dt) {
   if (s.load > 0) s.load -= dt;
@@ -1700,7 +1702,7 @@ function tickSalvo(s, dt) {
 function salvoState() {
   const w = salvoWing().filter((s) => s.alive), up = w.filter(loaded), wait = up.length || !w.length ? 0 : Math.min(...w.map((s) => (s.docking || s.docked ? Infinity : s.load)));
   const armed = up.length > 0 && up.every((s) => s.armed);
-  return { id: 'salvo', can: up.length > 0 && !armed, ready: up.length > 0 && !armed, text: armed ? 'Salvo armed' : up.length || !Number.isFinite(wait) || !w.length ? 'Salvo' : `Salvo ${Math.ceil(wait)} s` };
+  return { id: 'salvo', can: up.length > 0 && !armed, ready: up.length > 0 && !armed, text: armed ? 'Salvo armed' : !up.length && w.length && w.every((s) => s.load === Infinity) ? 'Dock to load' : up.length || !Number.isFinite(wait) || !w.length ? 'Salvo' : `Salvo ${Math.ceil(wait)} s` };
 }
 // ---------- torpedoes and flak (TORPEDO and FLAK in lib/units.js) ----------
 const torpedoes = (s) => s.kind === 'fighter' && (s.team === 'ally' || !!(st.mission && st.mission.fleet.mothership));
@@ -1720,7 +1722,8 @@ function tickTorpedo(s) {
 // Every shot goes to the nearest missile on its way to one of ours, torpedoes first
 function tickFlak(s, dt) {
   const q = U.FLAK[s.kind];
-  if ((s.flakAt -= dt) > 0 || s.docking || s.docked) return;
+  if (s.kind === 'fighter' && !(s.craft && s.modeNow > 1.5)) return;
+  if ((s.flakAt -= dt) > 0 || !fighting() || s.docking || s.docked) return;
   const m = swarm.nearest(s.team, s.pos, q.range);
   if (!m) return;
   s.flakAt = q.every * rnd(0.8, 1.2);
@@ -1772,10 +1775,11 @@ function tickBattle(dt) {
         s.evade = Math.min(s.stats.evasion, s.evade + U.EVADE.docked * dt);
         const patch = s.maxHp * DOCK_MEND; // a quick patch only: real repairs are done at home, and take time
         if (s.hp < patch) s.hp = Math.min(patch, s.hp + 120 * dt);
+        if (s.load === Infinity && (s.rack += dt) >= U.GRAND.dock) s.load = 0;
         if (!s.torp && s.kind === 'fighter' && (s.rearm += dt) >= U.TORPEDO.rearm) { s.torp = true; s.rearm = 0; }
-        if (s.evade >= s.stats.evasion && s.hp >= patch && (s.torp || s.kind !== 'fighter')) {
+        if (s.evade >= s.stats.evasion && s.hp >= patch && (s.torp || s.kind !== 'fighter') && s.load !== Infinity) {
           orderLaunch(s);
-          setMsg(`${s.name} patched up${s.kind === 'fighter' ? ', torpedo loaded,' : ''} and back out.`);
+          setMsg(`${s.name} patched up${s.kind === 'fighter' ? ', armed' : ''} and back out.`);
         }
       } else {
         tmpDir.copy(bayPos).sub(s.pos).normalize();

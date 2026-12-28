@@ -343,10 +343,33 @@ Campaigns of 14 battles with 5 minutes at home in between (`tools/campaign.py`):
 | Focus fighters one by one | 97 to 100% | 100 / 90% | 100 / 100% | 63 / 40% | 73 / 80% |
 | Use counters and dock | 100% | 100 / 100% | 100 / 100% | 100 / 97% | 100 / 100% |
 
+## Evasion, torpedoes, flak and the ace's big salvo (28 Dec 2026, built and merged in three steps; NOT yet seen by Daren on the headset)
+His friend's ideas, plus Daren's formula (hit chance = Accuracy - Evasion). His verdict on shields: a mistake for fighters. **This replaces older notes above** on Maneuver, `hitChance`, `DODGE`, `COUNTER` and small ships' shields.
+Agreed with him: small ships lose shields, Mothership and station keep theirs; a floor of 10% to hit instead of a cap on Evasion; one torpedo each, dock to rearm; Corvettes as flak escorts; no hidden multipliers. The numbers are Claude's.
+- **Evasion** (`EVADE`, `hitChance`, `MIN_HIT` in `lib/units.js`; `dodge`, `cover`, `roll` in `index.html`): a pool in points, `s.evade`. Every shot fired at a ship drains it, hit or miss: fighter 4, Corvette 6, Mothership 2, station 3. 3 points a second come back, all the time (Evasive stance 6).
+  The blue bar is the shield of a big ship or the evasion of a small one. Holding a place in formation still leaves 60%. Kestrel 60 as a jet, 40 in WADDLE, 20 as a Brawler; Corvette 25.
+- **Firing angles** (`ARC`, `bears` in `lib/tactics.js`): jet 90 degrees, WADDLE 180, Brawler 360. In practice the last two are much alike, since a Kestrel on its feet turns to face its target. Jets on both sides fly attack runs (`attackRun`): dive, break off, come round. Bigger ships have turrets.
+- **Torpedoes** (`TORPEDO`, `tickTorpedo`): 40x Firepower, at Motherships and stations only, flies by itself in range, 3 flak hits to shoot down. ◆ by the pilot's name: loaded. Docking loads one in 5 s. Enemy fighters bring theirs only in attacks with a Mothership, and never rearm.
+- **Flak** (`FLAK`, `tickFlak`): Corvettes, and Kestrels as Brawlers, shoot at the nearest incoming missile, torpedoes first. `swarm.nearest` and `swarm.hurt` in `lib/missiles.js`.
+- **Ace** (`GRAND`): 24 missiles, half at her target and the rest at everyone in reach. Loads only in the dock (7 s). The others keep 8 missiles and 30 s.
+- `SEEK` is only whom the enemy prefers to attack; `SEND` is the "best attacker" hint. Neither changes damage.
+- Old saves: Shield and Maneuver levels of small ships become Evasion, any spare ones Integrity (`keepLevels`), a job under way too. The first Evasion level costs 35 Crabonite and 12 Zoomium, so the first visit to the Labs can still pay for it.
+- Bug found by `tools/campaign.py` and fixed: jumping home crashed after step 1. Run it after every change to battle code, `sim.py` never jumps.
+- Emulated Quest, both eyes, 40 missiles in the air: 300 draws, 159k triangles.
+
+| Wins, before / now (20 to 30 battles) | Fair, Brakk | Fair, pirates | Heavy, Brakk | Heavy, pirates | Severe after 12 wins |
+|---|---|---|---|---|---|
+| Do nothing | 60 / 100% | 53 / 100% | 37 / 45% | 23 / 15% | 3 / 0% |
+| Focus mothership once | 30 / 70% | 30 / 45% | 3 / 0% | 0 / 5% | 3 / 0% |
+| Focus fighters one by one | 100 / 100% | 93 / 100% | 70 / 55% | 33 / 60% | 33 / 10% |
+| Use counters and dock | 100 / 100% | 100 / 100% | 100 / 100% | 100 / 100% | 100 / 100% |
+
+Fair is easier than it was; Severe is harder without good orders. The last bot now also docks for torpedoes and loses 0.1 to 0.6 ships a battle (was 0.4 to 1.2).
+
 ## Next steps
-0. His headset verdict on the Hangar list, the salvo (look, sound, damage, frame rate), the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
+0. His headset verdict on evasion, attack runs, torpedoes, flak and the big salvo, and whether Fair is too easy now. Then on the Hangar list, the salvo (look, sound, damage, frame rate), the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
 1. Decide with him, then build the Ark and Fortress: what travelling means for raids, colonies and "home", and how the search for a new home ends.
-2. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button; the Brakk fighters' claw-out assault form.
+2. The MODE button, so the player picks a Kestrel's shape (the shapes differ in evasion and firing angle now); the Brakk fighters' claw-out assault form.
 3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
 4. The enemy uses formations and heights too; VR sets an exact height by raising the hand.
 
