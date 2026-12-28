@@ -49,6 +49,7 @@
   #bar .focus { background: #8c3b2b; }
   #bar .center { background: #3b4f75; }
   #bar .on { background: #ffbb33; color: #1c1200; }
+  #bSalvo { min-width: 92px; font-variant-numeric: tabular-nums; } #bSalvo:disabled { opacity: .7; cursor: default; }
   #notices { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); width: min(540px, calc(100vw - 460px)); display: grid; gap: 8px; justify-items: center; z-index: 2; pointer-events: none; }
   #radio { margin: 0; padding: 7px 13px; border-radius: 7px; background: rgba(3,22,13,.88); border: 1px solid #3a9a66; font-size: 14px; line-height: 1.35; }
   #radio b { color: #86f7ac; margin-right: 6px; }
@@ -94,7 +95,7 @@
     #allies { top: auto; bottom: calc(146px + env(safe-area-inset-bottom)); }
     body:has(#bVR:not([hidden])) #allies { bottom: calc(192px + env(safe-area-inset-bottom)); }
     #bar .brk { display: none; }
-    #bar .tac { min-width: 0; font-size: 11.5px !important; }
+    #bar .tac, #bar #bSalvo { min-width: 0; font-size: 11.5px !important; }
     #bVR { grid-column: 1 / -1; }
     #bReset { display: none; } /* it is on the Help card */
     .card { padding: 18px 14px; }
@@ -144,6 +145,7 @@
   <i class="brk"></i>
   <button id="bAll" class="fight" title="Shortcut: A">All Attack</button>
   <button id="bFocus" class="fight focus" title="Shortcut: F">Focus Target</button>
+  <button id="bSalvo" class="fight" title="Spaghetti Salvo: every Kestrel fires its missiles. Shortcut: S">Salvo</button>
   <button id="bDock" class="fight dock" title="Shortcut: D">Dock</button>
   <button id="bLaunch" class="fight launch" title="Shortcut: L">Launch All</button>
   <button id="bPause" class="fight" title="Shortcut: Space">Pause</button>
@@ -161,6 +163,7 @@
     <li><b>Pick your ships</b>, in space or in the fleet list. Pick as many as you like, or press <b>Kestrels</b> or <b>All ships</b>.</li>
     <li><b>Pick an enemy</b> to attack it, empty space to move there together, or your Station to repair.</li>
     <li><b>Focus Target</b> sends every ship at the enemy you picked last.</li>
+    <li><b>Salvo</b> looses every Kestrel’s missiles at once, eight each. Then they need half a minute to load, so pick your moment.</li>
   </ol>
   <h3>Fight clever</h3>
   <p>Shots in the back do more damage, and shots on the nose do less. The <b>Brakk</b> are soft <b>below</b>, under their shells. <b>Pirates</b> are soft <b>above</b>. Yellow sparks mean you found the soft spot.</p>
@@ -174,7 +177,7 @@
   <p>Hull damage stays until it is repaired, and repairs take time. Between battles you are home: pick a room to use it. Answer a call for help from the <b>Command Deck</b>, choose who goes, and jump. Raiders may come while you are away, and whoever you left behind helps to hold them off.</p>
   <h3>Camera</h3>
   <p>Drag to turn, scroll or pinch to zoom. <b>View</b> changes where you watch from, including standing on your own ships, and the Hangar with a life-size Kestrel.</p>
-  <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>G</kbd> Kestrels, <kbd>X</kbd> all ships, <kbd>Q</kbd> formation, <kbd>W</kbd> stance, <kbd>E</kbd> height, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
+  <p class="keys"><kbd>1</kbd>–<kbd>6</kbd> pick a ship, <kbd>G</kbd> Kestrels, <kbd>X</kbd> all ships, <kbd>Q</kbd> formation, <kbd>W</kbd> stance, <kbd>E</kbd> height, <kbd>Tab</kbd> next enemy, <kbd>Space</kbd> pause, <kbd>A</kbd> all attack, <kbd>S</kbd> salvo, <kbd>F</kbd> focus, <kbd>D</kbd> dock, <kbd>L</kbd> launch, <kbd>C</kbd> recenter, <kbd>V</kbd> view, <kbd>M</kbd> sound, <kbd>H</kbd> help</p>
   <button id="bGo" class="go">Start battle</button><button id="bStory" class="go alt">Play the story</button><button id="bAgain" class="go alt fight">Restart battle</button><button id="bWipe" class="go alt">Start a new game</button>
 </div></div>
 <script type="module">
@@ -189,7 +192,7 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createSticks, REACH, createHud, createPage, createHangar, createEffects, U, R, X, C, STORY, BASE, buildColony, createHome, FRAME, createRooms, clock, createHomePage;
+let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createSticks, REACH, createHud, createPage, createHangar, createEffects, createMissiles, U, R, X, C, STORY, BASE, buildColony, createHome, FRAME, createRooms, clock, createHomePage;
 const VER = '?v=' + Date.now(); // one stamp for all, so modules that share a file share one copy
 try {
   THREE = await import('three');
@@ -208,6 +211,7 @@ try {
   ({ createHomePage } = await import('./lib/homepage.js' + VER));
   ({ createHangar } = await import('./lib/hangar.js' + VER));
   ({ createEffects } = await import('./lib/effects.js' + VER));
+  ({ createMissiles } = await import('./lib/missiles.js' + VER));
   ({ createHud } = await import('./lib/hud.js' + VER));
   ({ createPage } = await import('./lib/page.js' + VER));
 } catch (e) {
@@ -401,6 +405,16 @@ function sfxChange(p, loud = 1) {
     o.connect(f).connect(g).connect(end); o.start(t0 + 0.06); o.stop(t0 + 0.96);
   }
 }
+// A missile leaving its tube: a short hiss that rushes away
+let hiss = null;
+function sfxMissile(p) {
+  if (!AU.ctx) return;
+  const x = AU.ctx, t0 = x.currentTime, n = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain();
+  if (!hiss) { hiss = x.createBuffer(1, x.sampleRate * 0.5, x.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  n.buffer = hiss; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(2600 * rnd(0.85, 1.15), t0); f.frequency.exponentialRampToValueAtTime(420, t0 + 0.45);
+  g.gain.setValueAtTime(0.001, t0); g.gain.linearRampToValueAtTime(0.16, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.48);
+  n.connect(f).connect(g).connect(panAt(p)); n.start(t0); n.stop(t0 + 0.5);
+}
 function sfxLaunch(p) {
   if (!AU.ctx) return;
   const x = AU.ctx, t0 = x.currentTime, o = x.createOscillator(), g = x.createGain();
@@ -584,6 +598,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0, unit = null) {
     vel: new V3(),
     prev: pos.clone(),
     cool: rnd(0.2, 1.0),
+    load: team === 'enemy' ? rnd(3, 8) : 0, armed: false, // the salvo: seconds until it is loaded; armed: told to fire, still out of reach
     turretCool: rnd(0.4, 1.2),
     evadeTimer: rnd(1.5, 4.0),
     evadeDir: new V3(),
@@ -624,6 +639,7 @@ function clearBattle() {
   ships.length = 0;
   for (const l of lasers) battleRoot.remove(l.mesh);
   lasers.length = 0;
+  swarm.clear(); st.salvoUsed = false;
   for (const p of pods) battleRoot.remove(p.mesh);
   pods.length = 0;
   fx.clear();
@@ -764,6 +780,7 @@ function jump(then, msg) {
   st.jump = { then, ms, t: 0, go: -1 };
   for (const l of lasers) battleRoot.remove(l.mesh);
   lasers.length = 0;
+  swarm.clear();
   sfxLaunch(ms.pos);
   setMsg(msg);
 }
@@ -1391,17 +1408,20 @@ function dockSelected() {
 // Every shot is decided as it is fired: Accuracy against the target's Maneuver says hit or miss, then Crit rate says
 // critical or not. A hit curves gently after its target, a miss is aimed past it, so what you see matches the numbers.
 const ldP = new V3(), ldS = new V3();
+// Whether a shot at `foe` will hit, and what it does if so
+function roll(s, foe, dmg) {
+  const hits = Math.random() < U.hitChance(s.stats.accuracy, foe.stats.maneuver * (foe.inLine ? U.IN_LINE : 1)), crit = hits && Math.random() < s.stats.critRate / 100;
+  return { hits, crit, dmg: dmg * U.STANCES[s.stance].deal * (crit ? 1 + s.stats.critDamage / 100 : 1) };
+}
 function shootAt(s, from, foe, boltSpeed, dmg, heavy = false) {
-  const hits = Math.random() < U.hitChance(s.stats.accuracy, foe.stats.maneuver * (foe.inLine ? U.IN_LINE : 1));
-  dmg *= U.STANCES[s.stance].deal;
-  const crit = hits && Math.random() < s.stats.critRate / 100;
+  const { hits, crit, dmg: hurt } = roll(s, foe, dmg);
   ldP.copy(foe.pos).addScaledVector(foe.vel, from.distanceTo(foe.pos) / boltSpeed).sub(from).normalize();
   if (!hits) {
     ldS.randomDirection().addScaledVector(ldP, -ldS.dot(ldP)).normalize(); // sideways
     ldP.multiplyScalar(from.distanceTo(foe.pos)).addScaledVector(ldS, foe.radius * rnd(1.4, 2.4)).normalize();
   }
   s.shots = (s.shots || 0) + 1; if (hits) s.hits = (s.hits || 0) + 1;
-  fireLaser(from.clone().addScaledVector(ldP, heavy ? 0.5 : s.radius * 0.85), ldP, s, dmg * (crit ? 1 + s.stats.critDamage / 100 : 1), heavy,
+  fireLaser(from.clone().addScaledVector(ldP, heavy ? 0.5 : s.radius * 0.85), ldP, s, hurt, heavy,
     { seek: hits ? foe : null, miss: hits ? null : foe, crit });
 }
 
@@ -1572,6 +1592,95 @@ function tickAlert(dt) {
 const tollWords = (t) => Object.entries(t).map(([k, n]) => `${n} ${R.RESOURCES[k].name}`).join(', ') || 'nothing: the stores were empty';
 const mmss = (t) => { t = Math.ceil(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const DOCK_MEND = 0.5;
+// A bolt or a missile, `l`, hits ship `s`: { pos, dir, kind, dmg, crit, heavy }
+function strike(s, l) {
+  s.regenDelay = U.STANCES[s.stance].wait;
+  const side = X.sideHit(s, l.dir), soft = X.armour(s, side);
+  let rem = l.dmg * COUNTER[l.kind][s.kind] * soft * U.STANCES[s.stance].take;
+  (s.hitOn ||= {})[side] = (s.hitOn[side] || 0) + 1;
+  if (s.shieldHp > 0) {
+    const absorbed = Math.min(s.shieldHp, rem);
+    s.shieldHp -= absorbed;
+    if (s.shieldHp <= 0 && s.team === 'ally' && s.kind === 'station' && !st.winner && !s.cried) { s.cried = true; if (!st.mission.colony) say('shields'); }
+    rem -= absorbed;
+    s.shieldFlash = 1.0;
+    explode(l.pos, 7, 0x38d6ff, 2.4);
+    if (!l.missile || quietly()) sfxShield(l.pos);
+  }
+  if (l.crit) fx.twinkle(l.pos, 1.5, 0.3);
+  if (soft > 1) explode(l.pos, 9, 0xfff3a0, 4.2); // yellow sparks: a soft spot
+  if (rem > 0) {
+    s.hp -= rem;
+    explode(l.pos, 8, 0xff8844, 3.0);
+    fx.twinkle(l.pos, l.heavy ? 0.8 : 0.55);
+  }
+  if (s.team === 'ally' && s.kind === 'mothership' && s.hp <= 1) { // she is never destroyed: at 1 point the battle is forfeited
+    s.hp = 1;
+    if (!st.winner) { fx.boom(s.pos, 1.2, false); sfxBoom(s.pos, true); finishBattle('enemy', 'forfeit'); }
+  } else if (s.hp <= 0) {
+    s.hp = 0;
+    s.alive = false;
+    s.root.visible = false;
+    s.orderLine.visible = false;
+    if (st.selected.includes(s)) st.selected = st.selected.filter((o) => o !== s);
+    if (st.selectedEnemy === s) st.selectedEnemy = null;
+    explode(s.pos, small(s) ? 26 : 70, 0xffaa33, small(s) ? 5.5 : 9);
+    fx.boom(s.pos, s.radius * s.root.scale.x, !small(s));
+    sfxBoom(s.pos, !small(s));
+    lost(s);
+  }
+}
+// ---------- the Spaghetti Salvo ----------
+let popAt = 0;
+const quietly = () => frames.elapsedTime - popAt > 0.07 && ((popAt = frames.elapsedTime), true); // a swarm lands as a drum roll, not as one bang
+const swarm = createMissiles(battleRoot, (s, m) => {
+  fx.pop(m.pos, s ? 0.55 : 0.3);
+  if (!s) return;
+  strike(s, m);
+  if (quietly()) sfxBoom(m.pos);
+});
+const loaded = (s) => s.alive && !s.docking && !s.docked && s.load <= 0;
+const inReach = (s, e) => e && e.alive && !e.docked && s.pos.distanceTo(e.pos) <= U.SALVO[s.kind].range;
+// Who a salvo goes for: the enemy you picked, else the one this ship is fighting, else whoever is closest
+function salvoTarget(s) {
+  if (s.team === 'ally' && inReach(s, st.selectedEnemy)) return st.selectedEnemy;
+  if (inReach(s, s.target)) return s.target;
+  return ships.filter((e) => e.team !== s.team && inReach(s, e)).sort((a, b) => s.pos.distanceTo(a.pos) - s.pos.distanceTo(b.pos))[0] || null;
+}
+function loose(s, foe) {
+  const q = U.SALVO[s.kind];
+  s.load = q.reload * rnd(0.95, 1.05); s.armed = false;
+  for (let i = 0; i < q.count; i++) {
+    const shot = roll(s, foe, s.dmg * q.share);
+    swarm.launch({ from: s, target: foe, hits: shot.hits, wait: 0.02 + i * 0.075, side: i % 2 ? 1 : -1, shot: { kind: s.kind, team: s.team, missile: true, ...shot }, onLaunch: sfxMissile });
+  }
+}
+const salvoWing = () => { const c = chosen().filter((s) => U.SALVO[s.kind] && s.kind === 'fighter'); return c.length ? c : ships.filter((s) => s.team === 'ally' && s.kind === 'fighter'); };
+// The Salvo button: the selected Kestrels, or all of them. Whoever is still too far away fires on getting there
+function fireSalvo() {
+  if (!fighting()) return;
+  const list = salvoWing().filter(loaded);
+  if (!list.length) return setMsg(salvoWing().some((s) => s.alive) ? 'The Kestrels are still loading.' : 'No Kestrels left to fire a salvo.');
+  let n = 0;
+  for (const s of list) { const foe = salvoTarget(s); if (foe) { loose(s, foe); n++; } else s.armed = true; }
+  st.salvoUsed = true;
+  sfxOrder();
+  setMsg(n ? `Spaghetti Salvo! ${n * U.SALVO.fighter.count} missiles away.` : 'Out of reach. They fire as soon as they are close enough.');
+}
+function tickSalvo(s, dt) {
+  if (s.load > 0) s.load -= dt;
+  if (!fighting() || !loaded(s)) { if (s.docking || s.docked) s.armed = false; return; }
+  if (s.team === 'ally') {
+    if (s.kind !== 'fighter') return;
+    if (st.time > 5 && !st.salvoUsed && s.target && inReach(s, s.target)) say('salvo');
+    if (s.armed) { const foe = salvoTarget(s); if (foe) { loose(s, foe); setMsg(`${s.name}: salvo away.`); } }
+  } else if (s.kind === 'corvette' && st.mission.fleet.mothership) { const foe = salvoTarget(s); if (foe) { loose(s, foe); say('incoming'); } }
+}
+function salvoState() {
+  const w = salvoWing().filter((s) => s.alive), up = w.filter(loaded), wait = up.length || !w.length ? 0 : Math.min(...w.map((s) => (s.docking || s.docked ? Infinity : s.load)));
+  const armed = up.length > 0 && up.every((s) => s.armed);
+  return { id: 'salvo', can: up.length > 0 && !armed, ready: up.length > 0 && !armed, text: armed ? 'Salvo armed' : up.length || !Number.isFinite(wait) || !w.length ? 'Salvo' : `Salvo ${Math.ceil(wait)} s` };
+}
 function tickBattle(dt) {
   if (st.jump) return tickJump(dt);
   if (!st.winner) st.time += dt;
@@ -1593,6 +1702,7 @@ function tickBattle(dt) {
 
     s.inLine = false;
     if (s.craft) tickCraft(s, dt);
+    if (U.SALVO[s.kind]) tickSalvo(s, dt);
     if (s.launchBoost > 0) s.launchBoost = Math.max(0, s.launchBoost - dt);
 
     if ((s.docking || s.docked) && !(s.dockAt && s.dockAt.alive)) {
@@ -1746,46 +1856,13 @@ function tickBattle(dt) {
       if (!s.alive || s.docked || s.team === l.team || s === l.miss) continue;
       if (l.pos.distanceTo(s.pos) <= s.radius) {
         hit = true;
-        s.regenDelay = U.STANCES[s.stance].wait;
-        const side = X.sideHit(s, l.dir), soft = X.armour(s, side);
-        let rem = l.dmg * COUNTER[l.kind][s.kind] * soft * U.STANCES[s.stance].take;
-        (s.hitOn ||= {})[side] = (s.hitOn[side] || 0) + 1;
-        if (s.shieldHp > 0) {
-          const absorbed = Math.min(s.shieldHp, rem);
-          s.shieldHp -= absorbed;
-          if (s.shieldHp <= 0 && s.team === 'ally' && s.kind === 'station' && !st.winner && !s.cried) { s.cried = true; if (!st.mission.colony) say('shields'); }
-          rem -= absorbed;
-          s.shieldFlash = 1.0;
-          explode(l.pos, 7, 0x38d6ff, 2.4);
-          sfxShield(l.pos);
-        }
-        if (l.crit) fx.twinkle(l.pos, 1.5, 0.3);
-        if (soft > 1) explode(l.pos, 9, 0xfff3a0, 4.2); // yellow sparks: a soft spot
-        if (rem > 0) {
-          s.hp -= rem;
-          explode(l.pos, 8, 0xff8844, 3.0);
-          fx.twinkle(l.pos, l.heavy ? 0.8 : 0.55);
-        }
-        if (s.team === 'ally' && s.kind === 'mothership' && s.hp <= 1) { // she is never destroyed: at 1 point the battle is forfeited
-          s.hp = 1;
-          if (!st.winner) { fx.boom(s.pos, 1.2, false); sfxBoom(s.pos, true); finishBattle('enemy', 'forfeit'); }
-        } else if (s.hp <= 0) {
-          s.hp = 0;
-          s.alive = false;
-          s.root.visible = false;
-          s.orderLine.visible = false;
-          if (st.selected.includes(s)) st.selected = st.selected.filter((o) => o !== s);
-          if (st.selectedEnemy === s) st.selectedEnemy = null;
-          explode(s.pos, small(s) ? 26 : 70, 0xffaa33, small(s) ? 5.5 : 9);
-          fx.boom(s.pos, s.radius * s.root.scale.x, !small(s));
-          sfxBoom(s.pos, !small(s));
-          lost(s);
-        }
+        strike(s, l);
         break;
       }
     }
     if (hit || l.life <= 0) { battleRoot.remove(l.mesh); lasers.splice(i, 1); }
   }
+  swarm.tick(dt);
 
   if (fighting()) {
     const base = ships.some((s) => s.alive && s.kind === 'station');
@@ -1829,6 +1906,7 @@ function hudState() {
     commands: [
       st.winner ? { id: 'goon', text: 'Go home', bg: '#a8412a', fg: '#ffffff' }
         : { id: 'focus', text: 'Focus Target', bg: '#a8412a', fg: '#ffffff' },
+      ((q) => ({ ...q, bg: q.ready ? '#ffbb33' : undefined, fg: q.ready ? '#1c1200' : undefined }))(salvoState()),
       { id: 'all', text: 'All Attack' }, { id: 'dock', text: 'Dock' },
       { id: 'launch', text: 'Launch All' }, { id: 'recenter', text: 'Recenter' },
     ],
@@ -1904,7 +1982,7 @@ applyOpt();
 
 const HUD_ACTIONS = {
   kestrels: () => selectGroup('fighter'), everyone: () => selectGroup(null),
-  focus: focusTargetOnAll, all: allAttack, dock: dockSelected, launch: launchAll, recenter: recenterBattle,
+  salvo: fireSalvo, focus: focusTargetOnAll, all: allAttack, dock: dockSelected, launch: launchAll, recenter: recenterBattle,
   options: () => hud.setOpen(!hud.open),
   restart: () => { hud.setOpen(false); restart(); },
   goon: goOn, home: jumpHome, wipe,
@@ -2027,7 +2105,7 @@ renderer.setAnimationLoop((now, frame) => {
 });
 
 const BUTTONS = {
-  bVR: startVR, bStoryVR: startVR, bAll: allAttack, bFocus: focusTargetOnAll, bDock: dockSelected, bLaunch: launchAll,
+  bVR: startVR, bStoryVR: startVR, bAll: allAttack, bFocus: focusTargetOnAll, bSalvo: fireSalvo, bDock: dockSelected, bLaunch: launchAll,
   bCenter: recenterBattle, bView: nextView, bSound: () => setOpt('sound', !opt.sound), bPause: () => setPaused(!paused),
   bReset: restart, bHelp: () => page.open('help'), bGo: closeHelp, bAgain: restart,
   bKes: () => selectGroup('fighter'), bEvery: () => selectGroup(null),
@@ -2036,7 +2114,7 @@ const BUTTONS = {
 };
 for (const [id, fn] of Object.entries(BUTTONS)) $(id).onclick = () => { audioInit(); fn(); page.refresh(); homePage.refresh(); };
 
-const KEYS = { a: 'bAll', f: 'bFocus', d: 'bDock', l: 'bLaunch', c: 'bCenter', v: 'bView', m: 'bSound', h: 'bHelp', ' ': 'bPause',
+const KEYS = { a: 'bAll', f: 'bFocus', s: 'bSalvo', d: 'bDock', l: 'bLaunch', c: 'bCenter', v: 'bView', m: 'bSound', h: 'bHelp', ' ': 'bPause',
   g: 'bKes', x: 'bEvery', q: 'bForm', w: 'bStance', e: 'bHeight' };
 addEventListener('keydown', (e) => {
   if (renderer.xr.isPresenting || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;

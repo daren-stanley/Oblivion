@@ -5,7 +5,7 @@
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright'), ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), MODS = '/tmp/oblivion-sim/node_modules/';
 const [out, ...L] = process.argv.slice(2), [w, h] = (process.env.SIZE || (process.env.VR ? '1400x1000' : '1280x800')).split('x').map(Number); fs.mkdirSync(out, { recursive: true });
-const HOOK = `window.T={THREE,ships,st,state,C,U,BASE,R,rooms,home,hud,page,homePage,camera,orbit,battleRoot,renderer,scene,inputs,opt,setOpt,tickBattle,startBattle,goHome,goOn,sendAid,jumpHome,finishBattle,pressHud,issueCommand,commandOn,playStory,endStory,nextLine,lasers,pods,startVR,setView,placeView,get view(){return view}};`;
+const HOOK = `window.T={THREE,ships,st,state,C,U,BASE,R,rooms,home,hud,page,homePage,camera,orbit,battleRoot,renderer,scene,inputs,opt,setOpt,tickBattle,startBattle,goHome,goOn,sendAid,jumpHome,finishBattle,pressHud,issueCommand,commandOn,playStory,endStory,nextLine,lasers,pods,swarm,fireSalvo,startVR,setView,placeView,get view(){return view}};`;
 const html = fs.readFileSync(ROOT + '/index.html', 'utf8').replace('renderer.setAnimationLoop((now', HOOK + '\nrenderer.setAnimationLoop(window.LOOP=(now');
 const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: w < 700 });
 let bad = 0; p.on('pageerror', (e) => { bad++; console.log('ERR', e.message); }); p.on('console', (m) => m.type() === 'error' && !/ERR_FAILED|404/.test(m.text()) && console.log('CON', m.text().slice(0, 300)));

@@ -89,7 +89,7 @@ Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
 - `lib/units.js`: every unit's stats and the heroes; `lib/state.js`: the save, resources and salvage tables
 - `lib/base.js`, `lib/rooms.js`, `lib/home.js`, `lib/homepage.js`, `lib/station.js`: the base between battles, see "The base in the game"
 - `lib/ships.js`: ship, station, turret, shield and bar builders
-- `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions
+- `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions; `lib/missiles.js`: the Spaghetti Salvo
 - `lib/colonies.js`: colonies, attack sizes, Hyperdrive, repairs, raids on your station; `lib/story.js`: every line of story and radio
 - `lib/scenery.js`: Earth, Moon, Sun, debris
 - `lib/tactics.js`: formations, heights and which side a shot hits
@@ -328,12 +328,26 @@ free hull after a battle, `YARD`, the end card, the fixed fleet of 3+1 and solar
 
 Campaigns of 14 battles with 5 minutes at home in between (`tools/campaign.py`): good player 11 to 13 wins, fair 10 to 13. A poor player with only wrecks and empty stores wins about every other battle and climbs back.
 
+## The Hangar's list and the Spaghetti Salvo (28 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
+- **Hangar (his request):** opens on a list of every ship with its state (Ready, Mending, Patching, Wreck, Crew back, No pilot), hull and crew. Picking one opens its page, the arrows still step through the ships, and "‹ All ships" goes back up.
+  In `lib/rooms.js`: `ui.bay` is null for the list; `fleetList`; ids `craft:ID` and `fleet`. Any panel can have a `back` button in its header (page and VR). Pressing the Hangar button on a ship's page also goes up.
+- **Salvo:** `lib/missiles.js` moves and draws them (`swarm` in `index.html`), numbers are `SALVO` in `lib/units.js`. Two draws while flying or fading. Trails are pooled pieces, written once, that fade and drift in the shader.
+  Hits are rolled at launch as for bolts (`roll`), and `strike` does the damage of both. Ours leave white smoke, theirs orange.
+- Rules, all Claude's proposals: the Salvo button (key S) fires the selected Kestrels, or all of them, at the picked enemy, else their own target. 8 missiles each, 1.4x Firepower, 30 s to reload, range 16 (bolts 13). Out of range they are armed and fire on arrival.
+  Enemy Corvettes fire 6 by themselves, only in attacks with a Mothership (Fair and up), so home raids and light calls are unchanged.
+- `SALVO=1` for `tools/sim.py` presses the button. Emulated Quest, both eyes, two salvos in the air: 306 draws, 137k triangles. Real frame rate with smoke close to the eyes is NOT checked (standing on a ship is the hardest case).
+
+| Wins, 30 battles, Brakk / pirates | Fair before | Fair, button unused | Fair, button used | Heavy, unused | Heavy, used |
+|---|---|---|---|---|---|
+| Do nothing | 60% and 83% | 47 / 60% | 80 / 73% | 40 / 30% | 60 / 50% |
+| Focus fighters one by one | 97 to 100% | 100 / 90% | 100 / 100% | 63 / 40% | 73 / 80% |
+| Use counters and dock | 100% | 100 / 100% | 100 / 100% | 100 / 97% | 100 / 100% |
+
 ## Next steps
-0. His headset verdict on the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
-1. Missiles and fading contrails (the Spaghetti Salvo).
-2. Decide with him, then build the Ark and Fortress: what travelling means for raids, colonies and "home", and how the search for a new home ends.
-3. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button; the Brakk fighters' claw-out assault form.
-4. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
-5. The enemy uses formations and heights too; VR sets an exact height by raising the hand.
+0. His headset verdict on the Hangar list, the salvo (look, sound, damage, frame rate), the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
+1. Decide with him, then build the Ark and Fortress: what travelling means for raids, colonies and "home", and how the search for a new home ends.
+2. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button; the Brakk fighters' claw-out assault form.
+3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
+4. The enemy uses formations and heights too; VR sets an exact height by raising the hand.
 
 Later, not urgent: a richer star field (he finds this one too simple and boring).

@@ -10,7 +10,7 @@ import sys
 import sim
 from playwright.sync_api import sync_playwright
 
-sim.HOOK = '\nwindow.T={ships,st,rooms,tickBattle,startBattle,focusTargetOnAll,orderAttack,orderDock,state,U,C,BASE,sendAid,jumpHome,goHome};'
+sim.HOOK = '\nwindow.T={ships,st,rooms,tickBattle,startBattle,focusTargetOnAll,fireSalvo,orderAttack,orderDock,state,U,C,BASE,sendAid,jumpHome,goHome};'
 RUN = """async([n,skill,start,rest])=>{const {ships,st,state,U,BASE:B}=T,log=[];
 state.rename({});
 if(start==='broke')state.edit(s=>{s.battles=s.wins=15;s.assists=9;s.drive=true;s.size={stores:2,quarters:2};s.res.energy=0;for(const x of s.ships){x.hull=0;if(x.kind!=='mothership')x.wreck=true}for(const k of ['fighter','corvette','mothership'])s.tech[k]=Object.fromEntries(U.branchStats(k).map(q=>[q,1]))});
@@ -25,7 +25,7 @@ for(let b=0;b<n;b++){await new Promise(r=>setTimeout(r,20));
  const jumped=()=>{for(let g=0;st.jump&&g<400;g++)T.tickBattle(1/36);if(st.jump)throw Error('stuck in a jump')};
  if(v.drive){const c=state.calls(),pick=Math.min(c.length-1,Math.max(0,{good:2,fair:1,poor:0}[skill]-v.rough));kind=c[pick].tier.slice(0,2);T.rooms.ui.target=pick;T.rooms.ui.room='deck';T.rooms.press('accept');T.rooms.press('go');jumped()}else T.startBattle({mission:T.C.raidMission()});
  v=state.get();const had=v.ships.filter(x=>v.away.includes(x.id)&&x.kind!=='mothership'),tag=had.filter(x=>!x.wreck).length+(had.some(x=>x.wreck)?'+'+had.filter(x=>x.wreck).length+'W':'');let t=0,i=0;
- while(!st.winner&&t<600){T.tickBattle(1/36);t+=1/36;if(st.alert){T.jumpHome();jumped();kind+='>h';continue}if(++i%every)continue;
+ while(!st.winner&&t<600){T.tickBattle(1/36);t+=1/36;if(st.alert){T.jumpHome();jumped();kind+='>h';continue}if(++i%every)continue;if(skill!=='poor')T.fireSalvo();
   if(skill==='poor'){st.selectedEnemy=foe('fighter')||foe();if(st.selectedEnemy)T.focusTargetOnAll();continue}
   for(const a of ships){if(!a.alive||a.team!=='ally'||a.docking||a.docked||a.kind==='station')continue;
    if(skill==='good'&&a.kind!=='mothership'&&a.hp<a.maxHp*.35){T.orderDock(a);continue}

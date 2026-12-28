@@ -9,6 +9,7 @@ Run:           python3 tools/sim.py [battles per approach, default 120] [raid, o
                tactics: formation,stance,height for your whole fleet (default loose,steady,level)
                fleet: Kestrels,Corvettes you send (default 3,1)
                HULL=0.5, LEVEL=5, MODEL=kf2 in the environment: hull they start with, pilot level, Kestrel model
+               SALVO=1 in the environment: presses the Salvo button whenever it can
                AWAY=1 in the environment: Last Orders alone, with the fleet out
 
 It injects a hook at the final `if (storySeen)` line of index.html and stops the
@@ -21,16 +22,17 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = os.environ.get('THREE_DIR', '/tmp/oblivion-sim/node_modules/three')
 BATCH, CAP, DT = 10, 900, 1 / 36   # battles per page, seconds cap, timestep
-HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll,orderAttack,orderDock,C,BASE};'
+HOOK = '\nwindow.T={ships,st,tickBattle,startBattle,focusTargetOnAll,fireSalvo,orderAttack,orderDock,C,BASE};'
 
-SIM = """async([mode,n,cap,dt,foeName,hero,wins,tech,tac,fleet])=>{const AWAY=%d;const {ships,st}=T,out=[],HULL=%h,xp=T.BASE.LEVELS[%l-1],MODEL='%m';
+SIM = """async([mode,n,cap,dt,foeName,hero,wins,tech,tac,fleet])=>{const AWAY=%d,SALVO=%s;const {ships,st}=T,out=[],HULL=%h,xp=T.BASE.LEVELS[%l-1],MODEL='%m';
 const UNITS=(f,hero)=>{const c=(n)=>Array.from({length:n},(_,i)=>({id:'x'+i,name:'x',xp,out:0,hero:null})),l=[{id:'m',kind:'mothership',model:null,n:1,hull:HULL,wreck:false,crew:[]}];for(let i=0;i<f.fighter;i++)l.push({id:'k'+(i+1),kind:'fighter',model:MODEL,n:i+1,hull:HULL,wreck:false,crew:i||!hero?c(1):[{...c(1)[0],hero:'magpie1'}]});for(let i=0;i<f.corvette;i++)l.push({id:'c'+(i+1),kind:'corvette',model:'corvette',n:i+1,hull:HULL,wreck:false,crew:c(3)});return l};
 const foe=(k)=>ships.find(s=>s.alive&&s.team==='enemy'&&(!k||s.kind===k));
 const focus=(e)=>{if(e){st.selectedEnemy=e;T.focusTargetOnAll()}};
 for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));const [foeKind,tier]=foeName.split(':');T.startBattle({mission:foeKind==='raid'?T.C.raidMission():{kind:'assist',foe:foeKind,fleet:T.C.TIERS[tier||'heavy'].fleet,tier:tier||'heavy',colony:'halfway'},units:UNITS(fleet,hero),wins,tech});if(AWAY)for(const a of ships)if(a.team==='ally'&&a.kind!=='station'){a.alive=false;a.root.visible=false}for(const a of ships)if(a.team==='ally')[a.form,a.stance,a.height]=tac;
 
  if(mode==='focus mothership once')focus(foe('mothership'));
- let t=0,i=0;while(!st.winner&&t<cap){T.tickBattle(dt);t+=dt;
+ let t=0,i=0,last=0;while(!st.winner&&t<cap){T.tickBattle(dt);t+=dt;
+  if(SALVO&&st.time-(last||0)>2){last=st.time;T.fireSalvo()}
   if(mode==='focus fighters one by one'&&++i%72===0)focus(foe('fighter')||foe());
   if(mode==='use counters and dock'&&++i%72===0)for(const a of ships){
    if(!a.alive||a.team!=='ally'||a.docking||a.docked||a.kind==='station')continue;
@@ -40,7 +42,7 @@ for(let k=0;k<n;k++){await new Promise(r=>setTimeout(r,30));const [foeKind,tier]
  out.push([(st.winner==='enemy'&&st.report.why)||st.winner||'unfinished',t,ships.filter(s=>!s.alive&&s.team==='ally'&&(s.kind==='fighter'||s.kind==='corvette')).length]);
  for(const s of ships)for(const k in s.hitOn||{}){const h=(window.H=window.H||{ally:{},enemy:{}})[s.team];h[k]=(h[k]||0)+s.hitOn[k]}
  for(const s of ships)if(s.shots){const c=(window.C=window.C||{})[(s.hero?'hero':s.team+' '+s.kind)]||=[0,0];c[0]+=s.shots;c[1]+=s.hits||0;}}
-return out}""".replace('%d', os.environ.get('AWAY', '0')).replace('%h', os.environ.get('HULL', '1')).replace('%l', os.environ.get('LEVEL', '1')).replace('%m', os.environ.get('MODEL', 'kf1'))
+return out}""".replace('%s', os.environ.get('SALVO', '0')).replace('%d', os.environ.get('AWAY', '0')).replace('%h', os.environ.get('HULL', '1')).replace('%l', os.environ.get('LEVEL', '1')).replace('%m', os.environ.get('MODEL', 'kf1'))
 
 def page_source():
     s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()

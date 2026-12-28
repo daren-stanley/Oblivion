@@ -151,7 +151,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 2. Make that Kestrel transform: **Jet → WADDLE → Brawler**, with sound. **Built.**
 3. Restyle *Reluctant*, *Last Orders*, the Brakk ships, explosions and the CRT wrist panel to match Mk I. **Built (27 Dec 2026), awaiting headset test.**
 4. Give the modes their different stats, add the **MODE** button and default mode choice, then re-run `tools/sim.py`.
-5. Add the **Spaghetti Salvo** and check the frame rate on the headset.
+5. Add the **Spaghetti Salvo** and check the frame rate on the headset. **Built (28 Dec 2026), awaiting headset test.**
 
 ### Phase 1.7 — HUD & Viewpoints
 1. Replace the wrist menu with a HUD (mockup linked in `CLAUDE.md`). **Built, awaiting headset test.** Station and Mothership viewpoints are built too; the mecha one waits for Phase 1.6.
