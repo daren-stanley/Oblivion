@@ -75,7 +75,7 @@ small{display:block;font-size:14px;color:var(--dim);line-height:1.3}.no{color:va
 import * as THREE from 'three';
 const $ = (i) => document.getElementById(i), base = new URL(location.pathname.includes('/mockups/') ? '../../' : './', location.href), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 try {
-const [{ buildBase }, F, ships, sky] = await Promise.all(['mockups/base/station.js', 'mockups/base/flow.js', 'lib/ships.js', 'lib/scenery.js'].map((f) => import(new URL(f, base))));
+const [{ buildBase }, F, ships, sky] = await Promise.all(['lib/station.js', 'mockups/base/flow.js', 'lib/ships.js', 'lib/scenery.js'].map((f) => import(new URL(f, base))));
 const { RES, ROOMS, KIND } = F;
 
 // ---------- the scene ----------

@@ -87,6 +87,7 @@ Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
 - `lib/page.js`: the page UI for players without a headset (fleet lists, help, end card, tooltip)
 - `lib/hangar.js`: the life-size Kestrel view
 - `lib/units.js`: every unit's stats and the heroes; `lib/state.js`: the save, resources and salvage tables
+- `lib/base.js`, `lib/rooms.js`, `lib/home.js`, `lib/homepage.js`, `lib/station.js`: the base between battles, see "The base in the game"
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions
 - `lib/colonies.js`: colonies, attack sizes, Hyperdrive, repairs, raids on your station; `lib/story.js`: every line of story and radio
@@ -300,16 +301,39 @@ storage limits raised by expanding the base; an intro to the base; rooms (hangar
 - HUD: `WIDE` in `lib/hud.js` puts the fleet panels 33 degrees out and higher, the command bar lower, all about 10% smaller. Panels fade to 60% after 2 s without being pointed at. Options > Spacing > Close brings the old layout back.
 - Tested in an emulated Quest 3 (distances, limits, every stick direction, all views), and the page still works. Speeds, comfort and lens sharpness at 33 degrees are guesses until he tries them.
 
+## The base in the game (28 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
+He approved mockup version 2 and asked for it in the game "for real testing", with six additions. **This replaces older notes above** on the Base screen (`baseState`, tabs), `PATCHED`, `BUILD`,
+free hull after a battle, `YARD`, the end card, the fixed fleet of 3+1 and solar 4 a minute.
+- **His additions:** (1) base name and all Magpie names are chosen in the opening story, and can be changed later; (2) a wreck shows a W: KF-1 Kestrel 2 becomes KF-1 Kestrel 2W; (3) crew names in the battle HUD;
+  (4) pilots who survive a won battle gain experience, each level adds a little accuracy; (5) later Kestrels need a minimum pilot level; (6) accepting an SOS goes to the Hangar, pick the units, then jump.
+- Files: `lib/base.js` rules (pure, on a save), `lib/state.js` storage, `lib/rooms.js` what every screen says as plain data plus `press(id)`, `lib/homepage.js` draws that as HTML, `lib/hud.js` draws the same in VR
+  (`ITEM`, `drawRoom`, `drawCard`, `drawNames` with a letter keyboard), `lib/home.js` the 3D base with name tags and berths, `lib/station.js` the models (moved from the mockup, which still uses it). **Change texts and buttons in `rooms.js` only.**
+- `atHome()`: peace, no jump, no story. `tickHome` replaces `tickBattle` there. Ships at home are the same entities, in berths; `unitsOf(ids)` makes a battle's ships from the save.
+- Save v2: `ships` (id, model, n, hull, wreck), `crew` (name, on, out, xp, hero), `jobs`, `size`, `solar`, `cls`, `names`. Old saves are converted in `clean()`. `advance(s, seconds)` runs power, jobs, repairs and recovery, also for time away.
+- One new thing per visit: `step(s)` and `NEWS`. The first three calls are fixed (`freshCalls`) so the salvage pays for what opens. Before the Living Quarters open (home 5) nobody needs time to recover.
+- **Claude's numbers and rules, to check with him:** levels need 2, 5, 9, 14, 20, 27, 35, 44, 54 experience; a battle gives 1 (raid, light) to 4 (severe); +1 accuracy a level; Corvettes use their crew's average.
+  KF-2 Kestrel: pilot level 4, from 5 saved colonies, firepower +15%, hull and shield +20%, speed +10%, its own colours. The Mothership has room for 5 (a Kestrel 1, a Corvette 2; Starport 7).
+  Ships left behind add 20 s each to the time the base holds out in a raid, and join the fight if he jumps home. Docking in battle patches up to half hull. Rebuilding a wreck takes 40% of a new ship's time. Solar 14/20/28/38
+  (the mockup's 12 could leave a base at zero Energy for good). Citadel: raiders stay away. Ark and Fortress can be looked at but not built ("Not yet"): see the consequences listed above.
+- `?fast` in the address makes jobs, repairs and power 20 times faster, for testing.
+- **Bug fixed, old:** in VR `placeView` ran `orbit.update()`, which moved the camera off the head before everything was placed. Probably his earlier Recenter complaint. Never call `orbit.update()` while presenting.
+- Tested with `tools/play.mjs` (new: plays and takes pictures; `VR=1` for an emulated Quest 3, `SAVE=` for any save) on desktop, phone and Quest: story to second visit, every room, raid while out, restart, new game, an old save.
+  Emulated Quest, both eyes: battle 158 draws and 149k triangles, home 140 draws and 148k.
+
+| Fair call, 30 battles | 3+1, full hull | Pilots level 8 | 5 Kestrels, no Corvette | Everyone at half hull |
+|---|---|---|---|---|
+| Do nothing | 63% | 90% | 87% | 13% |
+| Focus fighters one by one | 97% | 100% | 97% | 53% |
+| Use counters and dock | 100% | 100% | 100% | 100% |
+
+Campaigns of 14 battles with 5 minutes at home in between (`tools/campaign.py`): good player 11 to 13 wins, fair 10 to 13. A poor player with only wrecks and empty stores wins about every other battle and climbs back.
+
 ## Next steps
-0. His verdict on version 2 of the base mockup and on the thumbsticks. Then build the calm start: summary card, resource card, short battle bar, "Start a new game" in VR.
-1. His headset verdict on the story, the jump, calls for help and the raid alarm; then groups, formations, stances, heights, the Fleet tab, and the earlier Mk I restyle, heroes and tech tree. His friend's on browser play.
-2. HUD mockup, for reference: https://claude.ai/artifact/PKjRTX7Fa3W9T5t8nz5nZg
-3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
-4. Station modules on the four docks, bought on the Base screen. Decide with Daren first: which modules, what each does, and prices
-   (ideas in `docs/SCOPE.md` 3A: Hangar Bay, Refinery, Turret Ring, Warp Gate). Also ask how the tech tree's pace and the enemy's growth feel.
-5. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button (VR and page); re-run `tools/sim.py`. Then step 5, the Spaghetti Salvo.
-   The Brakk fighters' claw-out assault form is still to do.
-6. Command depth, part two: the enemy uses formations and heights too; VR sets an exact height by raising the hand; more than three Kestrels flying (measure frame rate first).
-7. Trimmed Phase 2 (raid sector; the retreat alert exists now, see Calls for help).
+0. His headset verdict on the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
+1. Missiles and fading contrails (the Spaghetti Salvo).
+2. Decide with him, then build the Ark and Fortress: what travelling means for raids, colonies and "home", and how the search for a new home ends.
+3. Phase 1.6 step 4: Kestrel modes as modifiers on the same eight stats, and the MODE button; the Brakk fighters' claw-out assault form.
+4. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
+5. The enemy uses formations and heights too; VR sets an exact height by raising the hand.
 
 Later, not urgent: a richer star field (he finds this one too simple and boring).

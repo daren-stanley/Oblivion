@@ -1,0 +1,20 @@
+// Plays the real game headless and takes pictures, on the page or in an emulated Quest 3.
+// Setup: npm install --prefix /tmp/oblivion-sim three@0.170.0 iwer@2.10.0
+// Run:   [SIZE=390x844] [VR=1] [SAVE='{...}'] node tools/play.mjs OUTDIR 'name=JS' ...   JS runs in the page with T (see HOOK) and helpers:
+//        run(seconds) lets time pass, press('room:labs'), await works. A picture is taken after each; its JS result is printed.
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright'), ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), MODS = '/tmp/oblivion-sim/node_modules/';
+const [out, ...L] = process.argv.slice(2), [w, h] = (process.env.SIZE || (process.env.VR ? '1400x1000' : '1280x800')).split('x').map(Number); fs.mkdirSync(out, { recursive: true });
+const HOOK = `window.T={THREE,ships,st,state,C,U,BASE,R,rooms,home,hud,page,homePage,camera,orbit,battleRoot,renderer,scene,inputs,opt,setOpt,tickBattle,startBattle,goHome,goOn,sendAid,jumpHome,finishBattle,pressHud,issueCommand,commandOn,playStory,endStory,nextLine,lasers,pods,startVR,setView,placeView,get view(){return view}};`;
+const html = fs.readFileSync(ROOT + '/index.html', 'utf8').replace('renderer.setAnimationLoop((now', HOOK + '\nrenderer.setAnimationLoop(window.LOOP=(now');
+const b = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: w < 700 });
+let bad = 0; p.on('pageerror', (e) => { bad++; console.log('ERR', e.message); }); p.on('console', (m) => m.type() === 'error' && !/ERR_FAILED|404/.test(m.text()) && console.log('CON', m.text().slice(0, 300)));
+const type = { '.js': 'text/javascript', '.html': 'text/html' };
+await p.route('**/*', (r) => { const u = r.request().url().split('?')[0], npm = u.match(/npm\/three@[^/]+\/(.*)/); if (u === 'http://localhost/') return r.fulfill({ contentType: 'text/html', body: html }); const f = npm ? MODS + 'three/' + npm[1] : path.join(ROOT, u.replace('http://localhost/', '')); return fs.existsSync(f) && fs.statSync(f).isFile() && (npm || u.startsWith('http://localhost/')) ? r.fulfill({ contentType: type[path.extname(f)] || 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.abort(); });
+if (process.env.VR) { await p.addInitScript({ path: MODS + 'iwer/build/iwer.min.js' }); await p.addInitScript(`const q=window.IWER||window.iwer;window.XRD=new q.XRDevice(q.metaQuest3);XRD.installRuntime({forceInstall:true});XRD.stereoEnabled=true;`); }
+await p.addInitScript(`if(!localStorage.getItem('t')){localStorage.setItem('t','1');${process.env.SAVE ? `localStorage.setItem('oblivion.save',${JSON.stringify(process.env.SAVE)});localStorage.setItem('oblivion.storySeen','1');localStorage.setItem('oblivion.helpSeen','1');` : ''}}`);
+await p.goto('http://localhost/'); await p.waitForFunction('window.T', null, { timeout: 60000 }); await p.waitForTimeout(500);
+if (process.env.VR) { await p.evaluate('T.startVR()'); await p.waitForFunction('T.renderer.xr.isPresenting'); await p.waitForTimeout(1500); }
+await p.evaluate(`window.press=(id)=>{T.pressHud(id);T.homePage.refresh();T.page.refresh()};window.sleep=(ms)=>new Promise(r=>setTimeout(r,ms));window.info=()=>{const i=T.renderer.info.render;return i.calls+' draws '+i.triangles+' tris'};window.fight=(s)=>{for(let t=0;t<s&&!T.st.winner;t+=1/36)T.tickBattle(1/36)};window.jumpNow=()=>{for(let g=0;T.st.jump&&g<600;g++)T.tickBattle(1/36)}`);
+for (const l of L) { const i = l.indexOf('='), n = l.slice(0, i); const v = await p.evaluate(`(async()=>{${l.slice(i + 1)}})()`); await p.waitForTimeout(+process.env.WAIT || 900); console.log(n, v === undefined ? '' : JSON.stringify(v), 'overflow', await p.evaluate('document.documentElement.scrollWidth-innerWidth'), await p.evaluate(`document.getElementById('err').textContent.slice(0,400)`)); await p.screenshot({ path: `${out}/${n}.png` }); }
+await b.close(); process.exit(bad ? 1 : 0);
