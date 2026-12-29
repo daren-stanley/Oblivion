@@ -24,22 +24,22 @@ button[aria-pressed=true]{background:var(--navy);color:#fff}#top button[aria-pre
 import * as THREE from 'three';
 const $ = (i) => document.getElementById(i), root = new URL('../../', location.href), get = (f) => import(new URL(f, root));
 try {
-const [{ packKestrel }, { createMover, TIERS }, { DESIGNS }, { buildBase }, S] = await Promise.all([get('kestrel/pack.js'), get('kestrel/moves.js'), get('kestrel/designs.js'), get('lib/station.js'), get('mockups/designs/stages.js?v=4')]);
+const [{ packKestrel }, { createMover, TIERS }, { DESIGNS }, { buildBase }, S] = await Promise.all([get('kestrel/pack.js'), get('kestrel/moves.js'), get('kestrel/designs.js'), get('lib/station.js'), get('mockups/designs/stages.js?v=5')]);
 const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.5, 900), SUN = new THREE.Color(0xf3b53a), NIGHT = new THREE.Color(0x0b1228), sky = new THREE.HemisphereLight(0xffffff, 0xcaa877, 1.5), sun = new THREE.DirectionalLight(0xffffff, 2.6);
 scene.add(sky, sun); const birds = new THREE.Group(), home = new THREE.Group(); scene.add(birds, home);
 const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 900 }, () => new THREE.Vector3().randomDirection().multiplyScalar(420).toArray()).flat(), 3)), new THREE.PointsMaterial({ color: 0xbfd0ff, size: 1.6, sizeAttenuation: false })); home.add(stars);
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches, MARKS = Object.keys(DESIGNS), made = {}, SHAPES = ['Jet', 'WADDLE', 'Brawler'];
-const at = new URLSearchParams(location.search); let view = at.has('base') ? 'base' : 'birds', mark = 'kf2', all = false, to = 2, tier = 2, stage = 4, yaw = 0.55, pitch = 0.08, zoom = 1, spin = !still, base = null, stages = null;
+const at = new URLSearchParams(location.search); let view = at.has('base') ? 'base' : 'birds', mark = 'kf2', all = false, to = 2, tier = 2, plan = 0, stage = 10, yaw = 0.55, pitch = 0.08, zoom = 1, spin = !still, base = null;
 const bird = (id) => made[id] ||= (() => { const k = packKestrel({ design: id }), b = { k, m: 2, aim: 1, mv: createMover(tier) }; birds.add(k.root); return b; })();
-function openBase() { if (base) return; base = buildBase(); stages = S.buildStages(); home.add(base.root, ...stages); for (const q of Object.values(base.rooms)) { q.lit = true; for (let i = 0; i < 60; i++) q.tick(0.1, 0); } }
+function openBase() { if (base) return; base = buildBase(); home.add(base.root); for (const q of Object.values(base.rooms)) { q.lit = true; for (let i = 0; i < 60; i++) q.tick(0.1, 0); } }
 const row = (el, list, on, fn) => { const e = $(el); e.innerHTML = ''; list.forEach(([id, text]) => { const b = document.createElement('button'); b.textContent = text; b.setAttribute('aria-pressed', on === id); b.onclick = () => { fn(id); ui(); }; e.append(b); }); };
 function ui() {
-  const B = view === 'base', D = DESIGNS[mark]; document.body.classList.toggle('base', B); $('nav').hidden = false; $('shape').hidden = B; $('pose').hidden = B || to !== 2;
+  const B = view === 'base', D = DESIGNS[mark]; document.body.classList.toggle('base', B); $('nav').hidden = false; $('pose').hidden = !B && to !== 2; const P = S.CONCEPTS[plan];
   if (B) openBase(); birds.visible = !B; home.visible = B; scene.background = B ? NIGHT : SUN; sky.groundColor.set(B ? 0x8a7a90 : 0xcaa877);
-  $('ttl').textContent = B ? S.STAGES[stage].name : all ? 'The family' : D.name; $('say').textContent = B ? S.STAGES[stage].what : all ? MARKS.map((k) => `${DESIGNS[k].code} ${DESIGNS[k].name}`).join(', ') : `${D.code}, ${D.era}. ${D.line}`;
+  $('ttl').textContent = B ? `${stage}. ${P.steps[stage - 1][0]}` : all ? 'The family' : D.name; $('say').textContent = B ? `${P.name}: ${P.steps[stage - 1][1]}` : all ? MARKS.map((k) => `${DESIGNS[k].code} ${DESIGNS[k].name}`).join(', ') : `${D.code}, ${D.era}. ${D.line}`;
   row('top', [['birds', 'Kestrels'], ['base', 'Base']], view, (v) => { view = v; zoom = 1; pitch = v === 'base' ? 0.3 : 0.08; });
-  if (B) { row('pick', S.STAGES.map((s, i) => [i, ['Now', 'Starport', 'Citadel', 'Ark', 'Fortress'][i]]), stage, (i) => { stage = i; zoom = 1; }); stages.forEach((o, i) => { o.visible = i <= stage; }); base.grow(1, stage ? 3 : 4); }
+  if (B) { row('pick', S.CONCEPTS.map((c, i) => [i, `${c.key} ${c.name.slice(4)}`]), plan, (i) => { plan = i; zoom = 1; }); const step = (a) => Array.from({ length: 5 }, (_, i) => [a + i, String(a + i)]), go = (i) => { stage = i; zoom = 1; }; row('shape', step(1), stage, go); row('pose', step(6), stage, go); S.show(home, base, plan, stage); }
   else { row('pick', [...MARKS.map((k) => [k, DESIGNS[k].code]), ['all', 'All']], all ? 'all' : mark, (k) => { all = k === 'all'; if (!all) mark = k; zoom = 1; }); row('shape', SHAPES.map((s, i) => [i, s]), to, (i) => { to = i; }); row('pose', [[-1, 'Before'], ...TIERS.map((t, i) => [i, t.name])], tier, (i) => { tier = i; }); }
 }
 const pt = new Map(); let gap = 0; const el = $('c');
@@ -54,14 +54,14 @@ function draw(dt) {
     const list = all ? MARKS : [mark], col = w < h ? 2 : 4; for (const k of MARKS) if (made[k]) made[k].k.root.visible = list.includes(k);
     list.forEach((id, i) => { const b = bird(id), s = still ? 9 : dt / 1.2; b.m += Math.max(-s, Math.min(s, to - b.m)); if (tier >= 0 && b.mv.tier !== tier) b.mv.tier = tier; if (still) b.mv.hold(b.mv.pose); b.mv.tick(dt); b.k.set(b.m, 1, tier >= 0 ? b.mv.act : null); b.k.root.position.set(all ? -(i % col - (col - 1) / 2) * 13 : 0, all && col === 2 ? (i < 2 ? 7.5 : -7.5) : 0, 0); if (all) { b.k.root.rotation.y = yaw - 0.55; } else b.k.root.rotation.y = 0; });
     wide = all ? col * 6.6 : 6.4 + 1.6 * Math.max(0, 2 - to); tall = all && col === 2 ? 15 : 7; mid.set(0, 0, 0);
-  } else { const v = S.VIEW[stage]; wide = v.d * 0.3; tall = v.d * 0.2; mid.set(0, v.y, v.z || 0); }
+  } else { const v = S.CONCEPTS[plan].view(stage); wide = v[0] * 0.3; tall = v[0] * 0.2; mid.set(v[1] || 0, v[2] || 0, v[3] || 0); }
   if (spin) yaw += dt * 0.22;
   const d = Math.max(wide / (tan * cam.aspect), tall / (tan * room)) * zoom, y = all && view === 'birds' ? 0.2 : yaw, back = view === 'birds' ? -1 : 1;
   r.setSize(w, h, false); cam.aspect = w / h; cam.position.set(Math.sin(y) * Math.cos(pitch) * d * back, Math.sin(pitch) * d, Math.cos(y) * Math.cos(pitch) * d * back).add(mid); cam.lookAt(mid);
   sun.position.set(Math.sin(y + 0.7) * 9 * back, 11, Math.cos(y + 0.7) * 9 * back); stars.position.copy(cam.position); cam.setViewOffset(w, h, 0, (bot - top) / 2, w, h); cam.updateProjectionMatrix(); r.render(scene, cam);
 }
 let last = 0; const tick = (t) => { const dt = Math.min(0.05, (t - last) / 1000); last = t; draw(dt); };
-self.D = { go(o) { r.setAnimationLoop(null); spin = false; ({ view = view, mark = mark, all = false, to = to, tier = tier, stage = stage, yaw = yaw, pitch = pitch, zoom = 1 } = o); ui(); for (let i = 0; i < 90; i++) draw(0.05); return [r.info.render.calls, r.info.render.triangles]; } };
+self.D = { go(o) { r.setAnimationLoop(null); spin = false; ({ view = view, mark = mark, all = false, to = to, tier = tier, plan = plan, stage = stage, yaw = yaw, pitch = pitch, zoom = 1 } = o); ui(); for (let i = 0; i < 90; i++) draw(0.05); return [r.info.render.calls, r.info.render.triangles]; } };
 if (view === 'base') pitch = 0.3; ui(); r.setAnimationLoop(tick); self.done = 1;
 } catch (e) { $('say').textContent = 'The models could not load: ' + e.message; throw e; }
 </script></body></html>
