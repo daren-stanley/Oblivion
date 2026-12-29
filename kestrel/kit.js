@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const G3 = new THREE.DataTexture(new Uint8Array([96, 150, 205, 255]), 4, 1, THREE.RedFormat); G3.minFilter = G3.magFilter = THREE.NearestFilter; G3.needsUpdate = true;
-const mats = {}; const toon = (c, o = {}) => mats[c + JSON.stringify(o)] ||= new THREE.MeshToonMaterial({ color: c, gradientMap: G3, ...o });
+let dye = null; const tint = (m) => { dye = m; }, dyed = (c) => (dye && dye[c] !== undefined ? dye[c] : c); // other colours while one of the later marks is built
+const mats = {}; const toon = (c0, o = {}) => { const c = dyed(c0); return mats[c + JSON.stringify(o)] ||= new THREE.MeshToonMaterial({ color: c, gradientMap: G3, ...o }); };
 const CREAM = 0xece4cf, CREAM2 = 0xcfc5ab, NAVY = 0x26355c, RED = 0xc93a2c, DARK = 0x2b2e36, DARK2 = 0x1c1e25, YEL = 0xf0b429, STEEL = 0x8f97a3, GLOVE = 0x3b4a3a, ORANGE = 0xd9682a;
 const INK = new THREE.MeshBasicMaterial({ color: 0x14151b, side: THREE.BackSide });
 function outlined(geo, mat, w = 0.0022) {
@@ -32,4 +33,4 @@ function loftGeo(S) {
 const loft = (S, c, k = 0.016) => { const g = loftGeo(S); g.computeVertexNormals(); return outlined(g, toon(c), k); };
 // Same, but running down a limb: z is the distance down, h is front to back, +y is towards the back.
 const limb = (S, c, k = 0.016) => { const g = loftGeo(S); g.rotateX(Math.PI / 2); g.computeVertexNormals(); return outlined(g, toon(c), k); };
-export { simple, G3, toon, outlined, at, box, cyl, between, plate, basic, loft, loftGeo, limb };
+export { simple, tint, G3, toon, outlined, at, box, cyl, between, plate, basic, loft, loftGeo, limb };

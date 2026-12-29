@@ -193,10 +193,11 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createSticks, REACH, createHud, createPage, createHangar, createEffects, createMissiles, U, R, X, C, STORY, BASE, buildColony, createHome, FRAME, createRooms, clock, createHomePage;
+let THREE, OrbitControls, tierOf, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createSticks, REACH, createHud, createPage, createHangar, createEffects, createMissiles, U, R, X, C, STORY, BASE, buildColony, createHome, FRAME, createRooms, clock, createHomePage;
 const VER = '?v=' + Date.now(); // one stamp for all, so modules that share a file share one copy
 try {
   THREE = await import('three');
+  ({ tierOf } = await import('./kestrel/moves.js'));
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore, buildColony } = await import('./lib/ships.js' + VER));
   ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js' + VER));
@@ -555,6 +556,8 @@ function faceDir(obj, dir) {
 
 // unit: one of your own ships from the save, { id, kind, model, n, hull, wreck, crew }, see unitsOf
 const aceOf = (unit) => { const m = unit && unit.crew.find((c) => c.hero); return m ? U.HEROES[m.hero] : null; };
+// How boldly a Kestrel moves as a Brawler: its pilot's level, an ace, and the machine itself
+const poseTier = (unit) => tierOf(unit.crew[0] ? BASE.levelOf(unit.crew[0]) : 1, !!aceOf(unit), +String(unit.model).slice(2) || 1);
 function spawnEntity(team, kind, pos, slotIndex = 0, unit = null) {
   const faction = team === 'ally' ? 'remnant' : st.foe, look = team === 'ally' ? 'ally' : st.foe, hero = aceOf(unit);
   let built;
@@ -610,6 +613,7 @@ function spawnEntity(team, kind, pos, slotIndex = 0, unit = null) {
     orderLine: makeOrderLine(team === 'ally' ? 0x4cc9ff : 0xff5a36),
   };
   s.pos.copy(pos);
+  if (s.craft && unit) s.craft.tier = poseTier(unit);
   if (!isStation) faceDir(built.root, s.forward);
   s.shield.visible = s.maxShield > 0;
   built.root.scale.setScalar(look3d().shipScale[kind]);
@@ -898,7 +902,7 @@ const home = createHome(battleRoot), homeRay = new THREE.Raycaster();
 const act = { // what the base's buttons do outside their own screens (lib/rooms.js)
   turn: (room) => home.face(room), launch: sendAid, say, msg: (t) => { st.queue = []; if (st.radio) st.radio.left = 0; tell('Control', t); },
   watch: () => { if (st.peace && !st.jump) startBattle({ mission: C.raidMission() }); },
-  sound: () => sfxChange(null, 0.5), crew: () => { berthShips(); sfxOrder(); },
+  sound: () => sfxChange(null, 0.5), tree: () => window.open('tree.html', '_blank'), crew: () => { berthShips(); sfxOrder(); },
   named() { if (st.peace) for (const s of ships) s.crew = s.unit.crew.map((m) => m.name).join(', '); page.refresh(); homePage.refresh(); hud.refresh(true); },
   // The summary card is closed: a look round the first time, and afterwards the one new thing
   home() {
@@ -1422,6 +1426,7 @@ function roll(s, foe, dmg) {
   return { hits, crit, dmg: dmg * U.STANCES[s.stance].deal * (crit ? 1 + s.stats.critDamage / 100 : 1) };
 }
 function shootAt(s, from, foe, boltSpeed, dmg, heavy = false) {
+  s.kicked = true;
   const { hits, crit, dmg: hurt } = roll(s, foe, dmg);
   ldP.copy(foe.pos).addScaledVector(foe.vel, from.distanceTo(foe.pos) / boltSpeed).sub(from).normalize();
   if (!hits) {
@@ -1527,7 +1532,8 @@ function tickCraft(s, dt) {
   a -= s.turn;
   s.turn += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 5);
   s.craft.turn(s.turn);
-  s.craft.set(s.modeNow, s.aim);
+  const h = Math.atan2(s.forward.x, s.forward.z) + s.turn, side = clamp((s.vel.z * Math.sin(h) - s.vel.x * Math.cos(h)) / s.speed, -1, 1); // drifting to its right
+  s.craft.set(s.modeNow, s.aim, dt, side, s.kicked); s.kicked = false;
 }
 // A jet fires where its nose points, so it dives at its target, guns blazing, breaks off to one side and comes round again
 const runDir = new V3();

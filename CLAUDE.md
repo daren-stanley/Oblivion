@@ -86,6 +86,7 @@ Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
 - `lib/hud.js`: draws and places the VR HUD, pointer hits; all positions are in `FIXED` and `PINNED`
 - `lib/page.js`: the page UI for players without a headset (fleet lists, help, end card, tooltip)
 - `lib/hangar.js`: the life-size Kestrel view
+- `lib/tree.js`: what unlocks what; `tree.html`: the viewer and editor
 - `lib/units.js`: every unit's stats and the heroes; `lib/state.js`: the save, resources and salvage tables
 - `lib/base.js`, `lib/rooms.js`, `lib/home.js`, `lib/homepage.js`, `lib/station.js`: the base between battles, see "The base in the game"
 - `lib/ships.js`: ship, station, turret, shield and bar builders
@@ -366,8 +367,23 @@ Agreed with him: small ships lose shields, Mothership and station keep theirs; a
 
 Fair is easier than it was; Severe is harder without good orders. The last bot now also docks for torpedoes and loses 0.1 to 0.6 ships a battle (was 0.4 to 1.2).
 
+## Poses, Labs dots, tech tree and design book (29 Dec 2026, built and merged; NOT yet seen by Daren)
+His brief: "the game is in a nice place now", focus on graphics. (1) Brawlers must look less like statues; poses get bolder as pilots and Kestrels improve; he sent a photo of a toy for the mood (it is a real Macross machine: mood only, never copy it or its red and yellow);
+(2) designs for KF-2, KF-3 and so on; (3) designs for how the base grows; dots in the Labs for what he can afford; a tech tree he can view and edit, to set what unlocks what and add ideas.
+- **Poses:** `kestrel/moves.js`: `TIERS` Rookie, Trained, Ace, 2 to 4 poses each, blended by a spring; `tierOf(pilot level, ace, mark)`: 2 points Trained, 5 Ace (a point per level above 1, 2 for an ace, 2 per mark). `set(m, aim, act)` in `kestrel.js` and `pack.js`; without `act` nothing changes, so Gold is not affected.
+  Fighters aim one-handed as an Ace, lean into a drift and recoil on a shot. Only the Brawler is posed; WADDLE and jet are as before. Costs about 0.04 ms a pose. The Hangar steps through jet, WADDLE and the three tiers.
+- **Labs:** a dot on every upgrade and ship tab he can pay for, five small pips for the level; the Workshop has dots too. `dot`, `pips` on a row, `dot` on a tab, in both `homepage.js` and `hud.js`. `page: true` on an item leaves it out in VR.
+- **Tech tree:** `lib/tree.js` holds what unlocks what (`TREE.needs`, `TREE.ideas`); `missing`, `lockText` and `canImprove` make the game obey it. It starts empty: until he decides, every upgrade is its own ladder of five and nothing depends on anything else, as before.
+  `tree.html` (https://daren-stanley.github.io/Oblivion/tree.html, and a button in the Labs on the page): View and Edit. Edits are kept in `localStorage` `oblivion.tree` and work in the game on that device only.
+  "Copy for Claude" gives a text he pastes in chat: **put its JSON in `TREE`** to make it permanent, then run `tools/campaign.py` (a bad lock can stall the first visits). Ideas never block anything. In VR there are pips and "Needs ... first", no tree view.
+- **Design book:** `mockups/designs/` (https://daren-stanley.github.io/Oblivion/mockups/designs/), waiting for his verdict. `kestrel/designs.js`: KF-2 Hobby (bruiser, green and orange), KF-3 Merlin (blades, slate and coral), KF-4 Peregrine (four wings, white, graphite, cyan light), all on the same skeleton,
+  `packKestrel({ design })`, 20 to 22k triangles. `mockups/designs/stages.js`: base stages 2 to 5 as a bird that hatches (ring, petals, beaked hull, feathered wings with towns), 53k triangles complete. Names, looks and stat hints are Claude's.
+  The game still flies the KF-2 as a green Mk I called Kestrel and still uses the old stages in `lib/station.js`. If approved: pass `design` in `buildKestrelFighter` (check hero `repaint`), rename in `base.js` and `tree.js`, move the stages into `station.js`, and adjust `FRAME`, `FAR` and `BERTH` in `home.js`.
+- Gold's copy of `kestrel/` now also needs `moves.js` and `designs.js` (kestrel.js imports the latter): check `tools/kestrel.sh` there before refreshing.
+- Tested on the page (desktop, phone) and in an emulated Quest 3: battle 296 draws, 153k triangles; Labs 130 draws.
+
 ## Next steps
-0. His headset verdict on evasion, attack runs, torpedoes, flak and the big salvo, and whether Fair is too easy now. Then on the Hangar list, the salvo (look, sound, damage, frame rate), the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
+0. His verdict on the poses, the design book and the tech tree (his edits, pasted in chat). Then on evasion, attack runs, torpedoes, flak and the big salvo, and whether Fair is too easy now. Then on the Hangar list, the salvo (look, sound, damage, frame rate), the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
 1. Decide with him, then build the Ark and Fortress: what travelling means for raids, colonies and "home", and how the search for a new home ends.
 2. The MODE button, so the player picks a Kestrel's shape (the shapes differ in evasion and firing angle now); the Brakk fighters' claw-out assault form.
 3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.

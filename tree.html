@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oblivion tech tree</title>
+<style>
+:root{color-scheme:dark;--bg:#04100b;--panel:#071f15;--line:#2b7a52;--soft:#174a32;--head:#86f7ac;--text:#e6fff0;--dim:#a5cdb4;--sun:#ffbb33;--ink:#1c1200;--bad:#ff9a80;--idea:#8fc7ff}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:600 16px/1.35 "Saira Semi Condensed",system-ui,sans-serif;padding-bottom:var(--sheet,0px)}
+button,input,textarea{font:inherit;color:inherit}button{background:#0e3f29;border:1px solid var(--line);border-radius:7px;min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+h1,h2,h3,p{margin:0}h1{font-size:26px;line-height:1.1;color:var(--head)}h2{font-size:22px;line-height:1.15}h3{font-size:16px;color:var(--dim)}small{font-size:14px;color:var(--dim)}
+header,main{max-width:1100px;margin:auto;padding:0 14px}header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:10px}
+.sw{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex:none}.sw button{border:0;border-radius:0;background:none;padding:6px 18px}.sw [aria-pressed=true]{background:var(--sun);color:var(--ink)}
+#tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--soft)}#tabs div{max-width:1100px;margin:auto;padding:8px 14px;display:flex;gap:6px;overflow-x:auto}#tabs button{flex:1 0 auto;padding:4px 10px;font-size:15px;position:relative}#tabs [aria-pressed=true]{background:#1c5c3d;border-color:var(--head)}
+#tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 0}#tools button{font-size:15px;padding:4px 12px}
+#hint{padding:12px 0 4px;color:var(--dim)}#hint.pick{color:var(--ink);background:var(--sun);border-radius:7px;padding:10px 12px;margin-top:12px;display:flex;gap:10px;align-items:center;justify-content:space-between}#hint.pick button{background:none;border-color:var(--ink);color:var(--ink);min-height:40px;flex:none}
+#wrap{display:grid;gap:18px}#board{position:relative;margin:8px 0 20px}#board svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.n{position:absolute;transform:translate(-50%,-50%);padding:0;border:2px solid #3f8a63;background:var(--panel);display:grid;place-items:center;transition:opacity .15s}
+.lv{width:44px;height:44px;border-radius:50%;font-size:17px}.cd{border-radius:9px;min-height:58px;padding:6px 10px;text-align:left;align-content:center;justify-items:start;line-height:1.15}.cd small{font-size:13px}
+.n.done{background:#6ff0a4;border-color:#6ff0a4;color:#04221a}.n.done small{color:#0b3a2a}.n.lock{border-style:dashed;color:var(--dim)}.n.idea{border-color:var(--idea);border-style:dashed}
+.n.on{outline:3px solid #fff;outline-offset:2px;z-index:2}.dimmed .n:not(.lit):not(.on){opacity:.4}
+.dot::after{content:"";position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--sun);border:2px solid var(--bg)}
+.far::before{content:"";position:absolute;left:-6px;bottom:-3px;width:11px;height:11px;transform:rotate(45deg);background:#ff9f5a;border:2px solid var(--bg)}
+.st{position:absolute;left:0;transform:translateY(-50%);font-size:16px;line-height:1.1;width:var(--lab)}.st small{display:block;font-size:13px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);border-radius:14px 14px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));max-height:52vh;overflow:auto;display:grid;gap:10px}
+#sheet .top{display:flex;gap:10px;justify-content:space-between;align-items:start}#sheet .x{width:44px;padding:0;font-size:22px;flex:none}
+#sheet ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}#sheet li{display:flex}#sheet li button{font-size:15px;min-height:40px;padding:4px 11px}#sheet li button+button{border-left:0;border-radius:0 7px 7px 0;color:var(--bad);width:40px;padding:0}#sheet li button:has(+button){border-radius:7px 0 0 7px}#sheet li .ok{background:#17553a;border-color:#6ff0a4}
+#sheet label{display:grid;gap:3px;font-size:14px;color:var(--dim)}#sheet :is(input,textarea,select){width:100%;background:#03150d;border:1px solid var(--line);border-radius:7px;padding:9px 11px;color:#fff;font:600 16px "Saira Semi Condensed",system-ui,sans-serif}#sheet textarea{resize:vertical;min-height:62px}
+.no{color:var(--bad)}.yes{color:#6ff0a4}.go{background:var(--sun);color:var(--ink);border-color:var(--sun)}
+#say{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--sun);color:var(--ink);padding:9px 16px;border-radius:7px;z-index:9;max-width:calc(100vw - 28px)}
+@media(max-width:560px){#tabs div{display:grid;grid-template-columns:repeat(5,auto);gap:5px;padding:8px 8px}#tabs button{padding:4px 2px;font-size:14px}}
+@media(min-width:900px){#wrap{grid-template-columns:1fr 340px}body{padding-bottom:0}#sheet{position:sticky;top:76px;border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 100px);align-self:start}#tabs button{flex:0 0 auto;padding:4px 16px}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600;700&display=swap">
+</head><body>
+<header><h1>Tech tree</h1><div class="sw" role="group" aria-label="Mode"><button id="mView">View</button><button id="mEdit">Edit</button></div></header>
+<div id="tabs"><div></div></div>
+<main><div id="tools" hidden><button id="tNew">New idea</button><button id="tUndo">Undo</button><button id="tCopy" class="go">Copy for Claude</button><button id="tReset">Start over</button></div>
+<div id="hint" role="status"></div><div id="wrap"><div id="board"></div><section id="sheet" aria-live="polite" hidden></section></div></main><div id="say" role="status" hidden></div>
+<script type="module">
+const V = '?v=' + Date.now(), [T, U, B, R] = await Promise.all(['tree', 'units', 'base', 'state'].map((f) => import(`./lib/${f}.js${V}`)));
+const { span } = await import('./lib/rooms.js' + V), $ = (i) => document.getElementById(i), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const BUILT_IN = JSON.stringify(T.tidy(T.TREE)), read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+let tree = T.current(), save = null, tab = 'fighter', sel = null, edit = false, pick = null, past = [], sayT;
+function loadSave() { // only what the tree needs; the game cleans its own save
+  const d = read('oblivion.save'); if (!d || typeof d !== 'object') { save = null; return; }
+  save = { tech: {}, res: d.res || {}, cls: d.cls || 1, ships: Array.isArray(d.ships) ? d.ships : [], assists: d.assists || 0 };
+  for (const k in U.BRANCHES) save.tech[k] = U.keepLevels(k, (d.tech || {})[k] || {});
+}
+const missing = (id) => T.needs(id, tree).filter((x) => !T.isIdea(x) && !T.has(save, x));
+function facts(id) { // cost, time and effect of a step
+  const [a, b, c] = id.split(':');
+  if (a === 'idea') { const x = tree.ideas.find((y) => y.id === id); return { kind: 'An idea, not in the game yet', what: x.what }; }
+  if (a === 'ship') { const m = B.MODELS[b]; return { kind: 'Ship, built in the Workshop', what: m.what, cost: { energy: m.energy, 'hull metal': m.hull, ...m.extra }, time: m.time, also: [m.saved && `${m.saved} saved colonies`, m.level > 1 && `a level ${m.level} pilot`].filter(Boolean) }; }
+  if (a === 'class') { const x = B.CLASSES[b - 1]; return { kind: 'Size of the base', what: x.what, cost: x.cost, time: x.time, soon: x.soon }; }
+  const n = +c, info = U.STAT_INFO.find((x) => x[0] === b), v = (l) => U.unitStats('remnant', a, null, U.techShares({ [b]: l }))[b] + (info[3] || '');
+  return { kind: 'Upgrade, made in the Labs', what: `${info[2]}. ${info[1]} ${v(n - 1)} → ${v(n)}`, cost: U.techCost(a, b, n - 1), time: B.labTime(n - 1) };
+}
+function stateOf(id) { // done, now (can be paid for), next, lock, or plain when there is no save
+  if (T.isIdea(id)) return 'idea'; if (!save) return 'plain'; if (T.has(save, id)) return 'done';
+  const f = facts(id), b = T.before(id); if ((b && !T.has(save, b)) || missing(id).length || f.soon) return 'lock';
+  const c = { ...f.cost }; if (c['hull metal']) { const k = (save.res.stubbornium || 0) > (save.res.crabonite || 0) ? 'stubbornium' : 'crabonite'; c[k] = (c[k] || 0) + c['hull metal']; delete c['hull metal']; if (save.assists < B.MODELS[id.split(':')[1]].saved) return 'lock'; }
+  return Object.entries(c).every(([k, n]) => (save.res[k] || 0) >= n) ? 'now' : 'next';
+}
+const everything = () => [...Object.keys(U.BRANCHES).flatMap((k) => U.branchStats(k).flatMap((s) => Array.from({ length: U.TECH_MAX }, (_, i) => `${k}:${s}:${i + 1}`))), ...B.CLASSES.map((_, i) => 'class:' + (i + 1)), 'ship:kf1', 'ship:kf2', ...tree.ideas.map((x) => x.id)];
+const unlocks = (id) => everything().filter((x) => T.before(x) === id || T.needs(x, tree).includes(id));
+
+function layout(W) { // where every step of this tab goes
+  const out = { nodes: [], labels: [], H: 0 }, lab = W < 520 ? 92 : 170, ideas = tree.ideas.filter((x) => x.tab === tab).map((x) => x.id); let y = 30;
+  const cards = (list, x0, w, y0, gap = 84) => { list.forEach((id, i) => out.nodes.push({ id, x: x0 + w / 2, y: y0 + i * gap, w, h: 60 })); return y0 + list.length * gap; };
+  if (tab === 'base') { const w = Math.min(280, W / 2 - 22); y = Math.max(cards(B.CLASSES.map((_, i) => 'class:' + (i + 1)), 0, w, 34), cards(['ship:kf1', 'ship:kf2', ...ideas], W - w, w, 34)); }
+  else {
+    for (const s of U.branchStats(tab)) { const i = U.STAT_INFO.find((x) => x[0] === s); out.labels.push({ text: i[1], sub: save ? `Level ${(save.tech[tab] || {})[s] || 0}` : '', y, w: lab }); for (let n = 1; n <= U.TECH_MAX; n++) out.nodes.push({ id: `${tab}:${s}:${n}`, x: lab + 22 + (n - 1) * (W - lab - 44) / (U.TECH_MAX - 1), y, r: 22 }); y += 66; }
+    if (ideas.length) { const w = Math.min(300, W / 2 - 14); y += 18; ideas.forEach((id, i) => out.nodes.push({ id, x: i % 2 ? W - w / 2 : w / 2, y: y + (i >> 1) * 84, w, h: 60 })); y += Math.ceil(ideas.length / 2) * 84; }
+  }
+  out.H = y; return out;
+}
+function chain(id) { const s = new Set(), up = (x) => { if (!x || s.has(x)) return; s.add(x); up(T.before(x)); T.needs(x, tree).forEach(up); }; up(id); unlocks(id).forEach((x) => s.add(x)); return s; }
+function draw() {
+  const W = $('board').clientWidth, L = layout(W), at = Object.fromEntries(L.nodes.map((n) => [n.id, n])), lit = sel ? chain(sel) : null; let svg = '';
+  const edge = (a, b, need) => {
+    const p = at[a], q = at[b]; if (!p || !q) return; const on = lit && lit.has(a) && lit.has(b), c = need ? '#ff9f5a' : '#3f8a63', dx = q.x - p.x, dy = q.y - p.y, half = (n, ux, uy) => (n.r ? n.r + 3 : Math.min(Math.abs(ux) > 1e-3 ? n.w / 2 / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? n.h / 2 / Math.abs(uy) : 1e9) + 3);
+    const l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, bend = need && Math.abs(dy) < 5 ? 34 : 0, bow = need && l > 110 ? 16 : 0, A = half(p, ux, uy), Z = half(q, ux, uy) + (need ? 5 : 0), x1 = p.x + ux * A, y1 = p.y + uy * A, x2 = q.x - ux * Z, y2 = q.y - uy * Z;
+    svg += `<path d="M${x1} ${y1}Q${(x1 + x2) / 2 - uy * bow} ${(y1 + y2) / 2 + ux * bow - bend} ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="${on ? 4 : 2.5}" ${need ? 'marker-end="url(#a)"' : ''} opacity="${lit && !on ? 0.3 : 1}"/>`;
+  };
+  for (const n of L.nodes) { const b = T.before(n.id); if (b) edge(b, n.id, false); T.needs(n.id, tree).forEach((x) => edge(x, n.id, true)); }
+  $('board').style.height = L.H + 'px'; $('board').className = lit ? 'dimmed' : '';
+  $('board').innerHTML = `<svg aria-hidden="true"><defs><marker id="a" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ff9f5a"/></marker></defs>${svg}</svg>` + L.labels.map((l) => `<div class="st" style="top:${l.y}px;--lab:${l.w - 6}px">${l.text}<small>${l.sub}</small></div>`).join('') + L.nodes.map((n) => {
+    const s = stateOf(n.id), f = n.r ? null : facts(n.id), far = T.needs(n.id, tree).some((x) => !at[x]);
+    return `<button class="n ${n.r ? 'lv' : 'cd'} ${s === 'now' ? 'dot' : ''} ${s} ${far ? 'far' : ''} ${sel === n.id ? 'on' : ''} ${lit && lit.has(n.id) ? 'lit' : ''}" data-n="${n.id}" style="left:${n.x}px;top:${n.y}px;${n.r ? '' : `width:${n.w}px`}" aria-label="${esc(T.label(n.id, tree))}, ${{ done: 'done', now: 'can be started now', next: 'next, not enough yet', lock: 'locked', idea: 'idea', plain: '' }[s]}">${n.r ? n.id.split(':')[2] : `<span>${esc(T.label(n.id, tree))}</span><small>${s === 'idea' ? 'Idea' : f.soon ? 'Not in the game yet' : s === 'done' ? 'Yours' : f.time ? span(f.time) : 'From the start'}</small>`}</button>`; }).join('');
+  $('tabs').firstElementChild.innerHTML = Object.entries(T.TABS).map(([k, t]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('');
+  $('mView').setAttribute('aria-pressed', !edit); $('mEdit').setAttribute('aria-pressed', edit); $('tools').hidden = !edit; $('tUndo').disabled = !past.length; $('tCopy').disabled = $('tReset').disabled = JSON.stringify(tree) === BUILT_IN;
+  const h = $('hint'); h.className = pick ? 'pick' : '';
+  h.innerHTML = pick ? `<span>Tap what must come before ${esc(T.label(pick, tree))}. Other tabs work too.</span><button id="stop">Cancel</button>` : edit ? 'Tap a step to change what it needs. Changes work in the game on this device straight away.' : save ? 'Green is done, a yellow dot is ready to start, dashed is locked. Orange lines are extra needs.' : 'No saved game on this device, so nothing is marked as done.';
+  if (pick) $('stop').onclick = () => { pick = null; draw(); };
+  sheet();
+}
+function sheet() {
+  const el = $('sheet'), wide = innerWidth >= 900; el.hidden = !sel || !!pick && !wide; document.body.style.setProperty('--sheet', '0px'); if (!sel) return;
+  const f = facts(sel), s = stateOf(sel), idea = T.isIdea(sel), b = T.before(sel), own = T.needs(sel, tree), next = unlocks(sel), miss = save ? [b, ...own].filter((x) => x && !T.isIdea(x) && !T.has(save, x)) : [];
+  const chip = (x, cut) => `<li><button data-n="${x}" class="${save && !T.isIdea(x) && T.has(save, x) ? 'ok' : ''}">${esc(T.label(x, tree))}</button>${cut ? `<button data-cut="${x}" aria-label="No longer needs ${esc(T.label(x, tree))}">×</button>` : ''}</li>`;
+  const word = { done: '<p class="yes">Done</p>', now: '<p class="yes">Ready to start</p>', next: '<p>Open, but you need more resources</p>', lock: f.soon ? '<p>Designed, not in the game yet</p>' : miss.length ? '' : '<p>Locked</p>', idea: '', plain: '' }[s];
+  el.innerHTML = `<div class="top"><div><h2>${esc(T.label(sel, tree))}</h2><small>${f.kind}</small></div><button class="x" data-x aria-label="Close">×</button></div>`
+    + (idea && edit ? `<label>Name<input id="iName" maxlength="40" value="${esc(T.label(sel, tree))}"></label><label>What it does<textarea id="iWhat" maxlength="300">${esc(f.what)}</textarea></label><label>Shown in<select id="iTab">${Object.entries(T.TABS).map(([k, t]) => `<option value="${k}"${k === tab ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : `<p>${esc(f.what || 'No description yet.')}</p>`)
+    + word + (f.cost ? `<p><small>Costs</small> ${Object.entries(f.cost).map(([k, n]) => `${n} ${R.RESOURCES[k]?.name || k}`).join(', ')}${f.time ? ` <small>and takes</small> ${span(f.time)}` : ''}</p>` : '')
+    + `<div><h3>Needs</h3>${b || own.length || f.also?.length ? `<ul>${b ? chip(b) : ''}${own.map((x) => chip(x, edit)).join('')}</ul>${f.also?.length ? `<p><small>Also: ${f.also.join(' and ')}</small></p>` : ''}` : '<p>Nothing</p>'}${own.some(T.isIdea) && !idea ? '<p><small>Ideas don’t block anything until they are in the game.</small></p>' : ''}</div>`
+    + (edit && sel !== 'class:1' && sel !== 'ship:kf1' ? `<button id="addNeed">Add something it needs</button>` : '')
+    + (next.length ? `<div><h3>Leads to</h3><ul>${next.map((x) => chip(x)).join('')}</ul></div>` : '') + (idea && edit ? '<button id="iDel" class="no">Delete this idea</button>' : '');
+  if (!wide) document.body.style.setProperty('--sheet', el.offsetHeight + 'px');
+  const on = (i, e, fn) => { const o = $(i); if (o) o[e] = fn; };
+  on('addNeed', 'onclick', () => { pick = sel; draw(); scrollTo({ top: 0, behavior: 'smooth' }); });
+  const field = (k) => (e) => change((t) => { t.ideas.find((x) => x.id === sel)[k] = e.target.value; }, k === 'tab' ? () => { tab = e.target.value; } : null);
+  on('iName', 'onchange', field('name')); on('iWhat', 'onchange', field('what')); on('iTab', 'onchange', field('tab'));
+  on('iDel', 'onclick', () => { const id = sel; sel = null; change((t) => { t.ideas = t.ideas.filter((x) => x.id !== id); for (const x of t.ideas) x.needs = x.needs.filter((n) => n !== id); for (const k in t.needs) t.needs[k] = t.needs[k].filter((n) => n !== id); }); });
+}
+function store() { try { if (JSON.stringify(tree) === BUILT_IN) localStorage.removeItem(T.KEY); else localStorage.setItem(T.KEY, JSON.stringify(tree)); } catch { say('This browser won’t keep changes. Copy them before you leave.'); } }
+function change(fn, then) { past.push(JSON.stringify(tree)); const t = JSON.parse(past[past.length - 1]); fn(t); tree = T.tidy(t); store(); if (then) then(); draw(); }
+function say(t) { $('say').textContent = t; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, 3200); }
+function choose(id) {
+  if (pick) {
+    const to = pick, name = T.label(id, tree);
+    if (id === to) return say('It can’t need itself.'); if (T.needs(to, tree).includes(id) || T.before(to) === id) return say(`It already needs ${name}.`);
+    if (T.waitsFor(id, to, tree)) return say(`${name} comes after it, so that would lock both for good.`);
+    pick = null; sel = to; tab = T.tabOf(to, tree); return change((t) => { if (T.isIdea(to)) t.ideas.find((x) => x.id === to).needs.push(id); else (t.needs[to] ||= []).push(id); }, () => say(`Now needs ${name}`));
+  }
+  sel = sel === id ? null : id; if (sel) tab = T.tabOf(sel, tree); draw(); show();
+}
+// Keeps the chosen step in sight above the sheet
+function show() { const b = sel && document.querySelector('.n.on'); if (!b) return; const r = b.getBoundingClientRect(), end = innerHeight - (innerWidth < 900 ? $('sheet').offsetHeight : 0) - 14; if (r.bottom > end) scrollBy({ top: r.bottom - end }); else if (r.top < 74) scrollBy({ top: r.top - 74 }); }
+function summary() { // in words for people, and the data itself at the end
+  const old = JSON.parse(BUILT_IN), lines = [], ids = new Set([...Object.keys(tree.needs), ...Object.keys(old.needs), ...tree.ideas.map((x) => x.id)]);
+  for (const x of tree.ideas) { const o = old.ideas.find((y) => y.id === x.id); if (!o) lines.push(`New idea "${x.name}" (${T.TABS[x.tab]}): ${x.what || 'no description'}`); else if (o.name !== x.name || o.what !== x.what || o.tab !== x.tab) lines.push(`Changed idea "${x.name}" (${T.TABS[x.tab]}): ${x.what}`); }
+  for (const x of old.ideas) if (!tree.ideas.some((y) => y.id === x.id)) lines.push(`Removed idea "${x.name}"`);
+  for (const id of ids) { const a = T.needs(id, old), b = T.needs(id, tree); for (const x of b) if (!a.includes(x)) lines.push(`${T.label(id, tree)} now needs ${T.label(x, tree)}`); for (const x of a) if (!b.includes(x)) lines.push(`${T.label(id, tree)} no longer needs ${T.label(x, T.known(x, tree) ? tree : old)}`); }
+  return `Oblivion tech tree changes. Please put these in lib/tree.js:\n${lines.map((l) => '- ' + l).join('\n')}\n\n${JSON.stringify(tree)}`;
+}
+$('mView').onclick = () => { edit = false; pick = null; draw(); }; $('mEdit').onclick = () => { edit = true; draw(); };
+$('tUndo').onclick = () => { tree = JSON.parse(past.pop()); if (sel && !T.known(sel, tree)) sel = null; pick = null; store(); draw(); };
+$('tReset').onclick = () => { if (confirm('Go back to the tree that is built into the game? Undo can bring your changes back until you leave.')) { sel = pick = null; change((t) => { Object.assign(t, JSON.parse(BUILT_IN)); }); } };
+$('tNew').onclick = () => { const id = 'idea:' + Date.now().toString(36); pick = null; change((t) => t.ideas.push({ id, tab, name: 'New idea', what: '', needs: [] }), () => { sel = id; }); $('iName')?.select(); };
+$('tCopy').onclick = async () => { const t = summary(); try { await navigator.clipboard.writeText(t); say('Copied. Paste it in our chat.'); } catch { prompt('Copy this and paste it in our chat', t); } };
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.n) choose(b.dataset.n); else if (b.dataset.tab) { tab = b.dataset.tab; if (!pick) sel = null; draw(); } else if (b.dataset.cut) { const c = b.dataset.cut, id = sel; change((t) => { if (T.isIdea(id)) { const x = t.ideas.find((y) => y.id === id); x.needs = x.needs.filter((n) => n !== c); } else t.needs[id] = t.needs[id].filter((n) => n !== c); }); } else if (b.dataset.x !== undefined) { sel = null; pick = null; draw(); } });
+addEventListener('resize', draw); addEventListener('focus', () => { loadSave(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) draw(); });
+loadSave(); draw(); window.done = 1; window.T = { summary, get tree() { return tree; } };
+</script></body></html>

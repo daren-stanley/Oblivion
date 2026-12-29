@@ -1,8 +1,9 @@
 // Packs the Kestrel for the game: the whole machine in two draws (paint and ink) however it moves.
 // Every moving part becomes one "bone". A hidden master machine is posed, then its part positions are copied, so any
 // number of Kestrels share one geometry. lite: the fleet version, without small details, lettering or glass.
-//   const k = packKestrel({ lite: true });  k.set(m, aim)   m: 0 jet, 1 WADDLE, 2 Brawler, aim: 0 to 1
+//   const k = packKestrel({ lite: true });  k.set(m, aim, act)   m: 0 jet, 1 WADDLE, 2 Brawler, aim: 0 to 1, act: a pose from moves.js
 // k.root is in metres, forward -z, centred on the machine. k.glow holds both foot nozzle positions.
+// design: 'kf1' to 'kf4' (designs.js).
 // livery: { blue, red } repaints the blue and red panels, for heroes. The shape is still shared.
 //   const k = packKestrel({ own: true });   a machine with a master of its own, for a game that moves the parts itself (gold-enigma):
 //   pose with k.K.set(), change anything in k.K.nodes or k.K.arm, then k.sync(). Its origin stays the pilot's eye. No glass or lettering.
@@ -47,10 +48,10 @@ function bigPieces(P, I, least) {
   return I.filter((_, i) => { const b = B.get(top(at[I[i - i % 3]])); return b.max.distanceTo(b.min) >= least; });
 }
 
-function master(lite, own) {
-  if (!own && masters[lite]) return masters[lite];
+function master(lite, own, design) {
+  const id = lite + design; if (!own && masters[id]) return masters[id];
   simple(lite);
-  let K; try { K = buildKestrel(); } finally { simple(false); }
+  let K; try { K = buildKestrel({ design }); } finally { simple(false); }
   const parts = [], extras = [], p = [], n = [], c = [], w = [], index = [], solo = new Set([K.nodes.glow0, K.nodes.glow1]);
   const boneOf = (o) => { let i = parts.indexOf(o); if (i < 0) i = parts.push(o) - 1; return i; };
   const boost = lite ? 1.5 : 1.35, v = new V();   // unlit parts (eyes, nozzles) are painted brighter than white paint instead
@@ -76,7 +77,7 @@ function master(lite, own) {
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(one, 4)); g.setIndex(index);
   const hidden = (o) => { for (; o && o !== K.root; o = o.parent) if (!o.visible) return true; return false; };
   const M = { K, parts, extras: own ? [] : extras, hidden, geometry: g, ink: lite ? inkMaterial(0.014, 0.09) : inkMaterial(0.008, 0.03) };
-  if (!own) masters[lite] = M;
+  if (!own) masters[id] = M;
   return M;
 }
 
@@ -94,27 +95,29 @@ function repaint(M, { blue, red }) {
   return (L[id] = g);
 }
 
-export function packKestrel({ lite = false, own = false, livery = null } = {}) {
-  const M = master(lite, own), shape = livery ? repaint(M, livery) : M.geometry, root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+export function packKestrel({ lite = false, own = false, livery = null, design = 'kf1' } = {}) {
+  const M = master(lite, own, design), shape = livery ? repaint(M, livery) : M.geometry, root = new THREE.Group(), lean = new THREE.Group(), body = new THREE.Group(); root.add(lean); lean.add(body); lean.rotation.order = 'YXZ';
   const bones = M.parts.map(() => new THREE.Bone()), sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
   sk.computeBoneTexture(); sk.update = () => {};   // set() writes the part positions itself, only when the pose changes
   const ident = new THREE.Matrix4();
   for (const m of [M.ink, paint]) { const s = new THREE.SkinnedMesh(shape, m); s.bindMode = 'detached'; s.bind(sk, ident); s.boundingSphere = new THREE.Sphere(new V(0, -1, 1), 11); s.userData.shared = true; body.add(s); }
   const extras = M.extras.map((o) => { const e = new THREE.Mesh(o.geometry, o.material); e.matrixAutoUpdate = false; e.renderOrder = 3; e.frustumCulled = false; e.userData.shared = true; body.add(e); return e; });
   const glow = [new V(), new V()], zero = new THREE.Matrix4().multiplyScalar(0), a = new V(), b = new V();
-  let was = '';
+  let was = '', low = 0; const RAD = Math.PI / 180;
   function sync() {
     M.K.root.updateMatrixWorld(true);
     M.parts.forEach((o, i) => (M.hidden(o) ? zero : o.matrixWorld).toArray(sk.boneMatrices, i * 16)); sk.boneTexture.needsUpdate = true;
   }
   if (own) { M.K.set(2); sync(); return { root, K: M.K, sync, dispose: () => { sk.dispose(); M.geometry.dispose(); }, info: { triangles: M.geometry.index.count / 3, parts: M.parts.length } }; }
-  function set(m, aim = 0) {
-    const now = m.toFixed(3) + aim.toFixed(3); if (now === was) return; was = now;
-    M.K.set(m, aim); sync();
+  function set(m, aim = 0, act = null) {
+    const now = m.toFixed(3) + aim.toFixed(3) + (act && m > 1 ? act.n : ''), w = act ? Math.min(1, Math.max(0, m - 1)) : 0; if (now === was) return; was = now;
+    M.K.set(m, aim, act); sync();
+    if (w) lean.rotation.set(act.tilt[0] * w * RAD, act.tilt[1] * w * RAD, act.tilt[2] * w * RAD); else lean.rotation.set(0, 0, 0);
     M.extras.forEach((o, i) => { extras[i].visible = !M.hidden(o); extras[i].matrix.copy(o.matrixWorld); extras[i].matrixWorldNeedsUpdate = true; });
     const i = Math.min(1, Math.floor(m)); body.position.lerpVectors(a.set(...CENTRE[i]), b.set(...CENTRE[i + 1]), m - i).negate();
-    for (const j of [0, 1]) M.K.nodes['glow' + j].getWorldPosition(glow[j]).add(body.position);
+    for (const j of [0, 1]) M.K.nodes['glow' + j].getWorldPosition(glow[j]).add(body.position).applyEuler(lean.rotation);
+    low = Math.min(...[0, 1].map((j) => a.setFromMatrixPosition(M.K.nodes['foot' + j].matrixWorld).add(body.position).applyEuler(lean.rotation).y)) - 0.62;
   }
   set(0);
-  return { root, set, glow, soles: () => { M.K.set(1); const w = M.K.footY() - CENTRE[1][1]; M.K.set(2); return [w, M.K.footY() - CENTRE[2][1]]; }, dispose: () => sk.dispose(), info: { triangles: M.geometry.index.count / 3, parts: M.parts.length } };
+  return { root, set, glow, get low() { return low; }, soles: () => { M.K.set(1); const w = M.K.footY() - CENTRE[1][1]; M.K.set(2); return [w, M.K.footY() - CENTRE[2][1]]; }, dispose: () => sk.dispose(), info: { triangles: M.geometry.index.count / 3, parts: M.parts.length } };
 }
