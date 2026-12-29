@@ -46,7 +46,7 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': 300, 'height': 200})
         pg = c.new_page()
         pg.route('**/*', sim.serve)
-        pg.goto('http://localhost/')
+        pg.goto('http://localhost/?sky=0.05')
         pg.wait_for_function('window.T')
         log, rest_ = pg.evaluate(RUN, [n, skill, start, rest])
         print(f'{log}\n   wins {rest_}', flush=True)

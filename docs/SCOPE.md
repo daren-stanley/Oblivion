@@ -115,12 +115,27 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
 
 ---
 
+### E. Skies and travel (29 Dec 2026)
+The scenery is a reward: every step out from Earth shows something the player has never seen. Everything uses one engine, so a new place is one entry of data in `lib/places.js`.
+
+| Tier | Opens with (base A, The Keel) | Places | State |
+| :--- | :--- | :--- | :--- |
+| **Earth orbit** | Hyperdrive | Low orbit, and a different view for each of the six colonies | **In the game** |
+| **Solar system** | Interplanetary engines: step 4, *Tug* | Mars, the Belt, Jupiter, Saturn, Neptune | Skies built, in the star atlas; no missions yet |
+| **The galaxy** | Warp: step 8, *Ark*, by waking the dead Warp Gate that hangs in the sky from the first minute | The Nursery, The Drain (a black hole), The Green Lamp, and any number of systems made from a number (`wild(n)`) | Skies built, in the star atlas; no map or missions yet |
+
+* **First five minutes:** the opening acts out the story. Earth is whole and blue, the Gate opens, the fleet's lamps go out, the crust breaks and lifts, eleven years of ash settle, the Sun goes behind the Earth and comes up again as the fleet wakes.
+* **Payoff:** the Gate is the first thing the Brakk came through and the last door the player opens. Waking it should repeat the opening's effect.
+* Which step opens which tier, and all names, are Claude's proposals.
+
+---
+
 ## 4. Modular File Architecture
 | File | Responsibility | Status |
 | :--- | :--- | :--- |
 | `index.html` | WebXR session, scene loop, `battleRoot` recenter, input raycasting, HUD wiring, dynamic import error guard | **Active (Phase 1)** |
 | `lib/ships.js` | Baked 3D builders (`buildMothership`, `buildFighter`, `buildStationCore`), turrets, shields, bars, glow sprites | **Active (Phase 1)** |
-| `lib/scenery.js` | War-ravaged Earth (procedural canvas texture), ash halo, debris ring, Moon, Sun glare | **Active (Phase 1)** |
+| `lib/scenery.js` | The sky of the place you are in, the opening, hyperspace. Uses `lib/places.js` (data), `lib/planets.js` (models and shaders), `lib/bake.js` (paints skies and planets once) | **Active (29 Dec 2026)** |
 | `lib/hud.js` | VR HUD panels: fleet, target, command bar, Options | **Active (Phase 1.7)** |
 | `lib/page.js` | Page UI for players without a headset | **Active (Phase 1.7)** |
 | `kestrel/` | The Kestrel: model, poses, and `pack.js`, which makes it cheap to draw | **Active (Phase 1.6)** |
@@ -161,7 +176,7 @@ Instead of complex freeform 3D placement in VR, modules snap onto glowing hardpo
    * **From the Station**
    * **From the Mothership** (*Reluctant*)
    * **In your own mecha**, joining the battle yourself
-3. Later, not urgent: a richer star field (current one is too plain).
+3. A richer star field. **Built (29 Dec 2026)**, see Skies and travel.
 
 > **Phase 2 is trimmed (Dec 2026):** one raid sector, one resource and the retreat alert first. Three currencies and Mk II/III wait until that loop is fun.
 

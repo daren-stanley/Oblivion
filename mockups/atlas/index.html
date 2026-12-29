@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Oblivion star atlas</title>
+<style>
+:root{--line:#3a9a66;--ink:#e6fff0}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:#050811;color:var(--ink);font:600 16px/1.35 "Saira Semi Condensed",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));pointer-events:none;text-shadow:0 1px 10px #000,0 0 3px #000}
+h1{margin:0;font-size:clamp(30px,8vw,54px);line-height:1}p{margin:5px 0 0;max-width:26em}
+nav{position:fixed;left:0;right:0;bottom:0;padding:0 12px calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px;max-width:620px;margin:auto}
+nav div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+button{min-height:48px;border:1px solid var(--line);border-radius:8px;background:rgba(3,22,13,.86);color:var(--ink);font:inherit;line-height:1.1;cursor:pointer;padding:4px}
+button[aria-pressed=true]{background:var(--line);color:#021008}button:focus-visible{outline:3px solid #ffbb33;outline-offset:2px}
+body.film nav div:not(#play){display:none}body.film header{top:auto;bottom:calc(92px + env(safe-area-inset-bottom));text-align:center}body.film h1{display:none}body.film p{max-width:32em;margin:auto;font-size:19px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@600&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c"></canvas><header><h1 id="ttl">Star atlas</h1><p id="say">Painting the sky…</p></header>
+<nav id="nav" hidden><div id="tiers"></div><div id="step"><button id="prev">‹ Back</button><button id="next">Next ›</button></div><div id="play"><button id="film">Play the opening</button></div></nav>
+<script type="module">
+import * as THREE from 'three';
+const $ = (i) => document.getElementById(i), V = '?v=' + Date.now(), get = (f) => import(new URL('../../lib/' + f + V, location.href)), Q = new URLSearchParams(location.search);
+try {
+const [{ buildSolarSystemScenery }, { PLACES, TIERS, wild }, { buildMothership, buildFighter }, STORY] = await Promise.all(['scenery.js', 'places.js', 'ships.js', 'story.js'].map(get));
+const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, 0.1, 6000), L = { air: new THREE.HemisphereLight(0x88b4ff, 0x261d1a, 1.35), key: new THREE.DirectionalLight(0xfff0dd, 2.3), rim: new THREE.DirectionalLight(0x4cc9ff, 0.9) }; scene.add(L.air);
+const sky = buildSolarSystemScenery(scene, r, { lights: L, start: Q.get('at') || 'home', size: +Q.get('size') || 1 }); sky.group.add(L.key, L.key.target, L.rim, L.rim.target);
+const fleet = new THREE.Group(); scene.add(fleet);
+if (!Q.has('empty')) for (const [mk, x, y, z] of [[buildMothership, 5, -3.4, -19], [buildFighter, -4.5, -2.6, -14], [buildFighter, -1.6, -3.4, -12], [buildFighter, -7.6, -1.6, -17]]) { const o = mk('ally'), g = o.root || o.group || o; g.position.set(x, y, z); g.rotation.y = Math.PI - 0.5; fleet.add(g); if (o.bars) o.bars.group.visible = false; if (o.shield) (o.shield.mesh || o.shield).visible = false; }
+let tier = sky.place.tier, n = 40, yaw = 0, pitch = 0, film = -1, left = 0, moved = false; const of = (t) => Object.keys(PLACES).filter((k) => PLACES[k].tier === t), list = () => (tier === 'galaxy' ? [...of('galaxy'), ...Array.from({ length: 9 }, (_, i) => n + i)] : of(tier)); let at = sky.id;
+const fill = (s) => s.replace('{base}', 'Last Orders').replace('{ace}', 'Magpie One').replace('{two}', 'Biscuit').replace('{three}', 'Nobby');
+function ui() {
+  const p = typeof at === 'number' ? wild(at) : PLACES[at], l = list(); document.body.classList.toggle('film', film >= 0); $('ttl').textContent = p.name; $('say').textContent = film >= 0 ? fill(STORY.OPENING[film]) : `${p.line} (${l.indexOf(at) + 1} of ${l.length})`; $('film').textContent = film >= 0 ? 'Stop' : 'Play the opening';
+  $('tiers').innerHTML = ''; for (const t in TIERS) { const b = document.createElement('button'); b.textContent = TIERS[t]; b.setAttribute('aria-pressed', t === tier); b.onclick = () => { tier = t; go(list()[0]); }; $('tiers').append(b); }
+}
+function go(id) { if (sky.busy) return; at = id; ui(); sky.go(typeof id === 'number' ? wild(id) : id); }
+const step = (d) => { const l = list(); go(l[(l.indexOf(at) + d + l.length) % l.length]); };
+$('next').onclick = () => step(1); $('prev').onclick = () => step(-1);
+function line(i) { film = i < STORY.OPENING.length ? i : -1; if (film >= 0) { left = STORY.readTime(STORY.OPENING[i]); sky.story(film); } else { sky.story(null); fleet.visible = true; } ui(); }
+$('film').onclick = () => { if (sky.busy) return; if (film >= 0) return line(99); at = 'home'; tier = 'orbit'; yaw = 0; pitch = -0.12; fleet.visible = false; sky.story(0); line(0); };
+addEventListener('keydown', (e) => { if (film < 0 && e.key === 'ArrowRight') step(1); if (film < 0 && e.key === 'ArrowLeft') step(-1); });
+const c = $('c'); c.onpointerdown = (e) => { moved = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }; c.onpointerup = c.onpointercancel = () => { moved = false; }; c.onpointermove = (e) => { if (!moved) return; yaw += (e.clientX - moved[0]) * 0.004; pitch = Math.max(-1.5, Math.min(1.5, pitch + (e.clientY - moved[1]) * 0.004)); moved = [e.clientX, e.clientY]; };
+function draw(dt) {
+  const w = innerWidth, h = innerHeight; if (c.width !== Math.round(w * r.getPixelRatio()) || c.height !== Math.round(h * r.getPixelRatio())) r.setSize(w, h, false);
+  cam.aspect = w / h; cam.fov = w < h ? 86 : 62; cam.rotation.set(pitch, yaw, 0, 'YXZ'); cam.updateProjectionMatrix(); if (film >= 0 && (left -= dt) <= 0) line(film + 1); sky.update(dt, [h * r.getPixelRatio(), cam.fov]); sky.follow(cam, 0); r.render(scene, cam);
+}
+let last = 0; r.setAnimationLoop((t) => { draw(Math.min(0.05, (t - last) / 1000)); last = t; }); $('nav').hidden = false; ui();
+self.A = { sky, r, cam, draw, wild, line, get film() { return film; }, look(y, p) { yaw = y; pitch = p; }, stop() { r.setAnimationLoop(null); }, set(id) { r.setAnimationLoop(null); at = id; ui(); sky.go(typeof id === 'number' ? wild(id) : id, { cut: true }); }, ships(v) { fleet.visible = v; } }; self.done = 1;
+} catch (e) { $('say').textContent = 'The sky could not load: ' + e.message; throw e; }
+</script></body></html>

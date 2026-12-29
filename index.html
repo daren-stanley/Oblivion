@@ -193,14 +193,14 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, tierOf, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, SKY_SCALE, createSticks, REACH, createHud, createPage, createHangar, createEffects, createMissiles, U, R, X, C, STORY, BASE, buildColony, createHome, FRAME, createRooms, clock, createHomePage;
+let THREE, OrbitControls, tierOf, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, createSticks, REACH, createHud, createPage, createHangar, createEffects, createMissiles, U, R, X, C, STORY, BASE, buildColony, createHome, FRAME, createRooms, clock, createHomePage;
 const VER = '?v=' + Date.now(); // one stamp for all, so modules that share a file share one copy
 try {
   THREE = await import('three');
   ({ tierOf } = await import('./kestrel/moves.js'));
   ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
   ({ buildMothership, buildFighter, buildCorvette, buildStationCore, buildColony } = await import('./lib/ships.js' + VER));
-  ({ buildSolarSystemScenery, SKY_SCALE } = await import('./lib/scenery.js' + VER));
+  ({ buildSolarSystemScenery } = await import('./lib/scenery.js' + VER));
   U = await import('./lib/units.js' + VER);
   ({ createSticks, REACH } = await import('./lib/sticks.js' + VER));
   R = await import('./lib/state.js' + VER);
@@ -246,19 +246,26 @@ const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.addEventListener('start', () => home.face(null)); // turning the base by hand stops it turning by itself
 
-scene.add(new THREE.HemisphereLight(0x88b4ff, 0x261d1a, 1.35));
+const air = new THREE.HemisphereLight(0x88b4ff, 0x261d1a, 1.35); scene.add(air);
 const key = new THREE.DirectionalLight(0xfff0dd, 2.3); key.position.set(22, 26, 14);
 const rim = new THREE.DirectionalLight(0x4cc9ff, 0.9); rim.position.set(-18, -10, -16);
-
-const scenery = buildSolarSystemScenery(scene);
-scenery.group.add(key, key.target, rim, rim.target); // light turns with the sky
 
 // Tactical world root (shifted when Recentering so distant ships return in front of player)
 const battleRoot = new THREE.Group();
 scene.add(battleRoot);
 
+// The sky sets the colour and direction of these lights for every place. ?sky=0.5 paints it at half size
+const scenery = buildSolarSystemScenery(scene, renderer, { lights: { key, rim, air }, near: battleRoot, size: clamp(+new URLSearchParams(location.search).get('sky') || 1, 0.05, 2) });
+scenery.group.add(key, key.target, rim, rim.target); // light turns with the sky
+
 const BATTLE_Y = 0.0;
-const grid = new THREE.GridHelper(84, 28, 0x1b3355, 0x0d1b30);
+// A round chart that fades out towards its edge, so the sky shows through and round it
+const grid = (() => {
+  const p = [], c = [], R = 42, near = new THREE.Color(0x2c527e), k = new THREE.Color(), put = (x, z, w) => { p.push(x, 0, z); k.copy(near).multiplyScalar(w * Math.pow(Math.max(0, 1 - (x * x + z * z) / (R * R)), 0.7)); c.push(k.r, k.g, k.b); };
+  for (let i = -14; i <= 14; i++) for (let j = -14; j < 14; j++) { const a = i * 3, b = j * 3, w = i ? 0.5 : 1; if (a * a + Math.min(b * b, (b + 3) * (b + 3)) > R * R) continue; put(a, b, w); put(a, b + 3, w); put(b, a, w); put(b + 3, a, w); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+})();
 grid.position.y = BATTLE_Y - 1.8;
 battleRoot.add(grid);
 // Hologram table rim, shown only in tabletop view (battleRoot-local units)
@@ -276,28 +283,8 @@ const holoTable = new THREE.Group();
 }
 const movePlane = new THREE.Plane(new V3(0, 1, 0), -BATTLE_Y);
 
-// Deep space starfield
-{
-  const N = 1800, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-  const c = new THREE.Color();
-  for (let i = 0; i < N; i++) {
-    const r = rnd(180, 230), th = Math.random() * Math.PI * 2, ph = Math.acos(rnd(-1, 1));
-    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
-    pos[i * 3 + 1] = r * Math.cos(ph);
-    pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
-    c.setHSL(rnd(0.55, 0.68), rnd(0.1, 0.35), rnd(0.65, 1.0));
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const stars = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.9 * SKY_SCALE, vertexColors: true, transparent: true, opacity: 0.9, fog: false }));
-  stars.frustumCulled = false;
-  scenery.group.add(stars);
-}
-
 /* ---------- saved options ---------- */
-const opt = { follow: true, large: false, sound: true, wide: true };
+const opt = { follow: true, large: false, sound: true, wide: true, sky: true };
 try { Object.assign(opt, JSON.parse(localStorage.getItem('oblivion.hud') || '{}')); } catch (e) { /* storage blocked */ }
 function setOpt(k, v) {
   opt[k] = v;
@@ -307,6 +294,7 @@ function setOpt(k, v) {
 function applyOpt() {
   if (AU.out) AU.out.gain.value = opt.sound ? VOLUME : 0;
   $('bSound').textContent = 'Sound: ' + (opt.sound ? 'On' : 'Off');
+  scenery.lite = !opt.sky;
   hud.configure({ follow: opt.follow, large: opt.large, wide: opt.wide, table: view === 'table' });
 }
 
@@ -450,6 +438,17 @@ function sfxRadio(dur = 0.14, loud = 0.1) {
   const n = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain();
   n.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.8; g.gain.value = loud;
   n.connect(f).connect(g).connect(AU.out); n.start(t0);
+}
+// The Earth breaking open: a blow, then a rumble that takes its time to go
+function sfxBreak() {
+  if (!AU.ctx) return;
+  const x = AU.ctx, t0 = x.currentTime, dur = 7, buf = x.createBuffer(1, Math.floor(x.sampleRate * dur), x.sampleRate), d = buf.getChannelData(0);
+  let v = 0; for (let i = 0; i < d.length; i++) { v = v * 0.985 + (Math.random() * 2 - 1) * 0.12; d[i] = v; }
+  const n = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain(), o = x.createOscillator(), h = x.createGain();
+  n.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(900, t0); f.frequency.exponentialRampToValueAtTime(90, t0 + dur);
+  g.gain.setValueAtTime(0.001, t0); g.gain.linearRampToValueAtTime(1.6, t0 + 0.12); g.gain.exponentialRampToValueAtTime(0.35, t0 + 1.6); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.frequency.setValueAtTime(92, t0); o.frequency.exponentialRampToValueAtTime(26, t0 + 2.2); h.gain.setValueAtTime(0.6, t0); h.gain.exponentialRampToValueAtTime(0.001, t0 + 2.6);
+  n.connect(f).connect(g).connect(AU.out); o.connect(h).connect(AU.out); n.start(t0); o.start(t0); o.stop(t0 + 2.7);
 }
 function sfxAlarm() {
   if (!AU.ctx) return;
@@ -677,6 +676,7 @@ function muster(units) {
 // mission: see lib/colonies.js; mission.ids: who was sent. arrive: come out of a jump. units, tech and wins are only given by tools/sim.py
 function startBattle({ mission = st.mission || C.raidMission(), arrive = false, units = null, tech = state.get().tech, wins = state.get().wins } = {}) {
   clearBattle();
+  scenery.go(mission.colony || 'home'); // a jump has already taken the sky there
   home.group.visible = false;
   document.body.classList.remove('quiet', 'home', 'open');
   st.peace = false; st.toll = null;
@@ -710,6 +710,7 @@ function goHome(card = true) {
   const report = card ? st.report : null, toll = st.toll;
   clearBattle(); st.toll = null;
   st.mission = null; st.peace = true; st.foe = 'brakk';
+  scenery.go('home');
   state.out([]);
   rooms.reset();
   document.body.classList.add('quiet', 'home');
@@ -758,7 +759,7 @@ function sendAid(call, ids) {
   if (!st.peace || st.jump || !call || state.get().ships[0].hull < C.DRIVE.minHull) return;
   const s = state.get(), mission = { ...C.aidMission(call, s.assists, s.cls >= 3), ids: ['m', ...ids] };
   for (const x of ships) x.going = ids.includes(x.unit.id);
-  jump(() => startBattle({ mission, arrive: true }), `Everyone aboard. Next stop, ${C.COLONIES[call.colony].name}.`);
+  jump(() => startBattle({ mission, arrive: true }), `Everyone aboard. Next stop, ${C.COLONIES[call.colony].name}.`, call.colony);
 }
 // Leaves a battle at a colony to defend the base. Ships, damage and salvage come along
 function jumpHome() {
@@ -769,15 +770,15 @@ function jumpHome() {
   const carry = { units: [...units, ...guard], salvage: st.winner ? {} : { ...st.salvage }, report: st.report };
   if (!st.winner) state.dropCalls(); // this colony is on its own now
   st.alert = null;
-  jump(() => startBattle({ mission: { ...C.raidMission(carry.units.length), carry }, arrive: true }), `Back to ${state.get().names.base}, as fast as she will go.`);
+  jump(() => startBattle({ mission: { ...C.raidMission(carry.units.length), carry }, arrive: true }), `Back to ${state.get().names.base}, as fast as she will go.`, 'home');
 }
 // Your ships fly into the Mothership, she stretches and is gone; then `then` builds the place she arrives at
-function jump(then, msg) {
+function jump(then, msg, place) {
   page.open(null); setPaused(false);
   if (view === 'hangar') { view = 'bridge'; placeView(false); }
   select([]); selectEnemy(null);
   const ms = ships.find((s) => s.team === 'ally' && s.kind === 'mothership' && s.alive);
-  st.jump = { then, ms, t: 0, go: -1 };
+  st.jump = { then, ms, place, t: 0, go: -1 };
   for (const l of lasers) battleRoot.remove(l.mesh);
   lasers.length = 0;
   swarm.clear();
@@ -804,6 +805,7 @@ function tickJump(dt) {
   }
   if (j.go < 0) { if (!out) { j.go = 0; sfxJump(); } return; }
   j.go += dt;
+  if (j.go > 0.3) scenery.go(j.place); // hyperspace closes in as she leaves, and opens on the next sky
   if (j.go < 0.75) { // standing on her, she must stay as she is
     if (ms !== ride) ms.root.scale.set(k.mothership * (1 - 0.6 * j.go), k.mothership * (1 - 0.6 * j.go), k.mothership * (1 + 5 * j.go * j.go));
   } else if (ms.root.visible) {
@@ -843,10 +845,11 @@ function tickRadio(dt) {
 }
 let storySeen = false;
 try { storySeen = !!localStorage.getItem('oblivion.storySeen'); } catch (e) { /* storage blocked */ }
-const EARTH = new V3(-18, -46, -68).normalize(); // from the camera to just below the Earth's middle, so the words don't cover it
+const EARTH = new V3(0, -0.12, -1).normalize(); // where the page looks: just below the Earth's middle, so the words don't cover it
 function playStory() {
   page.open(null); hud.setOpen(false);
   st.story = { i: 0, left: STORY.readTime(STORY.OPENING[0]) };
+  scenery.story(0);
   placeStory();
   page.refresh(); hud.refresh();
 }
@@ -861,7 +864,7 @@ function placeStory() {
     return;
   }
   battleRoot.rotation.y = 0;
-  camera.fov = FOV; camera.clearViewOffset();
+  camera.fov = camera.aspect < 1 ? 88 : 66; camera.clearViewOffset();
   orbit.enableDamping = false; orbit.update(); orbit.enableDamping = true;
   orbit.minDistance = 1; orbit.maxDistance = 130; orbit.rotateSpeed = 1;
   orbit.target.set(0, 0, 0);
@@ -873,12 +876,12 @@ function nextLine() {
   if (st.story.i + 1 === STORY.NAMING && !state.get().names.done) return rooms.askNames(everyone(), nextLine, true); // the player names the base and the Magpies
   if (++st.story.i >= STORY.OPENING.length) return endStory();
   st.story.left = STORY.readTime(STORY.OPENING[st.story.i]);
-  sfxRadio(0.5, 0.03);
+  if (scenery.story(st.story.i)) sfxBreak(); else sfxRadio(0.5, 0.03); // the sky acts out every line
   page.refresh(); hud.refresh();
 }
 function endStory() {
   if (!st.story) return;
-  st.story = null; storySeen = true;
+  st.story = null; storySeen = true; scenery.story(null);
   try { localStorage.setItem('oblivion.storySeen', '1'); } catch (e) { /* storage blocked */ }
   if (ships.length) { placeView(false); page.refresh(); hud.refresh(); } else begin(); // it was only being played again
 }
@@ -1987,6 +1990,7 @@ function hudState() {
       pair('HUD size', 'normal', 'Normal', 'Large', !opt.large),
       pair('Spacing', 'wide', 'Wide', 'Close', opt.wide),
       pair('Sound', 'sound', 'On', 'Off', opt.sound),
+      pair('Scenery', 'sky', 'Full', 'Light', opt.sky),
     ],
     wipe: Date.now() - wipeAt < 5000 ? 'Sure? Press again' : 'New game',
   };
@@ -2134,7 +2138,9 @@ let hudAt = 0, placeIn = 0, fresh = false;
 renderer.setAnimationLoop((now, frame) => {
   try {
     const dt = Math.min(0.05, frames.getDelta());
-    scenery.update(dt);
+    const vr = renderer.xr.isPresenting; scenery.tilt = vr || st.story || ride || view === 'hangar' ? 0 : view === 'table' ? -0.5 : st.peace ? -0.32 : -0.42; // the page looks down on the battle: bring the horizon into the picture
+    scenery.stand = vr ? 7 : -4; // in the headset the words hang below it
+    scenery.motes.visible = view !== 'table'; scenery.update(dt, vr ? [1760, 96] : [renderer.domElement.height, camera.fov]);
     if (frame) renderer.xr.updateCamera(camera); // three.js would only do this at render, leaving the HUD a frame behind the head
     if (frame && placeIn > 0) {
       // Entering VR: wait for the head pose, then start a fresh battle in front of the player

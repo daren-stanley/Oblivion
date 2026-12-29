@@ -92,7 +92,7 @@ Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions; `lib/missiles.js`: the Spaghetti Salvo
 - `lib/colonies.js`: colonies, attack sizes, Hyperdrive, repairs, raids on your station; `lib/story.js`: every line of story and radio
-- `lib/scenery.js`: Earth, Moon, Sun, debris
+- `lib/scenery.js`, `lib/places.js`, `lib/planets.js`, `lib/bake.js`: the sky, see "Skies"; `mockups/atlas/`: every place, to look at
 - `lib/tactics.js`: formations, heights and which side a shot hits
 - `tools/sim.py`: headless battle balance simulator (setup in its header); `tools/campaign.py`: whole campaigns, to check nobody gets stuck
 
@@ -387,11 +387,22 @@ His brief: "the game is in a nice place now", focus on graphics. (1) Brawlers mu
 - Gold's copy of `kestrel/` now also needs `moves.js` and `designs.js` (kestrel.js imports the latter): check `tools/kestrel.sh` there before refreshing.
 - Tested on the page (desktop, phone) and in an emulated Quest 3: battle 296 draws, 153k triangles; Labs 130 draws.
 
+## Skies (29 Dec 2026, built and merged; NOT yet seen by Daren on the headset)
+**He picked base A, The Keel** (ten steps). His brief for this: units look great, now the scenery needs a real wow effect like Homeworld's, that carries through to the solar system (interplanetary engines) and
+the whole galaxy (warp); plan it now and build something jaw-dropping for first-time players. The plan is "Skies and travel" in `docs/SCOPE.md`; tiers, places and names are Claude's proposals.
+- **The opening acts out the story** (`BEATS` in `lib/scenery.js`, one entry per line of `STORY.OPENING`; keep them in step): whole Earth, Gate, fleet lamps out, the crust breaks (`sfxBreak`), ash, the Sun behind the Earth, sunrise. Skipping settles into the present in a few seconds.
+- **Earth** is one model for both whole and broken: the shell round the wound (mid Atlantic) is cut into 96 pieces that fit exactly; `open` 0 to 1 moves them, `ash` 0 to 1 is the eleven years. Coastlines: `lib/land.webp`, from Natural Earth (public domain).
+- **Places** are data (`lib/places.js`): sky colours, Sun, bodies, rubble, Gate, dead fleet, light on the ships. A colony's id is its place's id, so every call has its own sky. `scenery.go(place)` changes it behind a hyperspace shell; `jump` starts it. `wild(n)` makes a system from any number.
+- **Cost:** skies (1024 a side) and planets are painted once into cube maps, one face per frame while travelling, so drawing them is 1 to 5 texture reads a pixel. Shaders write screen colours directly. The viewer is always at the sky's origin.
+  Emulated Quest, both eyes: battle 274 draws, 195k triangles (was 296 and 153k); home 144 draws, 196k; opening 30 draws. **Frame rate on the real headset is NOT checked.** If it drops: Options > Scenery > Light hides ring dust, embers, small rocks and dead ships. Next cuts: `FACE`, then the Earth's cloud reads.
+- On the page the sky is tilted down (`scenery.tilt`), because the camera looks down on the battle; never in VR. In VR the opening's Earth stands higher (`stand`) and the words hang below it.
+- The ships' key light follows the place's Sun but always comes a little from the front. Keep places dark enough in the middle to read ships: Bonfire Works had to be calmed for that.
+- **Star atlas** `mockups/atlas/` (https://daren-stanley.github.io/Oblivion/mockups/atlas/): all places of all three tiers, and the opening. `tools/atlas.mjs` takes pictures of it. `?sky=0.5` in the game paints at half size; the simulators use 0.05.
+- Tested on the page (desktop, phone), by a full jump, for leaks over repeated trips, with `sim.py` and `campaign.py`, and in an emulated Quest 3.
+
 ## Next steps
-0. His pick of the three base concepts (A Keel, B Shipyard, C Walls) and whether it becomes ten steps; then his verdict on the poses, the rest of the design book and the tech tree (his edits, pasted in chat). Then on evasion, attack runs, torpedoes, flak and the big salvo, and whether Fair is too easy now. Then on the Hangar list, the salvo (look, sound, damage, frame rate), the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
-1. Decide with him, then build the Ark and Fortress: what travelling means for raids, colonies and "home", and how the search for a new home ends.
+0. His headset verdict on the skies: frame rate first, then the opening, then whether ships read well in front of each place. Then build base A, The Keel, as ten `CLASSES` (list of what that needs: end of the design book notes); then his verdict on the poses, the rest of the design book and the tech tree (his edits, pasted in chat). Then on evasion, attack runs, torpedoes, flak and the big salvo, and whether Fair is too easy now. Then on the Hangar list, the salvo (look, sound, damage, frame rate), the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
+1. The solar system as places to go: missions at Mars and beyond, opened by the Tug's engines (his OK on the tiers first). Decide with him, then build the Ark and Fortress: what travelling means for raids, colonies and "home", and how the search for a new home ends.
 2. The MODE button, so the player picks a Kestrel's shape (the shapes differ in evasion and firing angle now); the Brakk fighters' claw-out assault form.
 3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
 4. The enemy uses formations and heights too; VR sets an exact height by raising the hand.
-
-Later, not urgent: a richer star field (he finds this one too simple and boring).

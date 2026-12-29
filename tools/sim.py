@@ -84,7 +84,7 @@ def main():
             while len(res) < total:
                 pg = b.new_page(viewport={'width': 300, 'height': 200})
                 pg.route('**/*', serve)
-                pg.goto('http://localhost/')
+                pg.goto('http://localhost/?sky=0.05')
                 pg.wait_for_function('window.T')
                 res += pg.evaluate(SIM, [mode, min(BATCH, total - len(res)), CAP, DT, foe, hero, wins, tech, tac, fleet])
                 pg.close()
