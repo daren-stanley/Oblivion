@@ -103,6 +103,7 @@
     #bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
     #bar button { padding: 0 2px; height: 40px; font-size: 12px; }
     #notices { top: 176px; width: calc(100vw - 20px); }
+    body:has(#foes .row:nth-of-type(7)) #notices { top: 198px; }
     #radio { font-size: 13px; }
     #story p { font-size: 18px; }
     body.quiet #notices { top: 72px; }
