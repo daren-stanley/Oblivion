@@ -24,7 +24,7 @@ button[aria-pressed=true]{background:var(--navy);color:#fff}#top button[aria-pre
 import * as THREE from 'three';
 const $ = (i) => document.getElementById(i), root = new URL('../../', location.href), get = (f) => import(new URL(f, root));
 try {
-const [{ packKestrel }, { createMover, TIERS }, { DESIGNS }, { buildBase }, S] = await Promise.all([get('kestrel/pack.js'), get('kestrel/moves.js'), get('kestrel/designs.js'), get('lib/station.js'), get('mockups/designs/stages.js?v=5')]);
+const [{ packKestrel }, { createMover, TIERS }, { DESIGNS }, { buildBase }, S] = await Promise.all([get('kestrel/pack.js'), get('kestrel/moves.js'), get('kestrel/designs.js'), get('mockups/base/station.js'), get('mockups/designs/stages.js?v=6')]);
 const r = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.5, 900), SUN = new THREE.Color(0xf3b53a), NIGHT = new THREE.Color(0x0b1228), sky = new THREE.HemisphereLight(0xffffff, 0xcaa877, 1.5), sun = new THREE.DirectionalLight(0xffffff, 2.6);
 scene.add(sky, sun); const birds = new THREE.Group(), home = new THREE.Group(); scene.add(birds, home);

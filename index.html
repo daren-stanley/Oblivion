@@ -90,6 +90,7 @@
     .row:disabled .bars { display: none; }
     .row:disabled .tag { grid-column: 1 / -1; }
     #foes .row { font-size: 11px; padding: 7px 4px; }
+    #foes:has(.row:nth-of-type(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; }
     #hostiles { top: 68px; }
     #soft { display: inline-block; margin: 2px 4px; } #best { display: inline; margin: 2px 4px; }
     #allies { top: auto; bottom: calc(146px + env(safe-area-inset-bottom)); }
@@ -193,7 +194,7 @@ const report = (e) => { if (!/no WebGL/.test(e && e.message)) showErr(e); }; // 
 addEventListener('error', (e) => report(e.error || e));
 addEventListener('unhandledrejection', (e) => report(e.reason));
 
-let THREE, OrbitControls, tierOf, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, createSticks, REACH, createHud, createPage, createHangar, createEffects, createMissiles, U, R, X, C, STORY, BASE, buildColony, createHome, FRAME, createRooms, clock, createHomePage;
+let THREE, OrbitControls, tierOf, buildMothership, buildFighter, buildCorvette, buildStationCore, buildSolarSystemScenery, createSticks, REACH, createHud, createPage, createHangar, createEffects, createMissiles, U, R, X, C, STORY, BASE, buildColony, createHome, FRAME, SIDE, createRooms, clock, createHomePage;
 const VER = '?v=' + Date.now(); // one stamp for all, so modules that share a file share one copy
 try {
   THREE = await import('three');
@@ -209,7 +210,7 @@ try {
   STORY = await import('./lib/story.js' + VER);
   BASE = await import('./lib/base.js' + VER);
   ({ createRooms, clock } = await import('./lib/rooms.js' + VER));
-  ({ createHome, FRAME } = await import('./lib/home.js' + VER));
+  ({ createHome, FRAME, SIDE } = await import('./lib/home.js' + VER));
   ({ createHomePage } = await import('./lib/homepage.js' + VER));
   ({ createHangar } = await import('./lib/hangar.js' + VER));
   ({ createEffects } = await import('./lib/effects.js' + VER));
@@ -560,7 +561,7 @@ const poseTier = (unit) => tierOf(unit.crew[0] ? BASE.levelOf(unit.crew[0]) : 1,
 function spawnEntity(team, kind, pos, slotIndex = 0, unit = null) {
   const faction = team === 'ally' ? 'remnant' : st.foe, look = team === 'ally' ? 'ally' : st.foe, hero = aceOf(unit);
   let built;
-  if (kind === 'station') built = st.mission && st.mission.colony ? buildColony(C.COLONIES[st.mission.colony].look) : buildStationCore();
+  if (kind === 'station') built = st.mission && st.mission.colony ? buildColony(C.COLONIES[st.mission.colony].look) : buildStationCore(state.get().cls, state.get().solar);
   else if (kind === 'mothership') built = buildMothership(look);
   else if (kind === 'corvette') built = buildCorvette(look);
   else built = buildFighter(look, hero, unit && unit.model);
@@ -703,7 +704,7 @@ function startBattle({ mission = st.mission || C.raidMission(), arrive = false, 
 
   placeView(false);
   setMsg(`${home_ ? `A Brakk raid on ${station.name}` : `${station.name} is under attack by ${mission.foe === 'pirate' ? 'pirates' : 'Brakk'}`}: ${C.fleetWords(mission.fleet)}.`);
-  if (home_) say('contacts'); else { say('aid'); say('arrive'); }
+  if (home_) say('contacts'); else { say('aid'); if (C.COLONIES[mission.colony].far) say('at_' + mission.colony); say('arrive'); }
 }
 // Between battles: the base, with your ships in their berths. report: how the battle went, for the summary card
 function goHome(card = true) {
@@ -723,7 +724,7 @@ function goHome(card = true) {
 function berthShips() {
   for (const s of [...ships]) { battleRoot.remove(s.root, s.orderLine); if (s.craft) s.craft.dispose(); }
   ships.length = 0;
-  const s = state.get(), r = BASE.roster(s), n = {}; st.tech = s.tech; st.wins = s.wins;
+  const s = state.get(), r = BASE.roster(s), n = {}; home.cls = s.cls; st.tech = s.tech; st.wins = s.wins;
   for (const x of s.ships) {
     const at = home.berth(x.kind, n[x.kind] = (n[x.kind] ?? -1) + 1), e = spawnEntity('ally', x.kind, at.pos, ships.length, { ...x, crew: r[x.id].crew });
     e.berth = n[x.kind]; e.root.rotation.set(0, at.turn, 0); e.forward.set(Math.sin(at.turn), 0, Math.cos(at.turn));
@@ -757,9 +758,9 @@ function goOn() {
 // The call has been accepted and the ships picked: they go aboard, and the Mothership jumps
 function sendAid(call, ids) {
   if (!st.peace || st.jump || !call || state.get().ships[0].hull < C.DRIVE.minHull) return;
-  const s = state.get(), mission = { ...C.aidMission(call, s.assists, s.cls >= 3), ids: ['m', ...ids] };
+  const s = state.get(), mission = { ...C.aidMission(call, s.assists, BASE.armoured(s)), ids: ['m', ...ids] };
   for (const x of ships) x.going = ids.includes(x.unit.id);
-  jump(() => startBattle({ mission, arrive: true }), `Everyone aboard. Next stop, ${C.COLONIES[call.colony].name}.`, call.colony);
+  jump(() => startBattle({ mission, arrive: true }), `Everyone aboard. Next stop, ${C.placeName(call.colony)}.`, call.colony);
 }
 // Leaves a battle at a colony to defend the base. Ships, damage and salvage come along
 function jumpHome() {
@@ -930,11 +931,22 @@ function tickHome(dt) {
       berthShips();
     }
     const u = rooms.ui, bay = u.room === 'hangar' && !u.launch ? state.get().ships[u.bay]?.id : null;
-    for (const s of ships) { s.ring.visible = u.launch ? u.picks.includes(s.unit.id) : bay === s.unit.id; if (s.kind === 'mothership') s.pos.copy(home.berth('mothership', 0).pos); }
+    for (const s of ships) { s.ring.visible = u.launch ? u.picks.includes(s.unit.id) : bay === s.unit.id; const at = home.berth(s.kind, s.berth); s.pos.copy(at.pos); s.root.rotation.set(0, at.turn, 0); } // they move when a bigger base is looked at or built
   }
-  const d = view === 'hangar' ? 0 : home.turn(battleRoot, camera, dt);
+  const vr = renderer.xr.isPresenting, d = view === 'hangar' ? 0 : home.turn(battleRoot, tmpDir.copy(camera.position).sub(vr ? battleRoot.position : orbit.target), dt);
   if (d) { battleRoot.rotation.y += d; turned += d; battleRoot.updateMatrixWorld(true); }
   home.tick(dt, frames.elapsedTime, lights, camera, { tour: st.tour ? STORY.TOUR[Math.max(0, st.tour.i)].lit : null, quiet: !!rooms.ui.card || !!rooms.ui.naming });
+  if (vr && view !== 'hangar' && home.cls !== st.placed) placeHome();
+}
+// In VR a bigger base must stand further away, or on the table be smaller. Keeps the direction the player had it in
+function placeHome() {
+  st.placed = home.cls;
+  const v = look3d(), [wide, mid] = FRAME[home.cls - 1], table = view === 'table', to = tmpDir.copy(battleRoot.position).sub(camera.position).setY(0);
+  if (to.lengthSq() < 1e-6) to.set(0, 0, -1);
+  battleRoot.scale.setScalar(v.scale);
+  battleRoot.position.copy(camera.position).addScaledVector(to.normalize(), table ? 1 : 14.5 * wide);
+  battleRoot.position.y = table ? clamp(camera.position.y - 0.34, 0.55, 1.15) - (mid - 0.1) * v.scale : camera.position.y - 4 * wide ** 0.7 - mid;
+  battleRoot.updateMatrixWorld(true);
 }
 // What a ray points at round the base: { room } or { ship }, or null
 function pickHome(ray) {
@@ -956,15 +968,15 @@ const atHome = () => st.peace && !st.jump && !st.story;
 // The screens to draw: everything at home, or only the names card over the story or a battle
 const homeView = () => (atHome() ? (view === 'hangar' ? { ...rooms.view(), panel: null, ticker: [] } : rooms.view()) : rooms.ui.naming ? { only: true, naming: rooms.view().naming } : null);
 // On the page the base sits in the gap between the screens, and moves over when one opens
-const gap = { l: 0, r: 0, t: 0, b: 0, d: 0 };
+const gap = { l: 0, r: 0, t: 0, b: 0, d: 0, wide: 1 };
 function homeCamera(dt) {
   if (view === 'hangar') return;
-  const W = innerWidth, H = innerHeight, k = dt ? 1 - Math.exp(-dt * 6) : 1, want = homePage.free(), [wide, mid] = FRAME[home.cls - 1];
+  const W = innerWidth, H = innerHeight, k = dt ? 1 - Math.exp(-dt * 6) : 1, slow = dt ? 1 - Math.exp(-dt * 3.2) : 1, want = homePage.free(), f = home.focus(rooms.ui.launch ? null : rooms.ui.room);
   for (const a of ['l', 'r', 't', 'b']) gap[a] += (want[a] - gap[a]) * k;
   const w = Math.max(120, W - gap.l - gap.r), h = Math.max(120, H - gap.t - gap.b), t = Math.tan(HOME_FOV * Math.PI / 360);
-  const d = Math.max((W <= 940 ? 5.4 : 6.4) / (t * w / H), 4.6 / (t * h / H)) * wide;
-  orbit.target.y += (mid - orbit.target.y) * k;
-  if (!gap.d) camera.position.set(0, Math.sin(0.42) * d + mid, Math.cos(0.42) * d); else camera.position.sub(orbit.target).multiplyScalar(d / gap.d).add(orbit.target);
+  const d = Math.max((W <= 940 ? 5.4 : 6.4) / (t * w / H), 4.6 / (t * h / H)) * (gap.wide += (f.wide - gap.wide) * slow);
+  tmpDir.copy(orbit.target); orbit.target.lerp(f.at.applyAxisAngle(Y_AXIS, battleRoot.rotation.y), slow); camera.position.add(orbit.target).sub(tmpDir); // the camera travels along
+  if (!gap.d) camera.position.set(0, Math.sin(0.42) * d, Math.cos(0.42) * d).add(orbit.target); else camera.position.sub(orbit.target).multiplyScalar(d / gap.d).add(orbit.target);
   gap.d = d; orbit.minDistance = d * 0.45; orbit.maxDistance = d * 1.6;
   camera.setViewOffset(W, H, -(gap.l - gap.r) / 2, -(gap.t - gap.b) / 2, W, H); camera.updateProjectionMatrix();
 }
@@ -986,7 +998,7 @@ const VIEWS = {
 // A life-size Kestrel to walk round. The battle waits meanwhile
 VIEWS.hangar = { ...VIEWS.bridge, ray: 30 };
 // At home there is only the base: life-size in space, or on the table. Standing on a ship waits for the next battle
-const ALL_ONE = VIEWS.bridge.shipScale, HOME_VIEWS = { bridge: { scale: 1, ray: 40, shipScale: ALL_ONE }, table: { scale: 0.05, ray: 2.5, shipScale: ALL_ONE } }, HOME_FOV = 34;
+const ALL_ONE = VIEWS.bridge.shipScale, HOME_VIEWS = { bridge: { scale: 1, ray: 90, shipScale: ALL_ONE }, table: { get scale() { return 0.05 / FRAME[home.cls - 1][0]; }, ray: 2.5, shipScale: ALL_ONE } }, HOME_FOV = 34;
 const look3d = () => (!st.peace || view === 'hangar' ? VIEWS[view] : HOME_VIEWS[view === 'table' ? 'table' : 'bridge']);
 const VIEW_NAMES = { bridge: 'Command', table: 'Tabletop', station: 'Station', mothership: 'Mothership', hangar: 'Hangar' };
 let view = 'bridge';
@@ -1025,14 +1037,14 @@ function placeView(close) {
   home.group.visible = st.peace && !st.story; grid.visible = !st.peace;
   if (v.ride) placeRide(v);
   else if (st.peace && !renderer.xr.isPresenting) {
-    battleRoot.rotation.y = 0; battleRoot.position.set(0, 0, 0); battleRoot.scale.setScalar(1);
-    camera.fov = HOME_FOV; orbit.target.set(0, FRAME[home.cls - 1][1], 0); gap.d = 0; homeCamera(0); orbit.update();
+    battleRoot.rotation.y = turned = -SIDE(home.cls); battleRoot.position.set(0, 0, 0); battleRoot.scale.setScalar(1);
+    camera.fov = HOME_FOV; gap.d = 0; homeCamera(0); orbit.update();
   }
   else if (renderer.xr.isPresenting) {
     vF.set(0, 0, -1).applyQuaternion(camera.quaternion);
     const yaw = Math.atan2(-vF.x, -vF.z);
     battleRoot.rotation.y = yaw;
-    const [wide, mid] = FRAME[home.cls - 1], base = view === 'table' ? new V3(0, -0.34, -1.0 * wide) : new V3(0, -4 - mid, -14.5 * wide);
+    const [wide, mid] = FRAME[home.cls - 1], base = view === 'table' ? new V3(0, -0.34, -1.0) : new V3(0, -4 * wide ** 0.7 - mid, -14.5 * wide); if (st.peace) { st.placed = home.cls; battleRoot.rotation.y -= SIDE(home.cls); turned -= SIDE(home.cls); }
     const off = (st.peace ? base : close ? v.recenter : v.start).clone().addScaledVector(focus, -v.scale);
     battleRoot.position.copy(camera.position).add(off.applyAxisAngle(Y_AXIS, yaw));
     if (view === 'table') battleRoot.position.y = clamp(battleRoot.position.y, 0.55, 1.15);
@@ -1055,7 +1067,7 @@ function placeView(close) {
   for (const s of ships) s.root.scale.setScalar(v.shipScale[s.kind]);
   hud.configure({ table: view === 'table' });
   hud.snap();
-  scene.fog.density = 0.0055 / Math.max(1, v.scale);
+  scene.fog.density = st.peace ? 0.0008 : 0.0055 / Math.max(1, v.scale); // a big base stands far away, and must not fade
   $('bView').textContent = 'View: ' + VIEW_NAMES[view];
 }
 
@@ -1588,8 +1600,8 @@ function finishBattle(winner, why = '') {
   // Overrun at home, or nobody left to jump back: the raiders help themselves. The first battles are spared
   const place = ships.find((s) => s.kind === 'station').name, alive = ships.filter((s) => s.alive && s.unit), hulls = {};
   for (const s of alive) hulls[s.unit.id] = why === 'forfeit' && s.kind === 'mothership' ? 0 : s.hp / s.maxHp;
-  const armoured = state.get().cls >= 3, toll = !won && !armoured && (raid || (!aid && state.get().assists >= C.HOME_RAID.after)) ? state.ransack() : null;
-  const got = state.battleOver({ won, loot, assist: aid, tier: m.tier || 'raid', ships: hulls, crew: alive.flatMap((s) => s.unit.crew.map((c) => c.id)) });
+  const armoured = BASE.armoured(state.get()), toll = !won && !armoured && (raid || (!aid && state.get().assists >= C.HOME_RAID.after)) ? state.ransack() : null;
+  const got = state.battleOver({ won, loot, assist: aid, colony: m.colony, tier: m.tier || 'raid', ships: hulls, crew: alive.flatMap((s) => s.unit.crew.map((c) => c.id)) });
   const was = m.carry && m.carry.report; // a colony was saved just before this raid: one card for both
   if (was) { got.rows = [...was.rows, ...got.rows.filter((x) => !was.rows.some((o) => o.k === x.k))]; got.up = [...was.up, ...got.up]; got.joined ||= was.joined; }
   st.report = { won, ...got, why, aid, toll, raid: raid && won, foe: m.foe, place, lost: [...(was ? was.lost : []), ...Object.values(st.lost)] };

@@ -88,6 +88,7 @@ Phase 1.6 step 3 built and merged, NOT yet seen by him on the headset:
 - `lib/hangar.js`: the life-size Kestrel view
 - `lib/tree.js`: what unlocks what; `tree.html`: the viewer and editor
 - `lib/units.js`: every unit's stats and the heroes; `lib/state.js`: the save, resources and salvage tables
+- `lib/keel.js`: how the base grows, ten steps of shapes, see "The Keel in ten steps"
 - `lib/base.js`, `lib/rooms.js`, `lib/home.js`, `lib/homepage.js`, `lib/station.js`: the base between battles, see "The base in the game"
 - `lib/ships.js`: ship, station, turret, shield and bar builders
 - `lib/style.js`: Mk I palettes and the two-draw ship builder; `lib/effects.js`: explosions; `lib/missiles.js`: the Spaghetti Salvo
@@ -400,9 +401,31 @@ the whole galaxy (warp); plan it now and build something jaw-dropping for first-
 - **Star atlas** `mockups/atlas/` (https://daren-stanley.github.io/Oblivion/mockups/atlas/): all places of all three tiers, and the opening. `tools/atlas.mjs` takes pictures of it. `?sky=0.5` in the game paints at half size; the simulators use 0.05.
 - Tested on the page (desktop, phone), by a full jump, for leaks over repeated trips, with `sim.py` and `campaign.py`, and in an emulated Quest 3.
 
+## The Keel in ten steps, and the planets (30 Dec 2026, built and merged; NOT yet seen by Daren)
+His request: "build the base steps and the next thing on the list". **This replaces older notes above** on the five `CLASSES`, `FAR`, the Citadel and "Not yet". Numbers, names and perks are Claude's proposals.
+- **Files:** `lib/keel.js` shapes (`LAYERS`), where the rooms stand (`SPOTS`) and the solar wings; `CLASSES` and `PERK` in `lib/base.js` for prices, times and what each step gives. `lib/station.js` keeps the rooms; its `grow(cls, solar)` moves them. The design book uses `keel.js` too,
+  and a frozen copy of the old station in `mockups/base/station.js`. The old base mockup page itself has not loaded since the Skies change (it still uses the old scenery call); the game replaced it.
+- **Steps** (time; what it gives): 2 Spine (2 h; 4 beds), 3 Lifeline (6 h; power, stores +25%), 4 Tug (12 h; the planets), 5 Skeleton (1 day; room for 7 on a jump), 6 Hull (1.5; 4 beds), 7 Armour (2; no raids while out), 8 Ark (3; room for everyone, 10), 9 Warship (4; repairs twice as fast), 10 Wandering Fortress (7; +1 experience a win).
+  Still offered from 6 saved colonies on (`step` 7). All ten can be built. **Home stays at Earth for now**, also with engines: whether it travels is his decision, see Next steps.
+- **Save v3:** old sizes 1 to 5 became steps 1, 5, 7, 8, 10 (`OLD_CLS`), so nothing paid for is lost; a tech tree edited on his device is converted too (`v` in `lib/tree.js`).
+- **Looking at it:** from step 2 the base is seen from three quarters (`SIDE`), and on the page the camera flies to the room that is open (`focus` in `lib/home.js`). In VR it stands further away or is smaller on the table (`placeHome`), and never moves towards the player. `FRAME`, `BERTH` per layout.
+  A raid on the base shows the grown base, small and side on (`buildStationCore(cls, solar)`); hit size is unchanged.
+- **Planets:** `COLONIES` with `far` (Red Kettle at Mars, Loose Change in the Belt, The Storm Cellar at Jupiter, The Ring Road at Saturn, The Far Shed at Neptune), three new shapes in `lib/ships.js` (`domes`, `rock`, `skimmer`). With the Tug the second call is always from beyond the Moon.
+  They open one at a time, in order (`first`: the attack on the first visit), wait without a deadline until the first visit, and get one size smaller per recent defeat. Thanks are 1.5 times as much and always hold 2 or 3 Platinum. `s.far`: planets saved.
+- New attack **Siege**: Mothership, 4 fighters, 2 Corvettes, only at Neptune and later at any planet.
+- Tested on the page (desktop, phone), old saves, a full jump, room picking, and an emulated Quest 3, both eyes: step 10 at home 212 draws and 234k triangles (Outpost was 144 and 196k), a siege with 7 of your ships 378 draws and 197k. **Frame rate on the headset is NOT checked.**
+
+| Siege, Brakk, 20 battles | 3+1 ships, 14 wins, upgrades 2 | 5+2 ships, 20 wins, upgrades 3 |
+|---|---|---|
+| Do nothing | 0% | 85% |
+| Focus fighters one by one | 0% | 85% |
+| Use counters and dock | 5% | 100% |
+
+`tools/campaign.py 40 good tug 720` (starts at the Tug, 12 hours between battles, 3 runs): Skeleton after 7 or 8 battles, all planets saved by battle 8 or 9, step 7 or 8 after 40. A fair player gets stuck on Saturn or Neptune when always answering that call (measured before attacks shrank after a defeat); the Earth calls are the way out.
+
 ## Next steps
-0. His headset verdict on the skies: frame rate first, then the opening, then whether ships read well in front of each place. Then build base A, The Keel, as ten `CLASSES` (list of what that needs: end of the design book notes); then his verdict on the poses, the rest of the design book and the tech tree (his edits, pasted in chat). Then on evasion, attack runs, torpedoes, flak and the big salvo, and whether Fair is too easy now. Then on the Hangar list, the salvo (look, sound, damage, frame rate), the base, names, picking ships and levels. Also still open: story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
-1. The solar system as places to go: missions at Mars and beyond, opened by the Tug's engines (his OK on the tiers first). Decide with him, then build the Ark and Fortress: what travelling means for raids, colonies and "home", and how the search for a new home ends.
+0. His verdict on the ten steps and the planets, headset first: frame rate at step 10 and in a siege, whether a base this long is comfortable to look at, whether prices and times feel right (step 10 is a long way off). Then still open from before: skies and opening, poses, the rest of the design book (KF-2 to KF-4) and the tech tree (his edits, pasted in chat); evasion, attack runs, torpedoes, flak, the big salvo, whether Fair is too easy; Hangar list, base, names, levels; story, jump, raid alarm, groups, formations, thumbsticks. His friend's on browser play.
+1. **Decide with him: does home travel?** Today the Tug only throws the Reluctant to the planets. Proposal: from the Ark on, the base can be parked at any planet already saved, with that sky and that planet's calls. Then warp and the galaxy (skies are built), waking the Gate, and how the search for a new home ends.
 2. The MODE button, so the player picks a Kestrel's shape (the shapes differ in evasion and firing angle now); the Brakk fighters' claw-out assault form.
 3. Last viewpoint: his own mecha in the battle, once Gold's cockpit is approved.
 4. The enemy uses formations and heights too; VR sets an exact height by raising the hand.

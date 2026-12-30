@@ -121,7 +121,7 @@ The scenery is a reward: every step out from Earth shows something the player ha
 | Tier | Opens with (base A, The Keel) | Places | State |
 | :--- | :--- | :--- | :--- |
 | **Earth orbit** | Hyperdrive | Low orbit, and a different view for each of the six colonies | **In the game** |
-| **Solar system** | Interplanetary engines: step 4, *Tug* | Mars, the Belt, Jupiter, Saturn, Neptune | Skies built, in the star atlas; no missions yet |
+| **Solar system** | Interplanetary engines: step 4, *Tug* | Mars, the Belt, Jupiter, Saturn, Neptune | **In the game** (30 Dec 2026): one colony at each, opened one after another |
 | **The galaxy** | Warp: step 8, *Ark*, by waking the dead Warp Gate that hangs in the sky from the first minute | The Nursery, The Drain (a black hole), The Green Lamp, and any number of systems made from a number (`wild(n)`) | Skies built, in the star atlas; no map or missions yet |
 
 * **First five minutes:** the opening acts out the story. Earth is whole and blue, the Gate opens, the fleet's lamps go out, the crust breaks and lifts, eleven years of ash settle, the Sun goes behind the Earth and comes up again as the fleet wakes.

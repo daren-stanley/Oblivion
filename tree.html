@@ -43,7 +43,7 @@ const BUILT_IN = JSON.stringify(T.tidy(T.TREE)), read = (k) => { try { return JS
 let tree = T.current(), save = null, tab = 'fighter', sel = null, edit = false, pick = null, past = [], sayT;
 function loadSave() { // only what the tree needs; the game cleans its own save
   const d = read('oblivion.save'); if (!d || typeof d !== 'object') { save = null; return; }
-  save = { tech: {}, res: d.res || {}, cls: d.cls || 1, ships: Array.isArray(d.ships) ? d.ships : [], assists: d.assists || 0 };
+  save = { tech: {}, res: d.res || {}, cls: d.v >= 3 ? d.cls || 1 : B.OLD_CLS[d.cls] || 1, ships: Array.isArray(d.ships) ? d.ships : [], assists: d.assists || 0 };
   for (const k in U.BRANCHES) save.tech[k] = U.keepLevels(k, (d.tech || {})[k] || {});
 }
 const missing = (id) => T.needs(id, tree).filter((x) => !T.isIdea(x) && !T.has(save, x));
@@ -51,13 +51,13 @@ function facts(id) { // cost, time and effect of a step
   const [a, b, c] = id.split(':');
   if (a === 'idea') { const x = tree.ideas.find((y) => y.id === id); return { kind: 'An idea, not in the game yet', what: x.what }; }
   if (a === 'ship') { const m = B.MODELS[b]; return { kind: 'Ship, built in the Workshop', what: m.what, cost: { energy: m.energy, 'hull metal': m.hull, ...m.extra }, time: m.time, also: [m.saved && `${m.saved} saved colonies`, m.level > 1 && `a level ${m.level} pilot`].filter(Boolean) }; }
-  if (a === 'class') { const x = B.CLASSES[b - 1]; return { kind: 'Size of the base', what: x.what, cost: x.cost, time: x.time, soon: x.soon }; }
+  if (a === 'class') { const x = B.CLASSES[b - 1]; return { kind: 'Size of the base', what: x.what, cost: x.cost, time: x.time }; }
   const n = +c, info = U.STAT_INFO.find((x) => x[0] === b), v = (l) => U.unitStats('remnant', a, null, U.techShares({ [b]: l }))[b] + (info[3] || '');
   return { kind: 'Upgrade, made in the Labs', what: `${info[2]}. ${info[1]} ${v(n - 1)} → ${v(n)}`, cost: U.techCost(a, b, n - 1), time: B.labTime(n - 1) };
 }
 function stateOf(id) { // done, now (can be paid for), next, lock, or plain when there is no save
   if (T.isIdea(id)) return 'idea'; if (!save) return 'plain'; if (T.has(save, id)) return 'done';
-  const f = facts(id), b = T.before(id); if ((b && !T.has(save, b)) || missing(id).length || f.soon) return 'lock';
+  const f = facts(id), b = T.before(id); if ((b && !T.has(save, b)) || missing(id).length) return 'lock';
   const c = { ...f.cost }; if (c['hull metal']) { const k = (save.res.stubbornium || 0) > (save.res.crabonite || 0) ? 'stubbornium' : 'crabonite'; c[k] = (c[k] || 0) + c['hull metal']; delete c['hull metal']; if (save.assists < B.MODELS[id.split(':')[1]].saved) return 'lock'; }
   return Object.entries(c).every(([k, n]) => (save.res[k] || 0) >= n) ? 'now' : 'next';
 }
@@ -86,7 +86,7 @@ function draw() {
   $('board').style.height = L.H + 'px'; $('board').className = lit ? 'dimmed' : '';
   $('board').innerHTML = `<svg aria-hidden="true"><defs><marker id="a" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="#ff9f5a"/></marker></defs>${svg}</svg>` + L.labels.map((l) => `<div class="st" style="top:${l.y}px;--lab:${l.w - 6}px">${l.text}<small>${l.sub}</small></div>`).join('') + L.nodes.map((n) => {
     const s = stateOf(n.id), f = n.r ? null : facts(n.id), far = T.needs(n.id, tree).some((x) => !at[x]);
-    return `<button class="n ${n.r ? 'lv' : 'cd'} ${s === 'now' ? 'dot' : ''} ${s} ${far ? 'far' : ''} ${sel === n.id ? 'on' : ''} ${lit && lit.has(n.id) ? 'lit' : ''}" data-n="${n.id}" style="left:${n.x}px;top:${n.y}px;${n.r ? '' : `width:${n.w}px`}" aria-label="${esc(T.label(n.id, tree))}, ${{ done: 'done', now: 'can be started now', next: 'next, not enough yet', lock: 'locked', idea: 'idea', plain: '' }[s]}">${n.r ? n.id.split(':')[2] : `<span>${esc(T.label(n.id, tree))}</span><small>${s === 'idea' ? 'Idea' : f.soon ? 'Not in the game yet' : s === 'done' ? 'Yours' : f.time ? span(f.time) : 'From the start'}</small>`}</button>`; }).join('');
+    return `<button class="n ${n.r ? 'lv' : 'cd'} ${s === 'now' ? 'dot' : ''} ${s} ${far ? 'far' : ''} ${sel === n.id ? 'on' : ''} ${lit && lit.has(n.id) ? 'lit' : ''}" data-n="${n.id}" style="left:${n.x}px;top:${n.y}px;${n.r ? '' : `width:${n.w}px`}" aria-label="${esc(T.label(n.id, tree))}, ${{ done: 'done', now: 'can be started now', next: 'next, not enough yet', lock: 'locked', idea: 'idea', plain: '' }[s]}">${n.r ? n.id.split(':')[2] : `<span>${esc(T.label(n.id, tree))}</span><small>${s === 'idea' ? 'Idea' : s === 'done' ? 'Yours' : f.time ? span(f.time) : 'From the start'}</small>`}</button>`; }).join('');
   $('tabs').firstElementChild.innerHTML = Object.entries(T.TABS).map(([k, t]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('');
   $('mView').setAttribute('aria-pressed', !edit); $('mEdit').setAttribute('aria-pressed', edit); $('tools').hidden = !edit; $('tUndo').disabled = !past.length; $('tCopy').disabled = $('tReset').disabled = JSON.stringify(tree) === BUILT_IN;
   const h = $('hint'); h.className = pick ? 'pick' : '';
@@ -98,7 +98,7 @@ function sheet() {
   const el = $('sheet'), wide = innerWidth >= 900; el.hidden = !sel || !!pick && !wide; document.body.style.setProperty('--sheet', '0px'); if (!sel) return;
   const f = facts(sel), s = stateOf(sel), idea = T.isIdea(sel), b = T.before(sel), own = T.needs(sel, tree), next = unlocks(sel), miss = save ? [b, ...own].filter((x) => x && !T.isIdea(x) && !T.has(save, x)) : [];
   const chip = (x, cut) => `<li><button data-n="${x}" class="${save && !T.isIdea(x) && T.has(save, x) ? 'ok' : ''}">${esc(T.label(x, tree))}</button>${cut ? `<button data-cut="${x}" aria-label="No longer needs ${esc(T.label(x, tree))}">×</button>` : ''}</li>`;
-  const word = { done: '<p class="yes">Done</p>', now: '<p class="yes">Ready to start</p>', next: '<p>Open, but you need more resources</p>', lock: f.soon ? '<p>Designed, not in the game yet</p>' : miss.length ? '' : '<p>Locked</p>', idea: '', plain: '' }[s];
+  const word = { done: '<p class="yes">Done</p>', now: '<p class="yes">Ready to start</p>', next: '<p>Open, but you need more resources</p>', lock: miss.length ? '' : '<p>Locked</p>', idea: '', plain: '' }[s];
   el.innerHTML = `<div class="top"><div><h2>${esc(T.label(sel, tree))}</h2><small>${f.kind}</small></div><button class="x" data-x aria-label="Close">×</button></div>`
     + (idea && edit ? `<label>Name<input id="iName" maxlength="40" value="${esc(T.label(sel, tree))}"></label><label>What it does<textarea id="iWhat" maxlength="300">${esc(f.what)}</textarea></label><label>Shown in<select id="iTab">${Object.entries(T.TABS).map(([k, t]) => `<option value="${k}"${k === tab ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : `<p>${esc(f.what || 'No description yet.')}</p>`)
     + word + (f.cost ? `<p><small>Costs</small> ${Object.entries(f.cost).map(([k, n]) => `${n} ${R.RESOURCES[k]?.name || k}`).join(', ')}${f.time ? ` <small>and takes</small> ${span(f.time)}` : ''}</p>` : '')
